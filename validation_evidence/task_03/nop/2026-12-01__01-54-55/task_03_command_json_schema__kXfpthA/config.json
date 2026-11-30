@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_03_command_json_schema"
+    },
+    "trial_name": "task_03_command_json_schema__kXfpthA",
+    "trials_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_03/nop/2026-12-01__01-54-55",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "b0a3cfc3-9801-470c-80ff-ee0d2d21db4d"
+}

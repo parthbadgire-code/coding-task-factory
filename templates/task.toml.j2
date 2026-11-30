@@ -1,0 +1,38 @@
+schema_version = "1.4"
+artifacts = []
+
+[metadata]
+task_id = "{{ task_id }}"
+repository = "{{ repository }}"
+release_tag = "{{ release_tag }}"
+base_commit = "{{ base_commit }}"
+license = "{{ license }}"
+difficulty = "{{ difficulty }}"
+category = "feature-development"
+subsystem = "{{ subsystem }}"
+
+[metadata.harbor.lint]
+ignore = ["shared-verifier", "root-agent"]
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "shared"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 600.0
+os = "linux"
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

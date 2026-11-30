@@ -1,0 +1,104 @@
+[
+  {
+    "task_id": "task_01",
+    "passed": true,
+    "checked_symbols": [
+      "ByteSize",
+      "binary",
+      "clamp",
+      "format_bytes",
+      "max",
+      "min"
+    ],
+    "checked_exceptions": [
+      "BadParameter",
+      "ValueError"
+    ],
+    "missing_from_spec": [],
+    "private_symbols_in_patch": [
+      "_parse_bound",
+      "_parse_raw_bytes"
+    ],
+    "leaked_private_symbols": []
+  },
+  {
+    "task_id": "task_02",
+    "passed": true,
+    "checked_symbols": [
+      "OptionConstraint",
+      "constraints",
+      "message",
+      "mode",
+      "option_constraint",
+      "params"
+    ],
+    "checked_exceptions": [
+      "UsageError",
+      "ValueError"
+    ],
+    "missing_from_spec": [],
+    "private_symbols_in_patch": [
+      "_enforce_constraints",
+      "_label",
+      "_validate_constraint_definitions"
+    ],
+    "leaked_private_symbols": []
+  },
+  {
+    "task_id": "task_03",
+    "passed": true,
+    "checked_symbols": [
+      "format_json_schema",
+      "include_hidden",
+      "to_json_schema"
+    ],
+    "checked_exceptions": [
+      "TypeError"
+    ],
+    "missing_from_spec": [],
+    "private_symbols_in_patch": [
+      "_is_json_primitive",
+      "_normalize_json_value",
+      "_param_type_to_json_schema"
+    ],
+    "leaked_private_symbols": []
+  },
+  {
+    "task_id": "task_04",
+    "passed": true,
+    "checked_symbols": [
+      "aliases",
+      "get_aliases"
+    ],
+    "checked_exceptions": [
+      "ValueError"
+    ],
+    "missing_from_spec": [],
+    "private_symbols_in_patch": [],
+    "leaked_private_symbols": []
+  },
+  {
+    "task_id": "task_05",
+    "passed": true,
+    "checked_symbols": [
+      "FilesystemDiff",
+      "clear_history",
+      "elapsed_seconds",
+      "fs_changes",
+      "fs_root",
+      "has_changes",
+      "record_fs_changes",
+      "record_history",
+      "track_filesystem"
+    ],
+    "checked_exceptions": [
+      "FileNotFoundError"
+    ],
+    "missing_from_spec": [],
+    "private_symbols_in_patch": [
+      "_invoke_inner",
+      "_snapshot_directory"
+    ],
+    "leaked_private_symbols": []
+  }
+]

@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_04_group_command_aliases"
+    },
+    "trial_name": "task_04_group_command_aliases__zfCcXsP",
+    "trials_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_04/oracle/2026-12-01__01-55-49",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "a981a56c-f96d-496a-abc7-240d76d40b1d"
+}

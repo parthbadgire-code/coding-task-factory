@@ -1,0 +1,322 @@
+"""Stage 2: Diversity-constrained 5-task planner and upstream non-existence verifier."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+from pydantic import BaseModel, Field
+
+from factory.config import FactoryConfig
+from factory.llm import LLMClient
+from factory.stage1_profiler import RepoProfile
+
+
+class UpstreamConflictError(ValueError):
+    """Raised when a proposed feature symbol already exists upstream."""
+
+
+class TaskBlueprint(BaseModel):
+    """Structured blueprint for a single generated feature-development task."""
+
+    task_id: str
+    slug: str
+    subsystem: str
+    target_files: list[str]
+    pattern: str
+    complexity: str
+    title: str
+    summary: str
+    new_symbols: list[str] = Field(default_factory=list)
+    new_methods_or_kwargs: list[str] = Field(default_factory=list)
+    new_class_kwargs: list[str] = Field(default_factory=list)
+    expected_exceptions: list[str] = Field(default_factory=list)
+    behavioral_requirements: list[str] = Field(default_factory=list)
+    regression_test_files: list[str] = Field(default_factory=list)
+    non_existence_verified: bool = False
+
+
+def _default_blueprints() -> list[TaskBlueprint]:
+    return [
+        TaskBlueprint(
+            task_id="task_01",
+            slug="byte_size_param_type",
+            subsystem="click.types",
+            target_files=["src/click/types.py", "src/click/__init__.py"],
+            pattern="parsing_and_range_validation",
+            complexity="medium",
+            title="Human-Readable ByteSize Parameter Type",
+            summary=(
+                "Add click.types.ByteSize (re-exported as click.ByteSize), a ParamType that parses "
+                "integers and human-readable byte strings with SI and IEC suffixes, enforces optional "
+                "min/max bounds and clamping, and formats byte counts cleanly."
+            ),
+            new_symbols=["ByteSize"],
+            new_methods_or_kwargs=["format_bytes"],
+            new_class_kwargs=["min", "max", "binary", "clamp"],
+            expected_exceptions=["BadParameter", "ValueError"],
+            behavioral_requirements=[
+                "Support integer inputs (e.g. 1024, 0) and string inputs with optional whitespace and units.",
+                "Support SI decimal units (B, KB, MB, GB, TB, PB -> powers of 1000) and IEC binary units (KiB, MiB, GiB, TiB, PiB -> powers of 1024), case-insensitively.",
+                "Support shorthand single-letter units (K, M, G, T, P) using 1024 when binary=True and 1000 when binary=False.",
+                "Support decimal magnitudes such as '1.5MiB' by converting to integer bytes via round() (non-negative finite values only; negative values or NaN/inf fail with BadParameter).",
+                "Accept int or byte-size strings for min/max bounds in __init__; validate min <= max raising ValueError if inverted.",
+                "Support clamp=True to clamp out-of-range values to min/max instead of failing; otherwise call self.fail(...) raising click.BadParameter.",
+                "Implement get_metavar() returning 'BYTES', to_info_dict() exposing min/max/binary/clamp, and ByteSize.format_bytes(num_bytes, binary=False) static/class helper.",
+            ],
+            regression_test_files=[
+                "tests/test_types/test_Choice.py",
+                "tests/test_types/test_FloatRange.py",
+                "tests/test_types/test_IntRange.py",
+                "tests/test_types/test_ParamType.py",
+                "tests/test_types/test_convert_type.py",
+                "tests/test_info_dict.py",
+                "tests/test_imports.py",
+            ],
+        ),
+        TaskBlueprint(
+            task_id="task_02",
+            slug="option_constraints",
+            subsystem="click.core+decorators",
+            target_files=[
+                "src/click/core.py",
+                "src/click/decorators.py",
+                "src/click/__init__.py",
+            ],
+            pattern="declarative_cross_parameter_constraints",
+            complexity="medium-hard",
+            title="Declarative Cross-Option Constraint Engine",
+            summary=(
+                "Add OptionConstraint, @click.option_constraint, and Command(..., constraints=...) "
+                "supporting mutually_exclusive, required_together, at_least_one, and requires rules "
+                "across CLI flags and environment variables."
+            ),
+            new_symbols=["OptionConstraint", "option_constraint"],
+            new_methods_or_kwargs=["constraints"],
+            new_class_kwargs=["mode", "params", "message"],
+            expected_exceptions=["UsageError", "ValueError"],
+            behavioral_requirements=[
+                "OptionConstraint(mode, params, *, message=None) validates mode in {'mutually_exclusive', 'required_together', 'at_least_one', 'requires'} and len(params) >= 2 (raising ValueError otherwise).",
+                "Command.__init__ accepts constraints: Sequence[OptionConstraint] | None = None and validates referenced param names exist on the command (raising ValueError on unknown names).",
+                "Provide @click.option_constraint(mode, *param_names, message=None) usable both above/below @click.command and @click.option/@click.argument decorators.",
+                "Determine whether a parameter was explicitly supplied using ctx.get_parameter_source(name) in (ParameterSource.COMMANDLINE, ParameterSource.ENVIRONMENT), ignoring defaults.",
+                "Enforce all four constraint modes after parameter parsing (skipping during ctx.resilient_parsing or after eager options like --help exit).",
+                "Raise click.UsageError (with custom message if given, or clear default message naming the conflicting/missing options) on violation.",
+            ],
+            regression_test_files=[
+                "tests/test_options.py",
+                "tests/test_commands.py",
+                "tests/test_command_decorators.py",
+                "tests/test_imports.py",
+            ],
+        ),
+        TaskBlueprint(
+            task_id="task_03",
+            slug="command_json_schema",
+            subsystem="click.formatting",
+            target_files=[
+                "src/click/formatting.py",
+                "src/click/core.py",
+                "src/click/__init__.py",
+            ],
+            pattern="introspection_and_schema_serialization",
+            complexity="medium",
+            title="Structured JSON Schema Introspection for Commands",
+            summary=(
+                "Add click.formatting.format_json_schema(cmd, *, include_hidden=False) and "
+                "Command.to_json_schema(*, include_hidden=False) returning a deterministic JSON Schema "
+                "Draft 2020-12 dictionary describing parameters and nested subcommands."
+            ),
+            new_symbols=["format_json_schema"],
+            new_methods_or_kwargs=["to_json_schema", "include_hidden"],
+            expected_exceptions=["TypeError"],
+            behavioral_requirements=[
+                "format_json_schema(cmd, *, include_hidden=False) validates cmd is a Command (raising TypeError otherwise) and returns a JSON-serializable dict.",
+                "Emit Draft 2020-12 metadata ('$schema': 'https://json-schema.org/draft/2020-12/schema', 'title': cmd.name or '', 'type': 'object', 'properties': ..., 'required': ...).",
+                "Exclude synthetic automatic help option ('_click_default_help') and hidden options/subcommands unless include_hidden=True.",
+                "Map STRING -> string, INT -> integer, FLOAT -> number, BOOL -> boolean, UUID -> string+format:uuid, DateTime -> string+format:date-time, Choice -> enum, IntRange/FloatRange -> integer/number with minimum/maximum/exclusiveMinimum/exclusiveMaximum, Tuple -> array with prefixItems/minItems/maxItems.",
+                "Wrap multiple=True or nargs > 1 or nargs == -1 parameters as {'type': 'array', 'items': ...} (and exact minItems/maxItems when nargs > 1).",
+                "Attach 'x-click-kind' ('option' or 'argument'), 'x-click-opts' (for options), 'x-click-envvar' (when set), JSON-safe 'default' (omitting UNSET and callables), and recursively serialize Group subcommands under 'x-click-subcommands'.",
+            ],
+            regression_test_files=[
+                "tests/test_formatting.py",
+                "tests/test_info_dict.py",
+                "tests/test_imports.py",
+            ],
+        ),
+        TaskBlueprint(
+            task_id="task_04",
+            slug="group_command_aliases",
+            subsystem="click.core.group",
+            target_files=["src/click/core.py"],
+            pattern="command_routing_and_help_integration",
+            complexity="medium-hard",
+            title="Native Command Aliases on Group",
+            summary=(
+                "Extend click.Group with first-class command alias registration, conflict validation, "
+                "canonical command resolution, and help listing integration."
+            ),
+            new_symbols=[],
+            new_methods_or_kwargs=["aliases", "get_aliases"],
+            expected_exceptions=["ValueError"],
+            behavioral_requirements=[
+                "Group.add_command(cmd, name=None, aliases=None), Group.command(*args, aliases=None, **kwargs), and Group.group(*args, aliases=None, **kwargs) accept optional aliases: Sequence[str] | None.",
+                "Validate aliases: reject empty/whitespace strings, alias equal to canonical name, alias colliding with existing command or existing alias, and canonical name colliding with an existing alias (raising ValueError).",
+                "Add Group.get_aliases(cmd_name: str) -> tuple[str, ...] returning registered aliases in registration order (or () if none).",
+                "Group.get_command(ctx, cmd_name) resolves aliases to the registered Command; Group.resolve_command(ctx, args) returns the canonical command name so ctx.info_name and ctx.invoked_subcommand use canonical names.",
+                "Group.list_commands(ctx) continues returning canonical command names only; Group.format_commands(ctx, formatter) renders 'name (a1, a2)' in the Commands help table for aliased commands.",
+            ],
+            regression_test_files=[
+                "tests/test_commands.py",
+                "tests/test_chain.py",
+                "tests/test_formatting.py",
+            ],
+        ),
+        TaskBlueprint(
+            task_id="task_05",
+            slug="clirunner_fs_trace",
+            subsystem="click.testing",
+            target_files=["src/click/testing.py"],
+            pattern="test_harness_instrumentation_and_diffing",
+            complexity="medium",
+            title="CliRunner Filesystem Diff Tracking and Invocation History",
+            summary=(
+                "Extend click.testing with FilesystemDiff, CliRunner.track_filesystem(), "
+                "record_fs_changes/fs_root/elapsed_seconds on invoke/Result, and opt-in runner.history."
+            ),
+            new_symbols=["FilesystemDiff"],
+            new_methods_or_kwargs=[
+                "track_filesystem",
+                "record_history",
+                "clear_history",
+                "record_fs_changes",
+                "fs_root",
+                "fs_changes",
+                "elapsed_seconds",
+                "has_changes",
+            ],
+            expected_exceptions=["FileNotFoundError"],
+            behavioral_requirements=[
+                "Define FilesystemDiff(created: tuple[str, ...], modified: tuple[str, ...], deleted: tuple[str, ...]) dataclass with property has_changes -> bool and method to_dict() -> dict[str, list[str]].",
+                "Snapshot directories recursively using sorted POSIX relative paths and SHA-256 content digests so sub-tick modifications are reliably detected.",
+                "Add CliRunner.track_filesystem(path=None) context manager defaulting to Path.cwd(), raising FileNotFoundError if path does not exist, and populating the yielded FilesystemDiff on exit.",
+                "Add CliRunner(..., record_history: bool = False) storing Result objects in runner.history when enabled and providing runner.clear_history().",
+                "Extend CliRunner.invoke(..., record_fs_changes: bool = False, fs_root=None) and Result with fs_changes: FilesystemDiff | None and elapsed_seconds: float (>= 0.0).",
+            ],
+            regression_test_files=[
+                "tests/test_testing.py",
+                "tests/test_imports.py",
+            ],
+        ),
+    ]
+
+
+def verify_non_existence(
+    blueprint: TaskBlueprint,
+    repo_profile: RepoProfile,
+    repo_path: Path,
+) -> list[str]:
+    """Verify none of a blueprint's newly proposed symbols exist upstream at base_commit."""
+    existing_symbols = repo_profile.all_public_symbols()
+    all_defined: set[str] = set()
+    for mod in repo_profile.modules:
+        all_defined.update(mod.all_defined_names)
+        for cls in mod.classes:
+            for m in cls.methods:
+                all_defined.add(m.name)
+                all_defined.update(m.args)
+                all_defined.update(m.kwonly_args)
+        for fn in mod.functions:
+            all_defined.add(fn.name)
+            all_defined.update(fn.args)
+            all_defined.update(fn.kwonly_args)
+
+    collisions: list[str] = []
+    # Check primary symbols against both AST profile and git grep
+    for sym in blueprint.new_symbols:
+        if sym in existing_symbols or sym in all_defined:
+            collisions.append(sym)
+            continue
+        proc = subprocess.run(
+            ["git", "-C", str(repo_path), "grep", "-Fw", sym, "--", "src/click/"],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            collisions.append(sym)
+
+    # Check target-module-specific methods/kwargs against the target module AST
+    target_modules = set()
+    for rel in blueprint.target_files:
+        stem = Path(rel).stem
+        target_modules.add("click" if stem == "__init__" else f"click.{stem}")
+
+    target_module_names: set[str] = set()
+    for mod_name in target_modules:
+        mod = repo_profile.module_by_name(mod_name)
+        if mod is None:
+            continue
+        target_module_names.update(mod.all_defined_names)
+        for cls in mod.classes:
+            for m in cls.methods:
+                target_module_names.add(m.name)
+                target_module_names.update(m.args)
+                target_module_names.update(m.kwonly_args)
+
+    for kw in blueprint.new_methods_or_kwargs:
+        if kw in target_module_names:
+            collisions.append(kw)
+
+    return sorted(set(collisions))
+
+
+def validate_diversity_matrix(blueprints: list[TaskBlueprint]) -> None:
+    """Enforce distinct subsystems, patterns, and task IDs across all 5 blueprints."""
+    if len(blueprints) != 5:
+        raise ValueError(f"Expected 5 task blueprints, got {len(blueprints)}")
+    subsystems = [bp.subsystem for bp in blueprints]
+    patterns = [bp.pattern for bp in blueprints]
+    ids = [bp.task_id for bp in blueprints]
+    if len(set(subsystems)) != 5:
+        raise ValueError(f"Duplicate subsystems in blueprint matrix: {subsystems}")
+    if len(set(patterns)) != 5:
+        raise ValueError(f"Duplicate engineering patterns in blueprint matrix: {patterns}")
+    if len(set(ids)) != 5:
+        raise ValueError(f"Duplicate task_ids in blueprint matrix: {ids}")
+
+
+def run_stage2_plan(
+    config: FactoryConfig,
+    profile: RepoProfile,
+    repo_path: Path,
+    llm: LLMClient | None = None,
+) -> list[TaskBlueprint]:
+    """Generate and validate the 5 diversity-constrained task blueprints."""
+    blueprints = _default_blueprints()
+    validate_diversity_matrix(blueprints)
+
+    config.blueprints_dir.mkdir(parents=True, exist_ok=True)
+    for bp in blueprints:
+        collisions = verify_non_existence(bp, profile, repo_path)
+        if collisions:
+            raise UpstreamConflictError(
+                f"Blueprint {bp.task_id} conflicts with upstream symbols: {collisions}"
+            )
+        bp.non_existence_verified = True
+        if llm is not None:
+            llm.record_telemetry(
+                stage="stage2_planner",
+                task_id=bp.task_id,
+                provider=llm.resolve_provider()[0],
+                model=llm.resolve_provider()[1],
+                status="blueprint_verified",
+                duration_ms=0.0,
+                note=f"subsystem={bp.subsystem}",
+            )
+        out_path = config.blueprints_dir / f"{bp.task_id}_{bp.slug}.json"
+        out_path.write_text(
+            json.dumps(bp.model_dump(mode="json"), indent=2) + "\n",
+            encoding="utf-8",
+        )
+    return blueprints

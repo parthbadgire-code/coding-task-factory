@@ -1,0 +1,61 @@
+# Architecture Overview
+
+The Coding Task Factory is a deterministic, closed-loop 6-stage pipeline that manufactures, verifies, and audits Harbor `v0.25.x` feature-development benchmarks from a pinned upstream repository (`pallets/click` @ `8.5.1`, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`).
+
+```text
+[Stage 1: Repo Profiler & Commit Pinner]
+   Clone pallets/click -> Checkout release tag 8.5.1 (40-char commit SHA)
+   Parse src/click/*.py via Python AST -> artifacts/repo_profile.json
+   Collect baseline pytest node IDs -> artifacts/baseline_tests.json
+        |
+        v
+[Stage 2: Diversity-Constrained Feature Planner]
+   Enforce 5 distinct subsystems & 5 distinct engineering patterns
+   Verify upstream non-existence via AST profile + git grep -> artifacts/blueprints/
+        |
+        v
+[Stage 3: Isolated Dual-Track Synthesizer]
+   Track A (Spec Author): Generates 6-section instruction.md (public contract only)
+   Track B (Oracle Author): Implements feature in isolated git worktree, extracts
+                            solution/fix.patch, generates test_*.py + JSON manifests
+        |
+        v
+[Stage 4: Harbor v0.25.0 Packager & Static Pre-Flight]
+   Render task.toml, environment/Dockerfile, solution/solve.sh, tests/test.sh
+   Verify clean git apply --check, disjoint JSON manifests, zero network imports,
+   and `harbor lint` (0 findings)
+        |
+        v
+[Stage 5: Automated Harbor Verifier & Bounded Self-Repair]
+   harbor run -a nop    -> requires reward == 0.0 (regressions PASS, feature FAIL)
+   harbor run -a oracle -> requires reward == 1.0 (all regressions + feature PASS)
+   harbor run -a oracle -k 2 -> determinism check (both trials == 1.0)
+   On failure, feed trace into bounded Repair loop (up to N=3 retries)
+        |
+        v
+[Stage 6: AST Spec-to-Test Contract Linter & Mutation Audit]
+   Contract Linter: 100% tested public symbols & exceptions documented in instruction.md;
+                    0% private _helper leaks from solution/fix.patch
+   Mutation Harness: Generate 4 AST semantic mutants per task in isolated git worktree
+                     and run Harbor oracle -> verify 100% mutant kill rate (reward < 1.0)
+```
+
+## Key Design Guarantees
+
+### 1. Commit Pinning & Offline-Safe Containers
+- Every task records the dereferenced 40-character commit SHA (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`) inside `task.toml` under `[metadata].base_commit` and checks out that exact SHA in `environment/Dockerfile`.
+- `environment/Dockerfile` pre-installs `flit-core==3.12.0`, `pytest==9.2.0`, and `click` (`pip install --no-build-isolation -e .`) during image build so agent and verifier phases run without network dependencies. All 5 tasks share identical Dockerfiles for BuildKit layer reuse.
+
+### 2. Harbor `v0.25.0` Verifier Mode & Grading Contract
+- `task.toml` sets `schema_version = "1.4"` and `[verifier] environment_mode = "shared"` so `/tests/test.sh` evaluates the `/workspace/click` tree modified by the agent or `/solution/solve.sh`.
+- `tests/test.sh` enforces a strict two-phase grading contract:
+  1. **Regression Gate**: Executes `pass_to_pass.json` in a single `pytest` invocation. Any single regression failure immediately writes `0.0` to `/logs/verifier/reward.txt`.
+  2. **Feature Evaluation**: Copies `test_*.py` into `/workspace/click/tests/`, runs `fail_to_pass.json` with `--junitxml=/tmp/f2p_junit.xml`, and computes fractional credit `round(passed / total, 4)`.
+  3. **Crash Safety**: Top-level Python `try/except` ensures `/logs/verifier/reward.txt` always receives a finite float rather than failing with `null`.
+
+### 3. Isolated Dual-Track Synthesis & Anti-Leak Linting
+- Track A (`instruction.md`) receives only the approved `TaskBlueprint` and public API context, never `solution/fix.patch`.
+- Stage 6's `lint_spec_contract` parses `tests/test_*.py` and `solution/fix.patch` with Python's `ast` and regex analyzers to guarantee every tested symbol, argument, and `pytest.raises(...)` exception appears in `instruction.md` while private `_helper` symbols added by `fix.patch` never leak into `instruction.md`.
+
+### 4. Worktree-Based AST Semantic Mutation Testing
+- Rather than editing unified diffs via brittle string replacement, Stage 6 applies `fix.patch` to a temporary `git worktree`, parses modified files into Python ASTs, applies 4 semantic operators (`M1_boundary_flip`, `M2_error_suppression`, `M3_constant_perturbation`, `M4_branch_omission`), validates syntax via `ast.parse()`, and exports valid `git diff` patches executed via live `harbor run -a oracle`.

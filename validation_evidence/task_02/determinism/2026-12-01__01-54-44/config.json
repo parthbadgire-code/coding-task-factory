@@ -1,0 +1,10 @@
+{
+    "jobs_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_02/determinism",
+    "n_attempts": 2,
+    "quiet": true,
+    "tasks": [
+        {
+            "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_02_option_constraints"
+        }
+    ]
+}

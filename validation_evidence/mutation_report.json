@@ -1,0 +1,202 @@
+[
+  {
+    "task_id": "task_01",
+    "total_mutants": 4,
+    "killed_mutants": 4,
+    "kill_rate": 100.0,
+    "mutants": [
+      {
+        "mutant_id": "task_01_m1",
+        "operator": "M1_boundary_flip",
+        "target_file": "src/click/types.py",
+        "description": "Flip Eq->NotEq at src/click/types.py:1564",
+        "reward": 0.8889,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_01_m2",
+        "operator": "M2_error_suppression",
+        "target_file": "src/click/types.py",
+        "description": "Suppress error raise/fail at src/click/types.py:1476",
+        "reward": 0.8889,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_01_m3",
+        "operator": "M3_constant_perturbation",
+        "target_file": "src/click/types.py",
+        "description": "Mutate constant 1->2 at src/click/types.py:1441",
+        "reward": 0.8889,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_01_m4",
+        "operator": "M4_branch_omission",
+        "target_file": "src/click/types.py",
+        "description": "Disable conditional branch at src/click/types.py:1514",
+        "reward": 0.7778,
+        "killed": true
+      }
+    ]
+  },
+  {
+    "task_id": "task_02",
+    "total_mutants": 4,
+    "killed_mutants": 4,
+    "kill_rate": 100.0,
+    "mutants": [
+      {
+        "mutant_id": "task_02_m1",
+        "operator": "M1_boundary_flip",
+        "target_file": "src/click/core.py",
+        "description": "Flip Lt->LtE at src/click/core.py:980",
+        "reward": 0.4286,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_02_m2",
+        "operator": "M2_error_suppression",
+        "target_file": "src/click/core.py",
+        "description": "Suppress error raise/fail at src/click/core.py:976",
+        "reward": 0.8571,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_02_m3",
+        "operator": "M3_constant_perturbation",
+        "target_file": "src/click/core.py",
+        "description": "Mutate constant 'mutually_exclusive'->'noop_exclusive' at src/click/core.py:965",
+        "reward": 0.7143,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_02_m4",
+        "operator": "M4_branch_omission",
+        "target_file": "src/click/core.py",
+        "description": "Disable conditional branch at src/click/core.py:1033",
+        "reward": 0.8571,
+        "killed": true
+      }
+    ]
+  },
+  {
+    "task_id": "task_03",
+    "total_mutants": 4,
+    "killed_mutants": 4,
+    "kill_rate": 100.0,
+    "mutants": [
+      {
+        "mutant_id": "task_03_m1",
+        "operator": "M3_constant_perturbation",
+        "target_file": "src/click/core.py",
+        "description": "Flip boolean False->True at src/click/core.py:1080",
+        "reward": 0.75,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_03_m2",
+        "operator": "M1_boundary_flip",
+        "target_file": "src/click/formatting.py",
+        "description": "Flip Eq->NotEq at src/click/formatting.py:415",
+        "reward": 0.25,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_03_m3",
+        "operator": "M2_error_suppression",
+        "target_file": "src/click/formatting.py",
+        "description": "Suppress error raise/fail at src/click/formatting.py:408",
+        "reward": 0.75,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_03_m4",
+        "operator": "M4_branch_omission",
+        "target_file": "src/click/formatting.py",
+        "description": "Disable conditional branch at src/click/formatting.py:469",
+        "reward": 0.75,
+        "killed": true
+      }
+    ]
+  },
+  {
+    "task_id": "task_04",
+    "total_mutants": 4,
+    "killed_mutants": 4,
+    "kill_rate": 100.0,
+    "mutants": [
+      {
+        "mutant_id": "task_04_m1",
+        "operator": "M1_boundary_flip",
+        "target_file": "src/click/core.py",
+        "description": "Flip Eq->NotEq at src/click/core.py:1832",
+        "reward": 0.0,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_04_m2",
+        "operator": "M2_error_suppression",
+        "target_file": "src/click/core.py",
+        "description": "Suppress error raise/fail at src/click/core.py:1820",
+        "reward": 0.75,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_04_m3",
+        "operator": "M3_constant_perturbation",
+        "target_file": "src/click/core.py",
+        "description": "Flip In->NotIn at src/click/core.py:1819",
+        "reward": 0.0,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_04_m4",
+        "operator": "M4_branch_omission",
+        "target_file": "src/click/core.py",
+        "description": "Disable conditional branch at src/click/core.py:1842",
+        "reward": 0.75,
+        "killed": true
+      }
+    ]
+  },
+  {
+    "task_id": "task_05",
+    "total_mutants": 4,
+    "killed_mutants": 4,
+    "kill_rate": 100.0,
+    "mutants": [
+      {
+        "mutant_id": "task_05_m1",
+        "operator": "M1_boundary_flip",
+        "target_file": "src/click/testing.py",
+        "description": "Flip NotEq->Eq at src/click/testing.py:449",
+        "reward": 0.6667,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_05_m2",
+        "operator": "M2_error_suppression",
+        "target_file": "src/click/testing.py",
+        "description": "Suppress error raise/fail at src/click/testing.py:439",
+        "reward": 0.8333,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_05_m3",
+        "operator": "M3_constant_perturbation",
+        "target_file": "src/click/testing.py",
+        "description": "Flip boolean False->True at src/click/testing.py:410",
+        "reward": 0.8333,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_05_m4",
+        "operator": "M4_branch_omission",
+        "target_file": "src/click/testing.py",
+        "description": "Disable conditional branch at src/click/testing.py:727",
+        "reward": 0.6667,
+        "killed": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,188 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..975c667 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -2,12 +2,16 @@ from __future__ import annotations
+ 
+ import collections.abc as cabc
+ import contextlib
++import dataclasses
++import hashlib
+ import io
+ import os
+ import pdb
+ import shlex
+ import sys
++import pathlib
+ import tempfile
++import time
+ import typing as t
+ from types import TracebackType
+ 
+@@ -228,6 +232,38 @@ def make_input_stream(
+     return io.BytesIO(input)
+ 
+ 
++
++@dataclasses.dataclass
++class FilesystemDiff:
++    """Summary of files created, modified, or deleted under a root directory."""
++
++    created: tuple[str, ...] = ()
++    modified: tuple[str, ...] = ()
++    deleted: tuple[str, ...] = ()
++
++    @property
++    def has_changes(self) -> bool:
++        return bool(self.created or self.modified or self.deleted)
++
++    def to_dict(self) -> dict[str, list[str]]:
++        return {
++            "created": list(self.created),
++            "modified": list(self.modified),
++            "deleted": list(self.deleted),
++        }
++
++
++def _snapshot_directory(root: pathlib.Path) -> dict[str, str]:
++    snapshot: dict[str, str] = {}
++    for entry in root.rglob("*"):
++        if entry.is_symlink() or not entry.is_file():
++            continue
++        rel = entry.relative_to(root).as_posix()
++        digest = hashlib.sha256(entry.read_bytes()).hexdigest()
++        snapshot[rel] = digest
++    return snapshot
++
++
+ class Result:
+     """Holds the captured result of an invoked CLI script.
+ 
+@@ -258,6 +294,8 @@ class Result:
+     exit_code: int
+     exception: BaseException | None
+     exc_info: ExceptionInfo | None
++    fs_changes: FilesystemDiff | None
++    elapsed_seconds: float
+ 
+     def __init__(
+         self,
+@@ -269,6 +307,8 @@ class Result:
+         exit_code: int,
+         exception: BaseException | None,
+         exc_info: ExceptionInfo | None = None,
++        fs_changes: FilesystemDiff | None = None,
++        elapsed_seconds: float = 0.0,
+     ) -> None:
+         self.runner = runner
+         self.stdout_bytes = stdout_bytes
+@@ -278,6 +318,8 @@ class Result:
+         self.exit_code = exit_code
+         self.exception = exception
+         self.exc_info = exc_info
++        self.fs_changes = fs_changes
++        self.elapsed_seconds = elapsed_seconds
+ 
+     @property
+     def output(self) -> str:
+@@ -355,6 +397,8 @@ class CliRunner:
+     echo_stdin: bool
+     catch_exceptions: bool
+     capture: CaptureMode
++    record_history: bool
++    history: list[Result]
+ 
+     def __init__(
+         self,
+@@ -363,6 +407,7 @@ class CliRunner:
+         echo_stdin: bool = False,
+         catch_exceptions: bool = True,
+         capture: CaptureMode = "sys",
++        record_history: bool = False,
+     ) -> None:
+         if capture not in {"sys", "fd"}:
+             raise ValueError(
+@@ -377,6 +422,32 @@ class CliRunner:
+         self.echo_stdin = echo_stdin
+         self.catch_exceptions = catch_exceptions
+         self.capture = capture
++        self.record_history = record_history
++        self.history = []
++
++    def clear_history(self) -> None:
++        """Clear all recorded results from :attr:`history`."""
++        self.history.clear()
++
++    @contextlib.contextmanager
++    def track_filesystem(
++        self, path: str | os.PathLike[str] | None = None
++    ) -> cabc.Generator[FilesystemDiff]:
++        """Track created, modified, and deleted files beneath ``path``."""
++        root = pathlib.Path(path) if path is not None else pathlib.Path.cwd()
++        if not root.exists() or not root.is_dir():
++            raise FileNotFoundError(f"Directory does not exist: {root}")
++        before = _snapshot_directory(root)
++        diff = FilesystemDiff()
++        try:
++            yield diff
++        finally:
++            after = _snapshot_directory(root)
++            diff.created = tuple(sorted(k for k in after if k not in before))
++            diff.deleted = tuple(sorted(k for k in before if k not in after))
++            diff.modified = tuple(
++                sorted(k for k in before if k in after and before[k] != after[k])
++            )
+ 
+     def get_default_prog_name(self, cli: Command) -> str:
+         """Given a command object it will return the default program name
+@@ -600,6 +671,8 @@ class CliRunner:
+         env: cabc.Mapping[str, str | None] | None = None,
+         catch_exceptions: bool | None = None,
+         color: bool = False,
++        record_fs_changes: bool = False,
++        fs_root: str | os.PathLike[str] | None = None,
+         **extra: t.Any,
+     ) -> Result:
+         """Invokes a command in an isolated environment.  The arguments are
+@@ -645,9 +718,41 @@ class CliRunner:
+             The result object has the ``exc_info`` attribute with the
+             traceback if available.
+         """
++        started = time.perf_counter()
+         exc_info = None
+         if catch_exceptions is None:
+             catch_exceptions = self.catch_exceptions
++        fs_changes: FilesystemDiff | None = None
++        with contextlib.ExitStack() as stack:
++            if record_fs_changes:
++                fs_changes = stack.enter_context(self.track_filesystem(fs_root))
++            result = self._invoke_inner(
++                cli=cli,
++                args=args,
++                input=input,
++                env=env,
++                catch_exceptions=catch_exceptions,
++                color=color,
++                extra=extra,
++            )
++        elapsed = max(0.0, time.perf_counter() - started)
++        result.fs_changes = fs_changes
++        result.elapsed_seconds = elapsed
++        if self.record_history:
++            self.history.append(result)
++        return result
++
++    def _invoke_inner(
++        self,
++        cli: Command,
++        args: str | cabc.Sequence[str] | None,
++        input: str | bytes | t.IO[t.Any] | None,
++        env: cabc.Mapping[str, str | None] | None,
++        catch_exceptions: bool,
++        color: bool,
++        extra: dict[str, t.Any],
++    ) -> Result:
++        exc_info = None
+ 
+         # Set up fd capture before isolation replaces sys.stdout and sys.stderr.
+         cap_out: _FDCapture | None = None

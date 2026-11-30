@@ -1,0 +1,11 @@
+[
+  "tests/test_byte_size_param_type.py::test_top_level_export_and_metavar",
+  "tests/test_byte_size_param_type.py::test_parse_si_and_iec_units_case_insensitive",
+  "tests/test_byte_size_param_type.py::test_shorthand_binary_vs_decimal_flag",
+  "tests/test_byte_size_param_type.py::test_bounds_and_clamping_with_string_limits",
+  "tests/test_byte_size_param_type.py::test_invalid_constructor_bounds_raise_value_error",
+  "tests/test_byte_size_param_type.py::test_invalid_inputs_raise_bad_parameter",
+  "tests/test_byte_size_param_type.py::test_to_info_dict_fields",
+  "tests/test_byte_size_param_type.py::test_format_bytes_helper",
+  "tests/test_byte_size_param_type.py::test_cli_runner_integration"
+]

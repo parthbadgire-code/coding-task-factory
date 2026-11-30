@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_02_option_constraints"
+    },
+    "trial_name": "task_02_option_constraints__BamtSEL",
+    "trials_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_02/oracle/2026-12-01__01-54-33",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "83621edf-3aa4-4da7-94f6-3b1d9d061cf8"
+}

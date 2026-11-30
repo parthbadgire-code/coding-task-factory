@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_03_command_json_schema"
+    },
+    "trial_name": "task_03_command_json_schema__25DhMR2",
+    "trials_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_03/oracle/2026-12-01__01-55-13",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "0e1c9dfb-c5d9-4747-9f8f-47dee0310205"
+}

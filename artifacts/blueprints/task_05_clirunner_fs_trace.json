@@ -1,0 +1,41 @@
+{
+  "task_id": "task_05",
+  "slug": "clirunner_fs_trace",
+  "subsystem": "click.testing",
+  "target_files": [
+    "src/click/testing.py"
+  ],
+  "pattern": "test_harness_instrumentation_and_diffing",
+  "complexity": "medium",
+  "title": "CliRunner Filesystem Diff Tracking and Invocation History",
+  "summary": "Extend click.testing with FilesystemDiff, CliRunner.track_filesystem(), record_fs_changes/fs_root/elapsed_seconds on invoke/Result, and opt-in runner.history.",
+  "new_symbols": [
+    "FilesystemDiff"
+  ],
+  "new_methods_or_kwargs": [
+    "track_filesystem",
+    "record_history",
+    "clear_history",
+    "record_fs_changes",
+    "fs_root",
+    "fs_changes",
+    "elapsed_seconds",
+    "has_changes"
+  ],
+  "new_class_kwargs": [],
+  "expected_exceptions": [
+    "FileNotFoundError"
+  ],
+  "behavioral_requirements": [
+    "Define FilesystemDiff(created: tuple[str, ...], modified: tuple[str, ...], deleted: tuple[str, ...]) dataclass with property has_changes -> bool and method to_dict() -> dict[str, list[str]].",
+    "Snapshot directories recursively using sorted POSIX relative paths and SHA-256 content digests so sub-tick modifications are reliably detected.",
+    "Add CliRunner.track_filesystem(path=None) context manager defaulting to Path.cwd(), raising FileNotFoundError if path does not exist, and populating the yielded FilesystemDiff on exit.",
+    "Add CliRunner(..., record_history: bool = False) storing Result objects in runner.history when enabled and providing runner.clear_history().",
+    "Extend CliRunner.invoke(..., record_fs_changes: bool = False, fs_root=None) and Result with fs_changes: FilesystemDiff | None and elapsed_seconds: float (>= 0.0)."
+  ],
+  "regression_test_files": [
+    "tests/test_testing.py",
+    "tests/test_imports.py"
+  ],
+  "non_existence_verified": true
+}

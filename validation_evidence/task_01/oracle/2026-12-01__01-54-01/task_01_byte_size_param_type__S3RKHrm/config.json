@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_01_byte_size_param_type"
+    },
+    "trial_name": "task_01_byte_size_param_type__S3RKHrm",
+    "trials_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_01/oracle/2026-12-01__01-54-01",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "44be3e9c-4774-4ea4-8aa5-daa5e007f8a4"
+}

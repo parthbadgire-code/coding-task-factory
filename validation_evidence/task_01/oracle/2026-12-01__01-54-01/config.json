@@ -1,0 +1,14 @@
+{
+    "job_name": "2026-12-01__01-54-01",
+    "jobs_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_01/oracle",
+    "quiet": true,
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "tasks": [
+        {
+            "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_01_byte_size_param_type"
+        }
+    ]
+}

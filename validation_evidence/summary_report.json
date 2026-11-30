@@ -1,0 +1,82 @@
+{
+  "repository": "pallets/click",
+  "release_tag": "8.5.1",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "tasks": [
+    {
+      "task_id": "task_01",
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "determinism_rewards": [
+        1.0,
+        1.0
+      ],
+      "repair_attempts": 0,
+      "contract_lint_passed": true,
+      "leaked_private_symbols": 0,
+      "mutants_killed": 4,
+      "mutants_total": 4,
+      "mutation_kill_rate_pct": 100.0
+    },
+    {
+      "task_id": "task_02",
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "determinism_rewards": [
+        1.0,
+        1.0
+      ],
+      "repair_attempts": 0,
+      "contract_lint_passed": true,
+      "leaked_private_symbols": 0,
+      "mutants_killed": 4,
+      "mutants_total": 4,
+      "mutation_kill_rate_pct": 100.0
+    },
+    {
+      "task_id": "task_03",
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "determinism_rewards": [
+        1.0,
+        1.0
+      ],
+      "repair_attempts": 0,
+      "contract_lint_passed": true,
+      "leaked_private_symbols": 0,
+      "mutants_killed": 4,
+      "mutants_total": 4,
+      "mutation_kill_rate_pct": 100.0
+    },
+    {
+      "task_id": "task_04",
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "determinism_rewards": [
+        1.0,
+        1.0
+      ],
+      "repair_attempts": 0,
+      "contract_lint_passed": true,
+      "leaked_private_symbols": 0,
+      "mutants_killed": 4,
+      "mutants_total": 4,
+      "mutation_kill_rate_pct": 100.0
+    },
+    {
+      "task_id": "task_05",
+      "nop_reward": 0.0,
+      "oracle_reward": 1.0,
+      "determinism_rewards": [
+        1.0,
+        1.0
+      ],
+      "repair_attempts": 0,
+      "contract_lint_passed": true,
+      "leaked_private_symbols": 0,
+      "mutants_killed": 4,
+      "mutants_total": 4,
+      "mutation_kill_rate_pct": 100.0
+    }
+  ]
+}

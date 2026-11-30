@@ -1,0 +1,154 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..bab8325 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1726,6 +1726,8 @@ class Group(Command):
+     subcommand_metavar: str
+     chain: bool
+     _result_callback: t.Callable[..., t.Any] | None
++    _aliases: dict[str, str]
++    _command_aliases: dict[str, list[str]]
+ 
+     def __init__(
+         self,
+@@ -1749,6 +1751,8 @@ class Group(Command):
+ 
+         #: The registered subcommands by their exported names.
+         self.commands = commands
++        self._aliases = {}
++        self._command_aliases = {}
+ 
+         if no_args_is_help is None:
+             no_args_is_help = not invoke_without_command
+@@ -1800,15 +1804,58 @@ class Group(Command):
+         info_dict.update(commands=commands, chain=self.chain)
+         return info_dict
+ 
+-    def add_command(self, cmd: Command, name: str | None = None) -> None:
++    def add_command(
++        self,
++        cmd: Command,
++        name: str | None = None,
++        aliases: cabc.Sequence[str] | None = None,
++    ) -> None:
+         """Registers another :class:`Command` with this group.  If the name
+         is not provided, the name of the command is used.
+         """
+         name = name or cmd.name
+         if name is None:
+             raise TypeError("Command has no name.")
++        if name in self._aliases:
++            raise ValueError(
++                f"Command name {name!r} conflicts with an existing alias."
++            )
++
++        cleaned_aliases: list[str] = []
++        if aliases:
++            seen: set[str] = set()
++            for alias in aliases:
++                if not isinstance(alias, str) or not alias.strip() or alias != alias.strip():
++                    raise ValueError(
++                        f"Alias {alias!r} must be a non-empty string without surrounding whitespace."
++                    )
++                if alias == name:
++                    raise ValueError(
++                        f"Alias {alias!r} cannot be identical to command name {name!r}."
++                    )
++                if alias in seen:
++                    raise ValueError(f"Duplicate alias {alias!r} for command {name!r}.")
++                if alias in self.commands:
++                    raise ValueError(
++                        f"Alias {alias!r} conflicts with existing command {alias!r}."
++                    )
++                if alias in self._aliases:
++                    raise ValueError(
++                        f"Alias {alias!r} is already registered for command {self._aliases[alias]!r}."
++                    )
++                seen.add(alias)
++                cleaned_aliases.append(alias)
++
+         _check_nested_chain(self, name, cmd, register=True)
+         self.commands[name] = cmd
++        if cleaned_aliases:
++            for alias in cleaned_aliases:
++                self._aliases[alias] = name
++            self._command_aliases[name] = cleaned_aliases
++
++    def get_aliases(self, cmd_name: str) -> tuple[str, ...]:
++        """Return registered aliases for ``cmd_name`` in registration order."""
++        return tuple(self._command_aliases.get(cmd_name, ()))
+ 
+     @t.overload
+     def command(self, __func: t.Callable[..., t.Any]) -> Command: ...
+@@ -1849,9 +1896,11 @@ class Group(Command):
+         if self.command_class and kwargs.get("cls") is None:
+             kwargs["cls"] = self.command_class
+ 
++        aliases = kwargs.pop("aliases", None)
++
+         def decorator(f: t.Callable[..., t.Any]) -> Command:
+             cmd: Command = command(*args, **kwargs)(f)
+-            self.add_command(cmd)
++            self.add_command(cmd, aliases=aliases)
+             return cmd
+ 
+         if func is not None:
+@@ -1901,9 +1950,11 @@ class Group(Command):
+             else:
+                 kwargs["cls"] = self.group_class
+ 
++        aliases = kwargs.pop("aliases", None)
++
+         def decorator(f: t.Callable[..., t.Any]) -> Group:
+             cmd: Group = group(*args, **kwargs)(f)
+-            self.add_command(cmd)
++            self.add_command(cmd, aliases=aliases)
+             return cmd
+ 
+         if func is not None:
+@@ -1960,7 +2011,13 @@ class Group(Command):
+         """Given a context and a command name, this returns a :class:`Command`
+         object if it exists or returns ``None``.
+         """
+-        return self.commands.get(cmd_name)
++        cmd = self.commands.get(cmd_name)
++        if cmd is not None:
++            return cmd
++        canonical = self._aliases.get(cmd_name)
++        if canonical is not None:
++            return self.commands.get(canonical)
++        return None
+ 
+     def list_commands(self, ctx: Context) -> list[str]:
+         """Returns a list of subcommand names in the order they should appear."""
+@@ -1988,16 +2045,18 @@ class Group(Command):
+             if cmd.hidden:
+                 continue
+ 
+-            commands.append((subcommand, cmd))
++            aliases = self.get_aliases(subcommand)
++            label = f"{subcommand} ({', '.join(aliases)})" if aliases else subcommand
++            commands.append((label, cmd))
+ 
+         # allow for 3 times the default spacing
+         if len(commands):
+             limit = formatter.width - 6 - max(len(cmd[0]) for cmd in commands)
+ 
+             rows = []
+-            for subcommand, cmd in commands:
++            for label, cmd in commands:
+                 help = cmd.get_short_help_str(limit)
+-                rows.append((subcommand, help))
++                rows.append((label, help))
+ 
+             if rows:
+                 with formatter.section(_("Commands")):
+@@ -2109,6 +2168,8 @@ class Group(Command):
+             if _split_opt(cmd_name)[0]:
+                 self.parse_args(ctx, args)
+             raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)
++        if cmd is not None and cmd_name in self._aliases:
++            cmd_name = self._aliases[cmd_name]
+         return cmd_name if cmd else None, cmd, args[1:]
+ 
+     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:

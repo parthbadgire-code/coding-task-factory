@@ -1,0 +1,7092 @@
+{
+  "repo_name": "pallets/click",
+  "release_tag": "8.5.1",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "modules": [
+    {
+      "module": "click",
+      "rel_path": "src/click/__init__.py",
+      "exports": [
+        "Abort",
+        "Argument",
+        "BOOL",
+        "BadArgumentUsage",
+        "BadOptionUsage",
+        "BadParameter",
+        "Choice",
+        "ClickException",
+        "Command",
+        "CommandCollection",
+        "Context",
+        "DateTime",
+        "FLOAT",
+        "File",
+        "FileError",
+        "FloatRange",
+        "Group",
+        "HelpFormatter",
+        "INT",
+        "IntRange",
+        "MissingParameter",
+        "NoSuchCommand",
+        "NoSuchOption",
+        "Option",
+        "ParamType",
+        "Parameter",
+        "ParameterSource",
+        "Path",
+        "STRING",
+        "Tuple",
+        "UNPROCESSED",
+        "UUID",
+        "UsageError",
+        "annotations",
+        "argument",
+        "clear",
+        "command",
+        "confirm",
+        "confirmation_option",
+        "custom_version_option",
+        "echo",
+        "echo_via_pager",
+        "edit",
+        "format_filename",
+        "get_app_dir",
+        "get_current_context",
+        "get_pager_file",
+        "getchar",
+        "group",
+        "help_option",
+        "launch",
+        "make_pass_decorator",
+        "open_file",
+        "option",
+        "pass_context",
+        "pass_obj",
+        "password_option",
+        "pause",
+        "progressbar",
+        "prompt",
+        "secho",
+        "style",
+        "unstyle",
+        "version_option",
+        "wrap_text"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "name": "__getattr__",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "__getattr__"
+      ]
+    },
+    {
+      "module": "click._compat",
+      "rel_path": "src/click/_compat.py",
+      "exports": [
+        "TracebackType",
+        "WeakKeyDictionary",
+        "annotations"
+      ],
+      "classes": [
+        {
+          "name": "_NonClosingTextIOWrapper",
+          "bases": [
+            "io.TextIOWrapper"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "stream",
+                "encoding",
+                "errors",
+                "force_readable",
+                "force_writable"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__del__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "isatty",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_FixupStream",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "stream",
+                "force_readable",
+                "force_writable"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "read1",
+              "args": [
+                "self",
+                "size"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "readable",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "writable",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "seekable",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "The new io interface needs more from streams than streams",
+          "is_public": false
+        },
+        {
+          "name": "_AtomicFile",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "f",
+                "tmp_filename",
+                "real_filename"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "name",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "close",
+              "args": [
+                "self",
+                "delete"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__enter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__exit__",
+              "args": [
+                "self",
+                "exc_type",
+                "exc_value",
+                "tb"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "functions": [
+        {
+          "name": "_make_text_stream",
+          "args": [
+            "stream",
+            "encoding",
+            "errors",
+            "force_readable",
+            "force_writable"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "is_ascii_encoding",
+          "args": [
+            "encoding"
+          ],
+          "kwonly_args": [],
+          "docstring": "Checks if a given encoding is ascii.",
+          "is_public": true
+        },
+        {
+          "name": "get_best_encoding",
+          "args": [
+            "stream"
+          ],
+          "kwonly_args": [],
+          "docstring": "Returns the default stream encoding if not found.",
+          "is_public": true
+        },
+        {
+          "name": "_is_binary_reader",
+          "args": [
+            "stream",
+            "default"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_is_binary_writer",
+          "args": [
+            "stream",
+            "default"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_find_binary_reader",
+          "args": [
+            "stream"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_find_binary_writer",
+          "args": [
+            "stream"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_stream_is_misconfigured",
+          "args": [
+            "stream"
+          ],
+          "kwonly_args": [],
+          "docstring": "A stream is misconfigured if its encoding is ASCII.",
+          "is_public": false
+        },
+        {
+          "name": "_is_compat_stream_attr",
+          "args": [
+            "stream",
+            "attr",
+            "value"
+          ],
+          "kwonly_args": [],
+          "docstring": "A stream attribute is compatible if it is equal to the",
+          "is_public": false
+        },
+        {
+          "name": "_is_compatible_text_stream",
+          "args": [
+            "stream",
+            "encoding",
+            "errors"
+          ],
+          "kwonly_args": [],
+          "docstring": "Check if a stream's encoding and errors attributes are",
+          "is_public": false
+        },
+        {
+          "name": "_force_correct_text_stream",
+          "args": [
+            "text_stream",
+            "encoding",
+            "errors",
+            "is_binary",
+            "find_binary",
+            "force_readable",
+            "force_writable"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_force_correct_text_reader",
+          "args": [
+            "text_reader",
+            "encoding",
+            "errors",
+            "force_readable"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_force_correct_text_writer",
+          "args": [
+            "text_writer",
+            "encoding",
+            "errors",
+            "force_writable"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "get_binary_stdin",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_binary_stdout",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_binary_stderr",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_text_stdin",
+          "args": [
+            "encoding",
+            "errors"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_text_stdout",
+          "args": [
+            "encoding",
+            "errors"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_text_stderr",
+          "args": [
+            "encoding",
+            "errors"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "_wrap_io_open",
+          "args": [
+            "file",
+            "mode",
+            "encoding",
+            "errors"
+          ],
+          "kwonly_args": [],
+          "docstring": "Handles not passing ``encoding`` and ``errors`` in binary mode.",
+          "is_public": false
+        },
+        {
+          "name": "open_stream",
+          "args": [
+            "filename",
+            "mode",
+            "encoding",
+            "errors",
+            "atomic"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "strip_ansi",
+          "args": [
+            "value"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "_is_jupyter_kernel_output",
+          "args": [
+            "stream"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "should_strip_ansi",
+          "args": [
+            "stream",
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "term_len",
+          "args": [
+            "x"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "isatty",
+          "args": [
+            "stream"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "_make_cached_stream_func",
+          "args": [
+            "src_func",
+            "wrapper_func"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "CYGWIN",
+        "WIN",
+        "_AtomicFile",
+        "_FixupStream",
+        "_NonClosingTextIOWrapper",
+        "_ansi_re",
+        "_default_text_stderr",
+        "_default_text_stdin",
+        "_default_text_stdout",
+        "_find_binary_reader",
+        "_find_binary_writer",
+        "_force_correct_text_reader",
+        "_force_correct_text_stream",
+        "_force_correct_text_writer",
+        "_is_binary_reader",
+        "_is_binary_writer",
+        "_is_compat_stream_attr",
+        "_is_compatible_text_stream",
+        "_is_jupyter_kernel_output",
+        "_make_cached_stream_func",
+        "_make_text_stream",
+        "_stream_is_misconfigured",
+        "_wrap_io_open",
+        "binary_streams",
+        "get_best_encoding",
+        "get_binary_stderr",
+        "get_binary_stdin",
+        "get_binary_stdout",
+        "get_text_stderr",
+        "get_text_stdin",
+        "get_text_stdout",
+        "is_ascii_encoding",
+        "isatty",
+        "open_stream",
+        "should_strip_ansi",
+        "strip_ansi",
+        "term_len",
+        "text_streams"
+      ]
+    },
+    {
+      "module": "click._termui_impl",
+      "rel_path": "src/click/_termui_impl.py",
+      "exports": [
+        "CYGWIN",
+        "ClickException",
+        "Path",
+        "StringIO",
+        "TracebackType",
+        "WIN",
+        "annotations",
+        "echo",
+        "get_best_encoding",
+        "isatty",
+        "strip_ansi",
+        "term_len"
+      ],
+      "classes": [
+        {
+          "name": "ProgressBar",
+          "bases": [
+            "t.Generic[V]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "iterable",
+                "length",
+                "fill_char",
+                "empty_char",
+                "bar_template",
+                "info_sep",
+                "hidden",
+                "show_eta",
+                "show_percent",
+                "show_pos",
+                "item_show_func",
+                "label",
+                "file",
+                "color",
+                "update_min_steps",
+                "width"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__enter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__exit__",
+              "args": [
+                "self",
+                "exc_type",
+                "exc_value",
+                "tb"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__iter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__next__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "render_finish",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "pct",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "time_per_iteration",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "eta",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_eta",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_pos",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_pct",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_bar",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_progress_line",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "render_progress",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "make_step",
+              "args": [
+                "self",
+                "n_steps"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "update",
+              "args": [
+                "self",
+                "n_steps",
+                "current_item"
+              ],
+              "kwonly_args": [],
+              "docstring": "Update the progress bar by advancing a specified number of",
+              "is_public": true
+            },
+            {
+              "name": "finish",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "generator",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return a generator which yields the items added to the bar",
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "_PagerWriter",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "stream",
+                "color"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "write",
+              "args": [
+                "self",
+                "text"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "writelines",
+              "args": [
+                "self",
+                "lines"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "flush",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "close",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Wrap a pager's output stream to strip ANSI styling when colors are",
+          "is_public": false
+        },
+        {
+          "name": "Editor",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "editor",
+                "env",
+                "require_save",
+                "extension"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "get_editor",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "edit_files",
+              "args": [
+                "self",
+                "filenames"
+              ],
+              "kwonly_args": [],
+              "docstring": "Open files in the user's editor.",
+              "is_public": true
+            },
+            {
+              "name": "edit",
+              "args": [
+                "self",
+                "text"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "edit",
+              "args": [
+                "self",
+                "text"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "edit",
+              "args": [
+                "self",
+                "text"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "_resolve_pager_command",
+          "args": [
+            "cmd_parts"
+          ],
+          "kwonly_args": [],
+          "docstring": "Resolve a pager ``argv`` to an absolute command path and its parameters.",
+          "is_public": false
+        },
+        {
+          "name": "_pager_contextmanager",
+          "args": [
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "Decide what method to use for paging through text.",
+          "is_public": false
+        },
+        {
+          "name": "get_pager_file",
+          "args": [
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "Context manager.",
+          "is_public": true
+        },
+        {
+          "name": "_less_uses_raw_mode",
+          "args": [
+            "less_env",
+            "cmd_params"
+          ],
+          "kwonly_args": [],
+          "docstring": "Detect a raw-control-characters request in a ``less`` invocation.",
+          "is_public": false
+        },
+        {
+          "name": "_pipepager",
+          "args": [
+            "cmd_path",
+            "cmd_params",
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "Page through text by feeding it to another program.",
+          "is_public": false
+        },
+        {
+          "name": "_tempfilepager",
+          "args": [
+            "cmd_path",
+            "cmd_params",
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "Page through text by invoking a program on a temporary file.",
+          "is_public": false
+        },
+        {
+          "name": "_nullpager",
+          "args": [
+            "stream",
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "Simply print unformatted text. This is the ultimate fallback.",
+          "is_public": false
+        },
+        {
+          "name": "open_url",
+          "args": [
+            "url",
+            "wait",
+            "locate"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "_translate_ch_to_exc",
+          "args": [
+            "ch"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "Editor",
+        "ProgressBar",
+        "V",
+        "_PagerWriter",
+        "_less_uses_raw_mode",
+        "_nullpager",
+        "_pager_contextmanager",
+        "_pipepager",
+        "_resolve_pager_command",
+        "_tempfilepager",
+        "_translate_ch_to_exc",
+        "get_pager_file",
+        "open_url"
+      ]
+    },
+    {
+      "module": "click._textwrap",
+      "rel_path": "src/click/_textwrap.py",
+      "exports": [
+        "annotations",
+        "contextmanager",
+        "term_len"
+      ],
+      "classes": [
+        {
+          "name": "TextWrapper",
+          "bases": [
+            "textwrap.TextWrapper"
+          ],
+          "methods": [
+            {
+              "name": "_handle_long_word",
+              "args": [
+                "self",
+                "reversed_chunks",
+                "cur_line",
+                "cur_len",
+                "width"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_wrap_chunks",
+              "args": [
+                "self",
+                "chunks"
+              ],
+              "kwonly_args": [],
+              "docstring": "Wrap chunks counting widths in visible characters.",
+              "is_public": false
+            },
+            {
+              "name": "extra_indent",
+              "args": [
+                "self",
+                "indent"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "indent_only",
+              "args": [
+                "self",
+                "text"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "``textwrap.TextWrapper`` variant that measures widths by visible",
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "_truncate_visible",
+          "args": [
+            "text",
+            "n"
+          ],
+          "kwonly_args": [],
+          "docstring": "Return the longest prefix of ``text`` containing at most ``n`` visible",
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "TextWrapper",
+        "_truncate_visible"
+      ]
+    },
+    {
+      "module": "click._utils",
+      "rel_path": "src/click/_utils.py",
+      "exports": [
+        "annotations"
+      ],
+      "classes": [
+        {
+          "name": "Sentinel",
+          "bases": [
+            "enum.Enum"
+          ],
+          "methods": [
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__copy__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__deepcopy__",
+              "args": [
+                "self",
+                "memo"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__reduce_ex__",
+              "args": [
+                "self",
+                "protocol"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Enum used to define sentinel values.",
+          "is_public": true
+        }
+      ],
+      "functions": [],
+      "all_defined_names": [
+        "FLAG_NEEDS_VALUE",
+        "Sentinel",
+        "T_FLAG_NEEDS_VALUE",
+        "T_UNSET",
+        "UNSET"
+      ]
+    },
+    {
+      "module": "click._winconsole",
+      "rel_path": "src/click/_winconsole.py",
+      "exports": [
+        "Array",
+        "DWORD",
+        "HANDLE",
+        "LPCWSTR",
+        "LPWSTR",
+        "POINTER",
+        "Structure",
+        "WINFUNCTYPE",
+        "annotations",
+        "byref",
+        "c_char",
+        "c_char_p",
+        "c_int",
+        "c_ssize_t",
+        "c_ulong",
+        "c_void_p",
+        "py_object",
+        "windll"
+      ],
+      "classes": [
+        {
+          "name": "_WindowsConsoleRawIOBase",
+          "bases": [
+            "io.RawIOBase"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "handle"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "isatty",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_WindowsConsoleReader",
+          "bases": [
+            "_WindowsConsoleRawIOBase"
+          ],
+          "methods": [
+            {
+              "name": "readable",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "readinto",
+              "args": [
+                "self",
+                "b"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_WindowsConsoleWriter",
+          "bases": [
+            "_WindowsConsoleRawIOBase"
+          ],
+          "methods": [
+            {
+              "name": "writable",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "_get_error_message",
+              "args": [
+                "errno"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "write",
+              "args": [
+                "self",
+                "b"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "ConsoleStream",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "text_stream",
+                "byte_stream"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "name",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "write",
+              "args": [
+                "self",
+                "x"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "writelines",
+              "args": [
+                "self",
+                "lines"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "isatty",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "_get_text_stdin",
+          "args": [
+            "buffer_stream"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_get_text_stdout",
+          "args": [
+            "buffer_stream"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_get_text_stderr",
+          "args": [
+            "buffer_stream"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_is_console",
+          "args": [
+            "f"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_get_windows_console_stream",
+          "args": [
+            "f",
+            "encoding",
+            "errors"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "CommandLineToArgvW",
+        "ConsoleStream",
+        "EOF",
+        "ERROR_NOT_ENOUGH_MEMORY",
+        "ERROR_OPERATION_ABORTED",
+        "ERROR_SUCCESS",
+        "GetConsoleMode",
+        "GetLastError",
+        "GetStdHandle",
+        "LocalFree",
+        "MAX_BYTES_WRITTEN",
+        "PyBUF_SIMPLE",
+        "PyBUF_WRITABLE",
+        "ReadConsoleW",
+        "STDERR_HANDLE",
+        "STDIN_HANDLE",
+        "STDOUT_HANDLE",
+        "WriteConsoleW",
+        "_WindowsConsoleRawIOBase",
+        "_WindowsConsoleReader",
+        "_WindowsConsoleWriter",
+        "_get_text_stderr",
+        "_get_text_stdin",
+        "_get_text_stdout",
+        "_get_windows_console_stream",
+        "_is_console",
+        "_stream_factories",
+        "c_ssize_p",
+        "kernel32"
+      ]
+    },
+    {
+      "module": "click.core",
+      "rel_path": "src/click/core.py",
+      "exports": [
+        "ABC",
+        "Abort",
+        "AbstractContextManager",
+        "BadParameter",
+        "ClickException",
+        "Counter",
+        "Exit",
+        "ExitStack",
+        "FLAG_NEEDS_VALUE",
+        "HelpFormatter",
+        "MissingParameter",
+        "NoArgsIsHelpError",
+        "NoSuchCommand",
+        "TracebackType",
+        "UNSET",
+        "UsageError",
+        "abc",
+        "abstractmethod",
+        "annotations",
+        "confirm",
+        "contextmanager",
+        "echo",
+        "join_options",
+        "make_str",
+        "ngettext",
+        "pop_context",
+        "prompt",
+        "push_context",
+        "repeat",
+        "style",
+        "update_wrapper"
+      ],
+      "classes": [
+        {
+          "name": "ParameterSource",
+          "bases": [
+            "enum.IntEnum"
+          ],
+          "methods": [],
+          "docstring": "This is an :class:`~enum.IntEnum` that indicates the source of a",
+          "is_public": true
+        },
+        {
+          "name": "Context",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "command",
+                "parent",
+                "info_name",
+                "obj",
+                "auto_envvar_prefix",
+                "default_map",
+                "terminal_width",
+                "max_content_width",
+                "resilient_parsing",
+                "allow_extra_args",
+                "allow_interspersed_args",
+                "ignore_unknown_options",
+                "help_option_names",
+                "token_normalize_func",
+                "color",
+                "show_default"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "protected_args",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Gather information that could be useful for a tool generating",
+              "is_public": true
+            },
+            {
+              "name": "__enter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__exit__",
+              "args": [
+                "self",
+                "exc_type",
+                "exc_value",
+                "tb"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "scope",
+              "args": [
+                "self",
+                "cleanup"
+              ],
+              "kwonly_args": [],
+              "docstring": "This helper method can be used with the context object to promote",
+              "is_public": true
+            },
+            {
+              "name": "meta",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "This is a dictionary which is shared with all the contexts",
+              "is_public": true
+            },
+            {
+              "name": "make_formatter",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Creates the :class:`~click.HelpFormatter` for the help and",
+              "is_public": true
+            },
+            {
+              "name": "with_resource",
+              "args": [
+                "self",
+                "context_manager"
+              ],
+              "kwonly_args": [],
+              "docstring": "Register a resource as if it were used in a ``with``",
+              "is_public": true
+            },
+            {
+              "name": "call_on_close",
+              "args": [
+                "self",
+                "f"
+              ],
+              "kwonly_args": [],
+              "docstring": "Register a function to be called when the context tears down.",
+              "is_public": true
+            },
+            {
+              "name": "close",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Invoke all close callbacks registered with",
+              "is_public": true
+            },
+            {
+              "name": "_close_with_exception_info",
+              "args": [
+                "self",
+                "exc_type",
+                "exc_value",
+                "tb"
+              ],
+              "kwonly_args": [],
+              "docstring": "Unwind the exit stack by calling its :meth:`__exit__` providing the exception",
+              "is_public": false
+            },
+            {
+              "name": "command_path",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "The computed command path.  This is used for the ``usage``",
+              "is_public": true
+            },
+            {
+              "name": "find_root",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Finds the outermost context.",
+              "is_public": true
+            },
+            {
+              "name": "find_object",
+              "args": [
+                "self",
+                "object_type"
+              ],
+              "kwonly_args": [],
+              "docstring": "Finds the closest object of a given type.",
+              "is_public": true
+            },
+            {
+              "name": "ensure_object",
+              "args": [
+                "self",
+                "object_type"
+              ],
+              "kwonly_args": [],
+              "docstring": "Like :meth:`find_object` but sets the innermost object to a",
+              "is_public": true
+            },
+            {
+              "name": "_default_map_has",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": "Check if :attr:`default_map` contains a real value for ``name``.",
+              "is_public": false
+            },
+            {
+              "name": "lookup_default",
+              "args": [
+                "self",
+                "name",
+                "call"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "lookup_default",
+              "args": [
+                "self",
+                "name",
+                "call"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "lookup_default",
+              "args": [
+                "self",
+                "name",
+                "call"
+              ],
+              "kwonly_args": [],
+              "docstring": "Get the default for a parameter from :attr:`default_map`.",
+              "is_public": true
+            },
+            {
+              "name": "fail",
+              "args": [
+                "self",
+                "message"
+              ],
+              "kwonly_args": [],
+              "docstring": "Aborts the execution of the program with a specific error",
+              "is_public": true
+            },
+            {
+              "name": "abort",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Aborts the script.",
+              "is_public": true
+            },
+            {
+              "name": "exit",
+              "args": [
+                "self",
+                "code"
+              ],
+              "kwonly_args": [],
+              "docstring": "Exits the application with a given exit code.",
+              "is_public": true
+            },
+            {
+              "name": "get_usage",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Helper method to get formatted usage string for the current",
+              "is_public": true
+            },
+            {
+              "name": "get_help",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Helper method to get formatted help page for the current",
+              "is_public": true
+            },
+            {
+              "name": "_make_sub_context",
+              "args": [
+                "self",
+                "command"
+              ],
+              "kwonly_args": [],
+              "docstring": "Create a new context of the same type as this context, but",
+              "is_public": false
+            },
+            {
+              "name": "invoke",
+              "args": [
+                "self",
+                "callback"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "invoke",
+              "args": [
+                "self",
+                "callback"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "invoke",
+              "args": [
+                "self",
+                "callback"
+              ],
+              "kwonly_args": [],
+              "docstring": "Invokes a command callback in exactly the way it expects.  There",
+              "is_public": true
+            },
+            {
+              "name": "forward",
+              "args": [
+                "self",
+                "cmd"
+              ],
+              "kwonly_args": [],
+              "docstring": "Similar to :meth:`invoke` but fills in default keyword",
+              "is_public": true
+            },
+            {
+              "name": "set_parameter_source",
+              "args": [
+                "self",
+                "name",
+                "source"
+              ],
+              "kwonly_args": [],
+              "docstring": "Set the source of a parameter. This indicates the location",
+              "is_public": true
+            },
+            {
+              "name": "get_parameter_source",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": "Get the source of a parameter. This indicates the location",
+              "is_public": true
+            }
+          ],
+          "docstring": "The context is a special internal object that holds state relevant",
+          "is_public": true
+        },
+        {
+          "name": "Command",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "name",
+                "context_settings",
+                "callback",
+                "params",
+                "help",
+                "epilog",
+                "short_help",
+                "options_metavar",
+                "add_help_option",
+                "no_args_is_help",
+                "hidden",
+                "deprecated"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "get_usage",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Formats the usage line into a string and returns it.",
+              "is_public": true
+            },
+            {
+              "name": "get_params",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_usage",
+              "args": [
+                "self",
+                "ctx",
+                "formatter"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes the usage line into the formatter.",
+              "is_public": true
+            },
+            {
+              "name": "collect_usage_pieces",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns all the pieces that go into the usage line and returns",
+              "is_public": true
+            },
+            {
+              "name": "get_help_option_names",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the names for the help option.",
+              "is_public": true
+            },
+            {
+              "name": "get_help_option",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the help option object.",
+              "is_public": true
+            },
+            {
+              "name": "make_parser",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Creates the underlying option parser for this command.",
+              "is_public": true
+            },
+            {
+              "name": "get_help",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Formats the help into a string and returns it.",
+              "is_public": true
+            },
+            {
+              "name": "get_short_help_str",
+              "args": [
+                "self",
+                "limit"
+              ],
+              "kwonly_args": [],
+              "docstring": "Gets short help for the command or makes it by shortening the",
+              "is_public": true
+            },
+            {
+              "name": "format_help",
+              "args": [
+                "self",
+                "ctx",
+                "formatter"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes the help into the formatter if it exists.",
+              "is_public": true
+            },
+            {
+              "name": "format_help_text",
+              "args": [
+                "self",
+                "ctx",
+                "formatter"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes the help text to the formatter if it exists.",
+              "is_public": true
+            },
+            {
+              "name": "format_options",
+              "args": [
+                "self",
+                "ctx",
+                "formatter"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes all the options into the formatter if they exist.",
+              "is_public": true
+            },
+            {
+              "name": "format_arguments",
+              "args": [
+                "self",
+                "ctx",
+                "formatter"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes all arguments into the formatter, if at least one is documented.",
+              "is_public": true
+            },
+            {
+              "name": "format_epilog",
+              "args": [
+                "self",
+                "ctx",
+                "formatter"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes the epilog into the formatter if it exists.",
+              "is_public": true
+            },
+            {
+              "name": "make_context",
+              "args": [
+                "self",
+                "info_name",
+                "args",
+                "parent"
+              ],
+              "kwonly_args": [],
+              "docstring": "This function when given an info name and arguments will kick",
+              "is_public": true
+            },
+            {
+              "name": "parse_args",
+              "args": [
+                "self",
+                "ctx",
+                "args"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "invoke",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Given a context, this invokes the attached callback (if it exists)",
+              "is_public": true
+            },
+            {
+              "name": "shell_complete",
+              "args": [
+                "self",
+                "ctx",
+                "incomplete"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return a list of completions for the incomplete value. Looks",
+              "is_public": true
+            },
+            {
+              "name": "main",
+              "args": [
+                "self",
+                "args",
+                "prog_name",
+                "complete_var",
+                "standalone_mode"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "main",
+              "args": [
+                "self",
+                "args",
+                "prog_name",
+                "complete_var",
+                "standalone_mode"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "main",
+              "args": [
+                "self",
+                "args",
+                "prog_name",
+                "complete_var",
+                "standalone_mode",
+                "windows_expand_args"
+              ],
+              "kwonly_args": [],
+              "docstring": "This is the way to invoke a script with all the bells and",
+              "is_public": true
+            },
+            {
+              "name": "_main_shell_completion",
+              "args": [
+                "self",
+                "ctx_args",
+                "prog_name",
+                "complete_var"
+              ],
+              "kwonly_args": [],
+              "docstring": "Check if the shell is asking for tab completion, process",
+              "is_public": false
+            },
+            {
+              "name": "__call__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Alias for :meth:`main`.",
+              "is_public": false
+            }
+          ],
+          "docstring": "Commands are the basic building block of command line interfaces in",
+          "is_public": true
+        },
+        {
+          "name": "_FakeSubclassCheck",
+          "bases": [
+            "type"
+          ],
+          "methods": [
+            {
+              "name": "__subclasscheck__",
+              "args": [
+                "cls",
+                "subclass"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__instancecheck__",
+              "args": [
+                "cls",
+                "instance"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_BaseCommand",
+          "bases": [
+            "Command"
+          ],
+          "methods": [],
+          "docstring": ".. deprecated:: 8.2",
+          "is_public": false
+        },
+        {
+          "name": "Group",
+          "bases": [
+            "Command"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "name",
+                "commands",
+                "invoke_without_command",
+                "no_args_is_help",
+                "subcommand_metavar",
+                "chain",
+                "result_callback"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "add_command",
+              "args": [
+                "self",
+                "cmd",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": "Registers another :class:`Command` with this group.  If the name",
+              "is_public": true
+            },
+            {
+              "name": "command",
+              "args": [
+                "self",
+                "__func"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "command",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "command",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "A shortcut decorator for declaring and attaching a command to",
+              "is_public": true
+            },
+            {
+              "name": "group",
+              "args": [
+                "self",
+                "__func"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "group",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "group",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "A shortcut decorator for declaring and attaching a group to",
+              "is_public": true
+            },
+            {
+              "name": "result_callback",
+              "args": [
+                "self",
+                "replace"
+              ],
+              "kwonly_args": [],
+              "docstring": "Adds a result callback to the command.  By default if a",
+              "is_public": true
+            },
+            {
+              "name": "get_command",
+              "args": [
+                "self",
+                "ctx",
+                "cmd_name"
+              ],
+              "kwonly_args": [],
+              "docstring": "Given a context and a command name, this returns a :class:`Command`",
+              "is_public": true
+            },
+            {
+              "name": "list_commands",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns a list of subcommand names in the order they should appear.",
+              "is_public": true
+            },
+            {
+              "name": "collect_usage_pieces",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_options",
+              "args": [
+                "self",
+                "ctx",
+                "formatter"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_commands",
+              "args": [
+                "self",
+                "ctx",
+                "formatter"
+              ],
+              "kwonly_args": [],
+              "docstring": "Extra format methods for multi methods that adds all the commands",
+              "is_public": true
+            },
+            {
+              "name": "parse_args",
+              "args": [
+                "self",
+                "ctx",
+                "args"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "invoke",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "resolve_command",
+              "args": [
+                "self",
+                "ctx",
+                "args"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "shell_complete",
+              "args": [
+                "self",
+                "ctx",
+                "incomplete"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return a list of completions for the incomplete value. Looks",
+              "is_public": true
+            }
+          ],
+          "docstring": "A group is a command that nests other commands (or more groups).",
+          "is_public": true
+        },
+        {
+          "name": "_MultiCommand",
+          "bases": [
+            "Group"
+          ],
+          "methods": [],
+          "docstring": ".. deprecated:: 8.2",
+          "is_public": false
+        },
+        {
+          "name": "CommandCollection",
+          "bases": [
+            "Group"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "name",
+                "sources"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "add_source",
+              "args": [
+                "self",
+                "group"
+              ],
+              "kwonly_args": [],
+              "docstring": "Add a group as a source of commands.",
+              "is_public": true
+            },
+            {
+              "name": "get_command",
+              "args": [
+                "self",
+                "ctx",
+                "cmd_name"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "list_commands",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "A :class:`Group` that looks up subcommands on other groups. If a command",
+          "is_public": true
+        },
+        {
+          "name": "Parameter",
+          "bases": [
+            "ABC"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "param_decls",
+                "type",
+                "required",
+                "default",
+                "callback",
+                "nargs",
+                "multiple",
+                "metavar",
+                "expose_value",
+                "is_eager",
+                "envvar",
+                "shell_complete",
+                "deprecated",
+                "help"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_hide_unset",
+              "args": [
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": "Present the internal :data:`UNSET` sentinel as ``None`` at a boundary that",
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Gather information that could be useful for a tool generating",
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_parse_decls",
+              "args": [
+                "self",
+                "decls",
+                "expose_value"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "human_readable_name",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the human readable name of this parameter.  This is the",
+              "is_public": true
+            },
+            {
+              "name": "make_metavar",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_default",
+              "args": [
+                "self",
+                "ctx",
+                "call"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_default",
+              "args": [
+                "self",
+                "ctx",
+                "call"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_default",
+              "args": [
+                "self",
+                "ctx",
+                "call"
+              ],
+              "kwonly_args": [],
+              "docstring": "Get the default for the parameter. Tries",
+              "is_public": true
+            },
+            {
+              "name": "add_to_parser",
+              "args": [
+                "self",
+                "parser",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "consume_value",
+              "args": [
+                "self",
+                "ctx",
+                "opts"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the parameter value produced by the parser.",
+              "is_public": true
+            },
+            {
+              "name": "type_cast_value",
+              "args": [
+                "self",
+                "ctx",
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": "Convert and validate a value against the parameter's",
+              "is_public": true
+            },
+            {
+              "name": "value_is_missing",
+              "args": [
+                "self",
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": "A value is considered missing if:",
+              "is_public": true
+            },
+            {
+              "name": "process_value",
+              "args": [
+                "self",
+                "ctx",
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": "Process the value of this parameter:",
+              "is_public": true
+            },
+            {
+              "name": "resolve_envvar_value",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the value found in the environment variable(s) attached to this",
+              "is_public": true
+            },
+            {
+              "name": "value_from_envvar",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Process the raw environment variable string for this parameter.",
+              "is_public": true
+            },
+            {
+              "name": "handle_parse_result",
+              "args": [
+                "self",
+                "ctx",
+                "opts",
+                "args"
+              ],
+              "kwonly_args": [],
+              "docstring": "Process the value produced by the parser from user input.",
+              "is_public": true
+            },
+            {
+              "name": "get_help_record",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_usage_pieces",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_error_hint",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Get a stringified version of the param for use in error messages to",
+              "is_public": true
+            },
+            {
+              "name": "shell_complete",
+              "args": [
+                "self",
+                "ctx",
+                "incomplete"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return a list of completions for the incomplete value. If a",
+              "is_public": true
+            }
+          ],
+          "docstring": "A parameter to a command comes in two versions: they are either",
+          "is_public": true
+        },
+        {
+          "name": "Option",
+          "bases": [
+            "Parameter"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "param_decls",
+                "show_default",
+                "prompt",
+                "confirmation_prompt",
+                "prompt_required",
+                "hide_input",
+                "is_flag",
+                "flag_value",
+                "multiple",
+                "count",
+                "allow_from_autoenv",
+                "type",
+                "help",
+                "hidden",
+                "show_choices",
+                "show_envvar",
+                "deprecated"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "is_bool_flag",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "``True`` when this option is a flag with a boolean type.",
+              "is_public": true
+            },
+            {
+              "name": "flag_activation_value",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Value the function receives when this flag is activated on the command line.",
+              "is_public": true
+            },
+            {
+              "name": "_infer_flag_kind",
+              "args": [
+                "self",
+                "is_flag",
+                "flag_value"
+              ],
+              "kwonly_args": [],
+              "docstring": "Resolve ``is_flag`` and the parser hint ``_flag_needs_value``.",
+              "is_public": false
+            },
+            {
+              "name": "_pick_type",
+              "args": [
+                "self",
+                "type_arg",
+                "flag_value",
+                "count",
+                "is_flag"
+              ],
+              "kwonly_args": [],
+              "docstring": "Pick the final :class:`ParamType` for this option.",
+              "is_public": false
+            },
+            {
+              "name": "_resolve_lazy_default",
+              "args": [
+                "self",
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": "Apply lazy auto-derivations to a default-style value.",
+              "is_public": false
+            },
+            {
+              "name": "_validate",
+              "args": [
+                "self",
+                "prompt",
+                "deprecated"
+              ],
+              "kwonly_args": [],
+              "docstring": "Raise :class:`TypeError` / :class:`ValueError` on illegal kwarg combinations.",
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": ".. versionchanged:: 8.5.0",
+              "is_public": true
+            },
+            {
+              "name": "get_default",
+              "args": [
+                "self",
+                "ctx",
+                "call"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return the default value for this option.",
+              "is_public": true
+            },
+            {
+              "name": "get_error_hint",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "_parse_decls",
+              "args": [
+                "self",
+                "decls",
+                "expose_value"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "add_to_parser",
+              "args": [
+                "self",
+                "parser",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_help_spec",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the left column of the option's help record: its spellings",
+              "is_public": true
+            },
+            {
+              "name": "get_help_record",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_help_extra",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "prompt_for_value",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "This is an alternative flow that can be activated in the full",
+              "is_public": true
+            },
+            {
+              "name": "resolve_envvar_value",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": ":class:`Option` resolves its environment variable the same way as",
+              "is_public": true
+            },
+            {
+              "name": "value_from_envvar",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "For :class:`Option`, this method processes the raw environment variable",
+              "is_public": true
+            },
+            {
+              "name": "consume_value",
+              "args": [
+                "self",
+                "ctx",
+                "opts"
+              ],
+              "kwonly_args": [],
+              "docstring": "For :class:`Option`, the value can be collected from an interactive prompt",
+              "is_public": true
+            },
+            {
+              "name": "process_value",
+              "args": [
+                "self",
+                "ctx",
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Options are usually optional values on the command line and",
+          "is_public": true
+        },
+        {
+          "name": "Argument",
+          "bases": [
+            "Parameter"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "param_decls",
+                "required",
+                "help"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "human_readable_name",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "make_metavar",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "_parse_decls",
+              "args": [
+                "self",
+                "decls",
+                "expose_value"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "get_usage_pieces",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_help_record",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the argument's help row: its metavar and its help text.",
+              "is_public": true
+            },
+            {
+              "name": "get_error_hint",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "add_to_parser",
+              "args": [
+                "self",
+                "parser",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Arguments are positional parameters to a command.  They generally",
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "_complete_visible_commands",
+          "args": [
+            "ctx",
+            "incomplete"
+          ],
+          "kwonly_args": [],
+          "docstring": "List all the subcommands of a group that start with the",
+          "is_public": false
+        },
+        {
+          "name": "_check_nested_chain",
+          "args": [
+            "base_command",
+            "cmd_name",
+            "cmd",
+            "register"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_echo_aborted",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": "Write the final abort message to standard error.",
+          "is_public": false
+        },
+        {
+          "name": "_format_deprecated_label",
+          "args": [
+            "deprecated"
+          ],
+          "kwonly_args": [],
+          "docstring": "Return the parenthesized deprecation label shown in help text.",
+          "is_public": false
+        },
+        {
+          "name": "_format_deprecated_suffix",
+          "args": [
+            "deprecated"
+          ],
+          "kwonly_args": [],
+          "docstring": "Return the trailing reason for a ``DeprecationWarning`` message,",
+          "is_public": false
+        },
+        {
+          "name": "batch",
+          "args": [
+            "iterable",
+            "batch_size"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "augment_usage_errors",
+          "args": [
+            "ctx",
+            "param"
+          ],
+          "kwonly_args": [],
+          "docstring": "Context manager that attaches extra information to exceptions.",
+          "is_public": true
+        },
+        {
+          "name": "iter_params_for_processing",
+          "args": [
+            "invocation_order",
+            "declaration_order"
+          ],
+          "kwonly_args": [],
+          "docstring": "Returns all declared parameters in the order they should be processed.",
+          "is_public": true
+        },
+        {
+          "name": "_check_iter",
+          "args": [
+            "value"
+          ],
+          "kwonly_args": [],
+          "docstring": "Check if the value is iterable but not a string. Raises a type",
+          "is_public": false
+        },
+        {
+          "name": "__getattr__",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "Argument",
+        "Command",
+        "CommandCollection",
+        "Context",
+        "F",
+        "Group",
+        "Option",
+        "Parameter",
+        "ParameterSource",
+        "V",
+        "_BaseCommand",
+        "_FakeSubclassCheck",
+        "_HELP_OPTION_STORAGE_NAME",
+        "_MultiCommand",
+        "__getattr__",
+        "_check_iter",
+        "_check_nested_chain",
+        "_complete_visible_commands",
+        "_echo_aborted",
+        "_format_deprecated_label",
+        "_format_deprecated_suffix",
+        "augment_usage_errors",
+        "batch",
+        "iter_params_for_processing"
+      ]
+    },
+    {
+      "module": "click.decorators",
+      "rel_path": "src/click/decorators.py",
+      "exports": [
+        "Argument",
+        "Command",
+        "Context",
+        "Group",
+        "Option",
+        "Parameter",
+        "annotations",
+        "echo",
+        "get_current_context",
+        "update_wrapper"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "name": "pass_context",
+          "args": [
+            "f"
+          ],
+          "kwonly_args": [],
+          "docstring": "Marks a callback as wanting to receive the current context",
+          "is_public": true
+        },
+        {
+          "name": "pass_obj",
+          "args": [
+            "f"
+          ],
+          "kwonly_args": [],
+          "docstring": "Similar to :func:`pass_context`, but only pass the object on the",
+          "is_public": true
+        },
+        {
+          "name": "make_pass_decorator",
+          "args": [
+            "object_type",
+            "ensure"
+          ],
+          "kwonly_args": [],
+          "docstring": "Given an object type this creates a decorator that will work",
+          "is_public": true
+        },
+        {
+          "name": "pass_meta_key",
+          "args": [
+            "key"
+          ],
+          "kwonly_args": [
+            "doc_description"
+          ],
+          "docstring": "Create a decorator that passes a key from",
+          "is_public": true
+        },
+        {
+          "name": "command",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "command",
+          "args": [
+            "name",
+            "cls"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "command",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [
+            "cls"
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "command",
+          "args": [
+            "name",
+            "cls"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "command",
+          "args": [
+            "name",
+            "cls"
+          ],
+          "kwonly_args": [],
+          "docstring": "Creates a new :class:`Command` and uses the decorated function as",
+          "is_public": true
+        },
+        {
+          "name": "group",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "group",
+          "args": [
+            "name",
+            "cls"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "group",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [
+            "cls"
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "group",
+          "args": [
+            "name",
+            "cls"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "group",
+          "args": [
+            "name",
+            "cls"
+          ],
+          "kwonly_args": [],
+          "docstring": "Creates a new :class:`Group` with a function as callback.  This",
+          "is_public": true
+        },
+        {
+          "name": "_param_memo",
+          "args": [
+            "f",
+            "param"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "argument",
+          "args": [],
+          "kwonly_args": [
+            "cls"
+          ],
+          "docstring": "Attaches an argument to the command.  All positional arguments are",
+          "is_public": true
+        },
+        {
+          "name": "option",
+          "args": [],
+          "kwonly_args": [
+            "cls"
+          ],
+          "docstring": "Attaches an option to the command.  All positional arguments are",
+          "is_public": true
+        },
+        {
+          "name": "confirmation_option",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": "Add a ``--yes`` option which shows a prompt before continuing if",
+          "is_public": true
+        },
+        {
+          "name": "password_option",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": "Add a ``--password`` option which prompts for a password, hiding",
+          "is_public": true
+        },
+        {
+          "name": "version_option",
+          "args": [
+            "version"
+          ],
+          "kwonly_args": [
+            "package_name",
+            "prog_name",
+            "message"
+          ],
+          "docstring": "Add a ``--version`` option which immediately prints the version",
+          "is_public": true
+        },
+        {
+          "name": "custom_version_option",
+          "args": [
+            "callback"
+          ],
+          "kwonly_args": [],
+          "docstring": "Add a ``--version`` option whose output is produced by ``callback``.",
+          "is_public": true
+        },
+        {
+          "name": "help_option",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": "Pre-configured ``--help`` option which immediately prints the help page",
+          "is_public": true
+        }
+      ],
+      "all_defined_names": [
+        "CmdType",
+        "FC",
+        "GrpType",
+        "R",
+        "T",
+        "_AnyCallable",
+        "_param_memo",
+        "argument",
+        "command",
+        "confirmation_option",
+        "custom_version_option",
+        "group",
+        "help_option",
+        "make_pass_decorator",
+        "option",
+        "pass_context",
+        "pass_meta_key",
+        "pass_obj",
+        "password_option",
+        "version_option"
+      ]
+    },
+    {
+      "module": "click.exceptions",
+      "rel_path": "src/click/exceptions.py",
+      "exports": [
+        "annotations",
+        "echo",
+        "format_filename",
+        "get_text_stderr",
+        "ngettext",
+        "resolve_color_default"
+      ],
+      "classes": [
+        {
+          "name": "ClickException",
+          "bases": [
+            "Exception"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "message"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "format_message",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__str__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "show",
+              "args": [
+                "self",
+                "file"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "An exception that Click can handle and show to the user.",
+          "is_public": true
+        },
+        {
+          "name": "UsageError",
+          "bases": [
+            "ClickException"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "message",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "show",
+              "args": [
+                "self",
+                "file"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "An internal exception that signals a usage error.  This typically",
+          "is_public": true
+        },
+        {
+          "name": "BadParameter",
+          "bases": [
+            "UsageError"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "message",
+                "ctx",
+                "param",
+                "param_hint"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "format_message",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "An exception that formats out a standardized error message for a",
+          "is_public": true
+        },
+        {
+          "name": "MissingParameter",
+          "bases": [
+            "BadParameter"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "message",
+                "ctx",
+                "param",
+                "param_hint",
+                "param_type"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "format_message",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__str__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Raised if click required an option or argument but it was not",
+          "is_public": true
+        },
+        {
+          "name": "NoSuchOption",
+          "bases": [
+            "UsageError"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "option_name",
+                "message",
+                "possibilities",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "format_message",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Raised if Click attempted to handle an option that does not exist.",
+          "is_public": true
+        },
+        {
+          "name": "NoSuchCommand",
+          "bases": [
+            "UsageError"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "command_name",
+                "message",
+                "possibilities",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "format_message",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Raised if Click attempted to handle a command that does not exist.",
+          "is_public": true
+        },
+        {
+          "name": "BadOptionUsage",
+          "bases": [
+            "UsageError"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "option_name",
+                "message",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Raised if an option is generally supplied but the use of the option",
+          "is_public": true
+        },
+        {
+          "name": "BadArgumentUsage",
+          "bases": [
+            "UsageError"
+          ],
+          "methods": [],
+          "docstring": "Raised if an argument is generally supplied but the use of the argument",
+          "is_public": true
+        },
+        {
+          "name": "NoArgsIsHelpError",
+          "bases": [
+            "UsageError"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "show",
+              "args": [
+                "self",
+                "file"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "FileError",
+          "bases": [
+            "ClickException"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "filename",
+                "hint"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "format_message",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Raised if a file cannot be opened.",
+          "is_public": true
+        },
+        {
+          "name": "Abort",
+          "bases": [
+            "RuntimeError"
+          ],
+          "methods": [],
+          "docstring": "An internal signalling exception that signals Click to abort.",
+          "is_public": true
+        },
+        {
+          "name": "Exit",
+          "bases": [
+            "RuntimeError"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "code"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "An exception that indicates that the application should exit with some",
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "_join_param_hints",
+          "args": [
+            "param_hint"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_format_possibilities",
+          "args": [
+            "possibilities"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "Abort",
+        "BadArgumentUsage",
+        "BadOptionUsage",
+        "BadParameter",
+        "ClickException",
+        "Exit",
+        "FileError",
+        "MissingParameter",
+        "NoArgsIsHelpError",
+        "NoSuchCommand",
+        "NoSuchOption",
+        "UsageError",
+        "_format_possibilities",
+        "_join_param_hints"
+      ]
+    },
+    {
+      "module": "click.formatting",
+      "rel_path": "src/click/formatting.py",
+      "exports": [
+        "annotations",
+        "contextmanager",
+        "term_len"
+      ],
+      "classes": [
+        {
+          "name": "HelpFormatter",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "indent_increment",
+                "width",
+                "max_width"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "write",
+              "args": [
+                "self",
+                "string"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes a unicode string into the internal buffer.",
+              "is_public": true
+            },
+            {
+              "name": "indent",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Increases the indentation.",
+              "is_public": true
+            },
+            {
+              "name": "dedent",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Decreases the indentation.",
+              "is_public": true
+            },
+            {
+              "name": "write_usage",
+              "args": [
+                "self",
+                "prog",
+                "args",
+                "prefix"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes a usage line into the buffer.",
+              "is_public": true
+            },
+            {
+              "name": "write_heading",
+              "args": [
+                "self",
+                "heading"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes a heading into the buffer.",
+              "is_public": true
+            },
+            {
+              "name": "write_paragraph",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes a paragraph into the buffer.",
+              "is_public": true
+            },
+            {
+              "name": "write_text",
+              "args": [
+                "self",
+                "text"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes re-indented text into the buffer.  This rewraps and",
+              "is_public": true
+            },
+            {
+              "name": "write_dl",
+              "args": [
+                "self",
+                "rows",
+                "col_max",
+                "col_spacing"
+              ],
+              "kwonly_args": [],
+              "docstring": "Writes a definition list into the buffer.  This is how options",
+              "is_public": true
+            },
+            {
+              "name": "section",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": "Helpful context manager that writes a paragraph, a heading,",
+              "is_public": true
+            },
+            {
+              "name": "indentation",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "A context manager that increases the indentation.",
+              "is_public": true
+            },
+            {
+              "name": "getvalue",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the buffer contents.",
+              "is_public": true
+            }
+          ],
+          "docstring": "This class helps with formatting text-based help pages.  It's",
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "measure_table",
+          "args": [
+            "rows"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "iter_rows",
+          "args": [
+            "rows",
+            "col_count"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "wrap_text",
+          "args": [
+            "text",
+            "width",
+            "initial_indent",
+            "subsequent_indent",
+            "preserve_paragraphs"
+          ],
+          "kwonly_args": [],
+          "docstring": "A helper function that intelligently wraps text.  By default, it",
+          "is_public": true
+        },
+        {
+          "name": "join_options",
+          "args": [
+            "options"
+          ],
+          "kwonly_args": [],
+          "docstring": "Given a list of option strings this joins them in the most appropriate",
+          "is_public": true
+        }
+      ],
+      "all_defined_names": [
+        "FORCED_WIDTH",
+        "HelpFormatter",
+        "iter_rows",
+        "join_options",
+        "measure_table",
+        "wrap_text"
+      ]
+    },
+    {
+      "module": "click.globals",
+      "rel_path": "src/click/globals.py",
+      "exports": [
+        "annotations",
+        "local"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "name": "get_current_context",
+          "args": [
+            "silent"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_current_context",
+          "args": [
+            "silent"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_current_context",
+          "args": [
+            "silent"
+          ],
+          "kwonly_args": [],
+          "docstring": "Returns the current click context.  This can be used as a way to",
+          "is_public": true
+        },
+        {
+          "name": "push_context",
+          "args": [
+            "ctx"
+          ],
+          "kwonly_args": [],
+          "docstring": "Pushes a new context to the current stack.",
+          "is_public": true
+        },
+        {
+          "name": "pop_context",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": "Removes the top level from the stack.",
+          "is_public": true
+        },
+        {
+          "name": "resolve_color_default",
+          "args": [
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "Internal helper to get the default value of the color flag.  If a",
+          "is_public": true
+        }
+      ],
+      "all_defined_names": [
+        "_local",
+        "get_current_context",
+        "pop_context",
+        "push_context",
+        "resolve_color_default"
+      ]
+    },
+    {
+      "module": "click.parser",
+      "rel_path": "src/click/parser.py",
+      "exports": [
+        "BadArgumentUsage",
+        "BadOptionUsage",
+        "FLAG_NEEDS_VALUE",
+        "NoSuchOption",
+        "UNSET",
+        "UsageError",
+        "annotations",
+        "deque",
+        "ngettext"
+      ],
+      "classes": [
+        {
+          "name": "_Option",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "obj",
+                "opts",
+                "dest",
+                "action",
+                "nargs",
+                "const"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "takes_value",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "process",
+              "args": [
+                "self",
+                "value",
+                "state"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_Argument",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "obj",
+                "dest",
+                "nargs"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "process",
+              "args": [
+                "self",
+                "value",
+                "state"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_ParsingState",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "rargs"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_OptionParser",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "add_option",
+              "args": [
+                "self",
+                "obj",
+                "opts",
+                "dest",
+                "action",
+                "nargs",
+                "const"
+              ],
+              "kwonly_args": [],
+              "docstring": "Adds a new option named `dest` to the parser.  The destination",
+              "is_public": true
+            },
+            {
+              "name": "add_argument",
+              "args": [
+                "self",
+                "obj",
+                "dest",
+                "nargs"
+              ],
+              "kwonly_args": [],
+              "docstring": "Adds a positional argument named `dest` to the parser.",
+              "is_public": true
+            },
+            {
+              "name": "parse_args",
+              "args": [
+                "self",
+                "args"
+              ],
+              "kwonly_args": [],
+              "docstring": "Parses positional arguments and returns ``(values, args, order)``",
+              "is_public": true
+            },
+            {
+              "name": "_process_args_for_args",
+              "args": [
+                "self",
+                "state"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_process_args_for_options",
+              "args": [
+                "self",
+                "state"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_match_long_opt",
+              "args": [
+                "self",
+                "opt",
+                "explicit_value",
+                "state"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_match_short_opt",
+              "args": [
+                "self",
+                "arg",
+                "state"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_get_value_from_state",
+              "args": [
+                "self",
+                "option_name",
+                "option",
+                "state"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_process_opts",
+              "args": [
+                "self",
+                "arg",
+                "state"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "The option parser is an internal class that is ultimately used to",
+          "is_public": false
+        }
+      ],
+      "functions": [
+        {
+          "name": "_unpack_args",
+          "args": [
+            "args",
+            "nargs_spec"
+          ],
+          "kwonly_args": [],
+          "docstring": "Given an iterable of arguments and an iterable of nargs specifications,",
+          "is_public": false
+        },
+        {
+          "name": "_split_opt",
+          "args": [
+            "opt"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_normalize_opt",
+          "args": [
+            "opt",
+            "ctx"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "__getattr__",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "V",
+        "_Argument",
+        "_Option",
+        "_OptionParser",
+        "_ParsingState",
+        "__getattr__",
+        "_normalize_opt",
+        "_split_opt",
+        "_unpack_args"
+      ]
+    },
+    {
+      "module": "click.shell_completion",
+      "rel_path": "src/click/shell_completion.py",
+      "exports": [
+        "Argument",
+        "Command",
+        "Context",
+        "Group",
+        "Option",
+        "Parameter",
+        "ParameterSource",
+        "annotations",
+        "echo"
+      ],
+      "classes": [
+        {
+          "name": "CompletionItem",
+          "bases": [
+            "t.Generic[_ValueT_co]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "value",
+                "type",
+                "help"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Represents a completion value and metadata about the value. The",
+          "is_public": true
+        },
+        {
+          "name": "_SourceVarsDict",
+          "bases": [
+            "t.TypedDict"
+          ],
+          "methods": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "ShellComplete",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "cli",
+                "ctx_args",
+                "prog_name",
+                "complete_var"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "func_name",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "The name of the shell function defined by the completion",
+              "is_public": true
+            },
+            {
+              "name": "source_vars",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Vars for formatting :attr:`source_template`.",
+              "is_public": true
+            },
+            {
+              "name": "source",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Produce the shell script that defines the completion",
+              "is_public": true
+            },
+            {
+              "name": "get_completion_args",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Use the env vars defined by the shell script to return a",
+              "is_public": true
+            },
+            {
+              "name": "get_completions",
+              "args": [
+                "self",
+                "args",
+                "incomplete"
+              ],
+              "kwonly_args": [],
+              "docstring": "Determine the context and last complete command or parameter",
+              "is_public": true
+            },
+            {
+              "name": "format_completion",
+              "args": [
+                "self",
+                "item"
+              ],
+              "kwonly_args": [],
+              "docstring": "Format a completion item into the form recognized by the",
+              "is_public": true
+            },
+            {
+              "name": "complete",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Produce the completion data to send back to the shell.",
+              "is_public": true
+            }
+          ],
+          "docstring": "Base class for providing shell completion support. A subclass for",
+          "is_public": true
+        },
+        {
+          "name": "BashComplete",
+          "bases": [
+            "ShellComplete"
+          ],
+          "methods": [
+            {
+              "name": "_check_version",
+              "args": [],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "source",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_completion_args",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_completion",
+              "args": [
+                "self",
+                "item"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Shell completion for Bash.",
+          "is_public": true
+        },
+        {
+          "name": "ZshComplete",
+          "bases": [
+            "ShellComplete"
+          ],
+          "methods": [
+            {
+              "name": "get_completion_args",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_completion",
+              "args": [
+                "self",
+                "item"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Shell completion for Zsh.",
+          "is_public": true
+        },
+        {
+          "name": "FishComplete",
+          "bases": [
+            "ShellComplete"
+          ],
+          "methods": [
+            {
+              "name": "get_completion_args",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_completion",
+              "args": [
+                "self",
+                "item"
+              ],
+              "kwonly_args": [],
+              "docstring": ".. versionchanged:: 8.4.2",
+              "is_public": true
+            }
+          ],
+          "docstring": "Shell completion for Fish.",
+          "is_public": true
+        },
+        {
+          "name": "PowerShellComplete",
+          "bases": [
+            "ShellComplete"
+          ],
+          "methods": [
+            {
+              "name": "get_completion_args",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "format_completion",
+              "args": [
+                "self",
+                "item"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Shell completion for PowerShell (Windows PowerShell 5.1+ and pwsh 7+).",
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "shell_complete",
+          "args": [
+            "cli",
+            "ctx_args",
+            "prog_name",
+            "complete_var",
+            "instruction"
+          ],
+          "kwonly_args": [],
+          "docstring": "Perform shell completion for the given CLI program.",
+          "is_public": true
+        },
+        {
+          "name": "add_completion_class",
+          "args": [
+            "cls",
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": "Register a :class:`ShellComplete` subclass under the given name.",
+          "is_public": true
+        },
+        {
+          "name": "get_completion_class",
+          "args": [
+            "shell"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_completion_class",
+          "args": [
+            "shell"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_completion_class",
+          "args": [
+            "shell"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_completion_class",
+          "args": [
+            "shell"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "get_completion_class",
+          "args": [
+            "shell"
+          ],
+          "kwonly_args": [],
+          "docstring": "Look up a registered :class:`ShellComplete` subclass by the name",
+          "is_public": true
+        },
+        {
+          "name": "split_arg_string",
+          "args": [
+            "string"
+          ],
+          "kwonly_args": [],
+          "docstring": "Split an argument string as with :func:`shlex.split`, but don't",
+          "is_public": true
+        },
+        {
+          "name": "_is_incomplete_argument",
+          "args": [
+            "ctx",
+            "param"
+          ],
+          "kwonly_args": [],
+          "docstring": "Determine if the given parameter is an argument that can still",
+          "is_public": false
+        },
+        {
+          "name": "_start_of_option",
+          "args": [
+            "ctx",
+            "value"
+          ],
+          "kwonly_args": [],
+          "docstring": "Check if the value looks like the start of an option.",
+          "is_public": false
+        },
+        {
+          "name": "_is_incomplete_option",
+          "args": [
+            "ctx",
+            "args",
+            "param"
+          ],
+          "kwonly_args": [],
+          "docstring": "Determine if the given parameter is an option that needs a value.",
+          "is_public": false
+        },
+        {
+          "name": "_resolve_context",
+          "args": [
+            "cli",
+            "ctx_args",
+            "prog_name",
+            "args"
+          ],
+          "kwonly_args": [],
+          "docstring": "Produce the context hierarchy starting with the command and",
+          "is_public": false
+        },
+        {
+          "name": "_resolve_incomplete",
+          "args": [
+            "ctx",
+            "args",
+            "incomplete"
+          ],
+          "kwonly_args": [],
+          "docstring": "Find the Click object that will handle the completion of the",
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "BashComplete",
+        "CompletionItem",
+        "FishComplete",
+        "PowerShellComplete",
+        "ShellComplete",
+        "ZshComplete",
+        "_SOURCE_BASH",
+        "_SOURCE_FISH",
+        "_SOURCE_POWERSHELL",
+        "_SOURCE_ZSH",
+        "_ShellCompleteT",
+        "_SourceVarsDict",
+        "_available_shells",
+        "_is_incomplete_argument",
+        "_is_incomplete_option",
+        "_resolve_context",
+        "_resolve_incomplete",
+        "_start_of_option",
+        "add_completion_class",
+        "get_completion_class",
+        "shell_complete",
+        "split_arg_string"
+      ]
+    },
+    {
+      "module": "click.termui",
+      "rel_path": "src/click/termui.py",
+      "exports": [
+        "Abort",
+        "AbstractContextManager",
+        "Choice",
+        "ParamType",
+        "UsageError",
+        "annotations",
+        "convert_type",
+        "echo",
+        "isatty",
+        "redirect_stdout",
+        "resolve_color_default",
+        "strip_ansi"
+      ],
+      "classes": [],
+      "functions": [
+        {
+          "name": "_mask_hidden_input",
+          "args": [
+            "message",
+            "value"
+          ],
+          "kwonly_args": [],
+          "docstring": "Replace occurrences of ``value`` in ``message`` with a fixed mask.",
+          "is_public": false
+        },
+        {
+          "name": "hidden_prompt_func",
+          "args": [
+            "prompt"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "_readline_prompt",
+          "args": [
+            "func",
+            "text",
+            "err"
+          ],
+          "kwonly_args": [],
+          "docstring": "Call a prompt function, passing the full prompt so readline can",
+          "is_public": false
+        },
+        {
+          "name": "_build_prompt",
+          "args": [
+            "text",
+            "suffix",
+            "show_default",
+            "default",
+            "show_choices",
+            "type"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_format_default",
+          "args": [
+            "default"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "prompt",
+          "args": [
+            "text",
+            "default",
+            "hide_input",
+            "confirmation_prompt",
+            "type",
+            "value_proc",
+            "prompt_suffix",
+            "show_default",
+            "err",
+            "show_choices"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "prompt",
+          "args": [
+            "text",
+            "default",
+            "hide_input",
+            "confirmation_prompt",
+            "type",
+            "value_proc",
+            "prompt_suffix",
+            "show_default",
+            "err",
+            "show_choices"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "prompt",
+          "args": [
+            "text",
+            "default",
+            "hide_input",
+            "confirmation_prompt",
+            "type",
+            "value_proc",
+            "prompt_suffix",
+            "show_default",
+            "err",
+            "show_choices"
+          ],
+          "kwonly_args": [],
+          "docstring": "Prompts a user for input.  This is a convenience function that can",
+          "is_public": true
+        },
+        {
+          "name": "confirm",
+          "args": [
+            "text",
+            "default",
+            "abort",
+            "prompt_suffix",
+            "show_default",
+            "err"
+          ],
+          "kwonly_args": [],
+          "docstring": "Prompts for confirmation (yes/no question).",
+          "is_public": true
+        },
+        {
+          "name": "get_pager_file",
+          "args": [
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "Context manager.",
+          "is_public": true
+        },
+        {
+          "name": "echo_via_pager",
+          "args": [
+            "text_or_generator",
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "This function takes a text and shows it via an environment specific",
+          "is_public": true
+        },
+        {
+          "name": "progressbar",
+          "args": [],
+          "kwonly_args": [
+            "length",
+            "label",
+            "hidden",
+            "show_eta",
+            "show_percent",
+            "show_pos",
+            "fill_char",
+            "empty_char",
+            "bar_template",
+            "info_sep",
+            "width",
+            "file",
+            "color",
+            "update_min_steps"
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "progressbar",
+          "args": [
+            "iterable",
+            "length",
+            "label",
+            "hidden",
+            "show_eta",
+            "show_percent",
+            "show_pos",
+            "item_show_func",
+            "fill_char",
+            "empty_char",
+            "bar_template",
+            "info_sep",
+            "width",
+            "file",
+            "color",
+            "update_min_steps"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "progressbar",
+          "args": [
+            "iterable",
+            "length",
+            "label",
+            "hidden",
+            "show_eta",
+            "show_percent",
+            "show_pos",
+            "item_show_func",
+            "fill_char",
+            "empty_char",
+            "bar_template",
+            "info_sep",
+            "width",
+            "file",
+            "color",
+            "update_min_steps"
+          ],
+          "kwonly_args": [],
+          "docstring": "This function creates an iterable context manager that can be used",
+          "is_public": true
+        },
+        {
+          "name": "clear",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": "Clears the terminal screen.  This will have the effect of clearing",
+          "is_public": true
+        },
+        {
+          "name": "_interpret_color",
+          "args": [
+            "color",
+            "offset"
+          ],
+          "kwonly_args": [],
+          "docstring": "Interprets a color value and returns the corresponding ANSI code.",
+          "is_public": false
+        },
+        {
+          "name": "style",
+          "args": [
+            "text",
+            "fg",
+            "bg",
+            "bold",
+            "dim",
+            "underline",
+            "overline",
+            "italic",
+            "blink",
+            "reverse",
+            "strikethrough",
+            "reset"
+          ],
+          "kwonly_args": [],
+          "docstring": "Styles a text with ANSI styles and returns the new string.  By",
+          "is_public": true
+        },
+        {
+          "name": "unstyle",
+          "args": [
+            "text"
+          ],
+          "kwonly_args": [],
+          "docstring": "Removes ANSI styling information from a string.  Usually it's not",
+          "is_public": true
+        },
+        {
+          "name": "secho",
+          "args": [
+            "message",
+            "file",
+            "nl",
+            "err",
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "This function combines :func:`echo` and :func:`style` into one",
+          "is_public": true
+        },
+        {
+          "name": "edit",
+          "args": [
+            "text",
+            "editor",
+            "env",
+            "require_save",
+            "extension"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "edit",
+          "args": [
+            "text",
+            "editor",
+            "env",
+            "require_save",
+            "extension"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "edit",
+          "args": [
+            "text",
+            "editor",
+            "env",
+            "require_save",
+            "extension",
+            "filename"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "edit",
+          "args": [
+            "text",
+            "editor",
+            "env",
+            "require_save",
+            "extension",
+            "filename"
+          ],
+          "kwonly_args": [],
+          "docstring": "Edits the given text in the defined editor.  If an editor is given",
+          "is_public": true
+        },
+        {
+          "name": "launch",
+          "args": [
+            "url",
+            "wait",
+            "locate"
+          ],
+          "kwonly_args": [],
+          "docstring": "This function launches the given URL (or filename) in the default",
+          "is_public": true
+        },
+        {
+          "name": "getchar",
+          "args": [
+            "echo"
+          ],
+          "kwonly_args": [],
+          "docstring": "Fetches a single character from the terminal and returns it.  This",
+          "is_public": true
+        },
+        {
+          "name": "raw_terminal",
+          "args": [],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "pause",
+          "args": [
+            "info",
+            "err"
+          ],
+          "kwonly_args": [],
+          "docstring": "This command stops execution and waits for the user to press any",
+          "is_public": true
+        }
+      ],
+      "all_defined_names": [
+        "V",
+        "_HIDDEN_INPUT_MASK",
+        "_ansi_colors",
+        "_ansi_reset_all",
+        "_build_prompt",
+        "_format_default",
+        "_getchar",
+        "_interpret_color",
+        "_mask_hidden_input",
+        "_readline_prompt",
+        "clear",
+        "confirm",
+        "echo_via_pager",
+        "edit",
+        "get_pager_file",
+        "getchar",
+        "hidden_prompt_func",
+        "launch",
+        "pause",
+        "progressbar",
+        "prompt",
+        "raw_terminal",
+        "secho",
+        "style",
+        "unstyle",
+        "visible_prompt_func"
+      ]
+    },
+    {
+      "module": "click.testing",
+      "rel_path": "src/click/testing.py",
+      "exports": [
+        "TracebackType",
+        "annotations"
+      ],
+      "classes": [
+        {
+          "name": "EchoingStdin",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "input",
+                "output"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "x"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_echo",
+              "args": [
+                "self",
+                "rv"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "read",
+              "args": [
+                "self",
+                "n"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "read1",
+              "args": [
+                "self",
+                "n"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "readline",
+              "args": [
+                "self",
+                "n"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "readlines",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__iter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "_FDCapture",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "targetfd"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "start",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "stop",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Redirect a file descriptor to a temporary file for capture.",
+          "is_public": false
+        },
+        {
+          "name": "BytesIOCopy",
+          "bases": [
+            "io.BytesIO"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "copy_to"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "flush",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "write",
+              "args": [
+                "self",
+                "b"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "Patch ``io.BytesIO`` to let the written stream be copied to another.",
+          "is_public": true
+        },
+        {
+          "name": "StreamMixer",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Mixes `<stdout>` and `<stderr>` streams.",
+          "is_public": true
+        },
+        {
+          "name": "_NamedTextIOWrapper",
+          "bases": [
+            "io.TextIOWrapper"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "buffer",
+                "name",
+                "mode"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "close",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "The buffer this object contains belongs to some other object,",
+              "is_public": true
+            },
+            {
+              "name": "fileno",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return the file descriptor of the saved original stream when",
+              "is_public": true
+            },
+            {
+              "name": "name",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "mode",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "A :class:`~io.TextIOWrapper` with custom ``name`` and ``mode``",
+          "is_public": false
+        },
+        {
+          "name": "Result",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "runner",
+                "stdout_bytes",
+                "stderr_bytes",
+                "output_bytes",
+                "return_value",
+                "exit_code",
+                "exception",
+                "exc_info"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "output",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "The terminal output as unicode string, as the user would see it.",
+              "is_public": true
+            },
+            {
+              "name": "stdout",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "The standard output as unicode string.",
+              "is_public": true
+            },
+            {
+              "name": "stderr",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "The standard error as unicode string.",
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Holds the captured result of an invoked CLI script.",
+          "is_public": true
+        },
+        {
+          "name": "CliRunner",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "charset",
+                "env",
+                "echo_stdin",
+                "catch_exceptions",
+                "capture"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "get_default_prog_name",
+              "args": [
+                "self",
+                "cli"
+              ],
+              "kwonly_args": [],
+              "docstring": "Given a command object it will return the default program name",
+              "is_public": true
+            },
+            {
+              "name": "make_env",
+              "args": [
+                "self",
+                "overrides"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the environment overrides for invoking a script.",
+              "is_public": true
+            },
+            {
+              "name": "isolation",
+              "args": [
+                "self",
+                "input",
+                "env",
+                "color"
+              ],
+              "kwonly_args": [],
+              "docstring": "A context manager that sets up the isolation for invoking of a",
+              "is_public": true
+            },
+            {
+              "name": "invoke",
+              "args": [
+                "self",
+                "cli",
+                "args",
+                "input",
+                "env",
+                "catch_exceptions",
+                "color"
+              ],
+              "kwonly_args": [],
+              "docstring": "Invokes a command in an isolated environment.  The arguments are",
+              "is_public": true
+            },
+            {
+              "name": "isolated_filesystem",
+              "args": [
+                "self",
+                "temp_dir"
+              ],
+              "kwonly_args": [],
+              "docstring": "A context manager that creates a temporary directory and",
+              "is_public": true
+            }
+          ],
+          "docstring": "The CLI runner provides functionality to invoke a Click command line",
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "_pause_echo",
+          "args": [
+            "stream"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "make_input_stream",
+          "args": [
+            "input",
+            "charset"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        }
+      ],
+      "all_defined_names": [
+        "BytesIOCopy",
+        "CliRunner",
+        "EchoingStdin",
+        "ExceptionInfo",
+        "Result",
+        "StreamMixer",
+        "_FDCapture",
+        "_NamedTextIOWrapper",
+        "_pause_echo",
+        "make_input_stream"
+      ]
+    },
+    {
+      "module": "click.types",
+      "rel_path": "src/click/types.py",
+      "exports": [
+        "BadParameter",
+        "annotations",
+        "datetime",
+        "format_filename",
+        "ngettext",
+        "open_stream"
+      ],
+      "classes": [
+        {
+          "name": "ParamTypeInfoDict",
+          "bases": [
+            "t.TypedDict"
+          ],
+          "methods": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "ParamType",
+          "bases": [
+            "t.Generic[_ValueT_co, _InputT_contra]",
+            "abc.ABC"
+          ],
+          "methods": [
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Gather information that could be useful for a tool generating",
+              "is_public": true
+            },
+            {
+              "name": "__call__",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__call__",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__call__",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "get_metavar",
+              "args": [
+                "self",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns the metavar default for this param if it provides one.",
+              "is_public": true
+            },
+            {
+              "name": "get_missing_message",
+              "args": [
+                "self",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Optionally might return extra information about a missing",
+              "is_public": true
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Convert the value to the correct type. This is not called if",
+              "is_public": true
+            },
+            {
+              "name": "split_envvar_value",
+              "args": [
+                "self",
+                "rv"
+              ],
+              "kwonly_args": [],
+              "docstring": "Given a value from an environment variable this splits it up",
+              "is_public": true
+            },
+            {
+              "name": "fail",
+              "args": [
+                "self",
+                "message",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Helper method to fail with an invalid value message.",
+              "is_public": true
+            },
+            {
+              "name": "shell_complete",
+              "args": [
+                "self",
+                "ctx",
+                "param",
+                "incomplete"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return a list of",
+              "is_public": true
+            }
+          ],
+          "docstring": "Represents the type of a parameter. Validates and converts values",
+          "is_public": true
+        },
+        {
+          "name": "CompositeParamType",
+          "bases": [
+            "ParamType[_ValueT_co]"
+          ],
+          "methods": [
+            {
+              "name": "arity",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "FuncParamType",
+          "bases": [
+            "ParamType[_ValueT_co]",
+            "t.Generic[_ValueT_contra, _ValueT_co]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "func"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "UnprocessedParamType",
+          "bases": [
+            "ParamType[t.Any]"
+          ],
+          "methods": [
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "StringParamType",
+          "bases": [
+            "ParamType[str]"
+          ],
+          "methods": [
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "Choice",
+          "bases": [
+            "ParamType[_ValueT_co]",
+            "t.Generic[_ValueT_co]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "choices",
+                "case_sensitive"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "_normalized_mapping",
+              "args": [
+                "self",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Returns mapping where keys are the original choices and the values are",
+              "is_public": false
+            },
+            {
+              "name": "normalize_choice",
+              "args": [
+                "self",
+                "choice",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Normalize a choice value, used to map a passed string to a choice.",
+              "is_public": true
+            },
+            {
+              "name": "get_metavar",
+              "args": [
+                "self",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_missing_message",
+              "args": [
+                "self",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Message shown when no choice is passed.",
+              "is_public": true
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "For a given value from the parser, normalize it and find its",
+              "is_public": true
+            },
+            {
+              "name": "get_invalid_choice_message",
+              "args": [
+                "self",
+                "value",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": "Get the error message when the given choice is invalid.",
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "shell_complete",
+              "args": [
+                "self",
+                "ctx",
+                "param",
+                "incomplete"
+              ],
+              "kwonly_args": [],
+              "docstring": "Complete choices that start with the incomplete value.",
+              "is_public": true
+            }
+          ],
+          "docstring": "The choice type allows a value to be checked against a fixed set",
+          "is_public": true
+        },
+        {
+          "name": "DateTimeInfoDict",
+          "bases": [
+            "ParamTypeInfoDict"
+          ],
+          "methods": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "DateTime",
+          "bases": [
+            "ParamType[datetime]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "formats"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "get_metavar",
+              "args": [
+                "self",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "_try_to_convert_date",
+              "args": [
+                "self",
+                "value",
+                "format"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "The DateTime type converts date strings into `datetime` objects.",
+          "is_public": true
+        },
+        {
+          "name": "_NumberParamTypeBase",
+          "bases": [
+            "ParamType[_ValueT_co]",
+            "t.Generic[_ValueT_contra, _ValueT_co]"
+          ],
+          "methods": [
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_NumberRangeBase",
+          "bases": [
+            "_NumberParamTypeBase[_ValueT_contra, _FloatValueT_co]",
+            "t.Generic[_ValueT_contra, _FloatValueT_co]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "min",
+                "max",
+                "min_open",
+                "max_open",
+                "clamp"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "_clamp",
+              "args": [
+                "self",
+                "bound",
+                "dir",
+                "open"
+              ],
+              "kwonly_args": [],
+              "docstring": "Find the valid value to clamp to bound in the given",
+              "is_public": false
+            },
+            {
+              "name": "_describe_range",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Describe the range for use in help text.",
+              "is_public": false
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "IntParamType",
+          "bases": [
+            "_NumberParamTypeBase[t.SupportsInt | t.SupportsIndex, int]"
+          ],
+          "methods": [
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "IntRange",
+          "bases": [
+            "_NumberRangeBase[int, int]",
+            "IntParamType"
+          ],
+          "methods": [
+            {
+              "name": "_clamp",
+              "args": [
+                "self",
+                "bound",
+                "dir",
+                "open"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Restrict an :data:`click.INT` value to a range of accepted",
+          "is_public": true
+        },
+        {
+          "name": "FloatParamType",
+          "bases": [
+            "_NumberParamTypeBase[t.SupportsFloat | t.SupportsIndex, float]"
+          ],
+          "methods": [
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "FloatRange",
+          "bases": [
+            "_NumberRangeBase[float, float]",
+            "FloatParamType"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "min",
+                "max",
+                "min_open",
+                "max_open",
+                "clamp"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "_clamp",
+              "args": [
+                "self",
+                "bound",
+                "dir",
+                "open"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Restrict a :data:`click.FLOAT` value to a range of accepted",
+          "is_public": true
+        },
+        {
+          "name": "BoolParamType",
+          "bases": [
+            "ParamType[bool]"
+          ],
+          "methods": [
+            {
+              "name": "str_to_bool",
+              "args": [
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": "Convert a string to a boolean value.",
+              "is_public": true
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "UUIDParameterType",
+          "bases": [
+            "ParamType[uuid.UUID]"
+          ],
+          "methods": [
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "FileInfoDict",
+          "bases": [
+            "ParamTypeInfoDict"
+          ],
+          "methods": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "File",
+          "bases": [
+            "ParamType[t.IO[t.Any]]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "mode",
+                "encoding",
+                "errors",
+                "lazy",
+                "atomic"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "resolve_lazy_flag",
+              "args": [
+                "self",
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "shell_complete",
+              "args": [
+                "self",
+                "ctx",
+                "param",
+                "incomplete"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return a special completion marker that tells the completion",
+              "is_public": true
+            }
+          ],
+          "docstring": "Declares a parameter to be a file for reading or writing.  The file",
+          "is_public": true
+        },
+        {
+          "name": "PathInfoDict",
+          "bases": [
+            "ParamTypeInfoDict"
+          ],
+          "methods": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "Path",
+          "bases": [
+            "ParamType[_PathT_co, str | os.PathLike[str]]",
+            "t.Generic[_PathT_co]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "exists",
+                "file_okay",
+                "dir_okay",
+                "writable",
+                "readable",
+                "resolve_path",
+                "allow_dash",
+                "path_type",
+                "executable"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "coerce_path_result",
+              "args": [
+                "self",
+                "value"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "shell_complete",
+              "args": [
+                "self",
+                "ctx",
+                "param",
+                "incomplete"
+              ],
+              "kwonly_args": [],
+              "docstring": "Return a special completion marker that tells the completion",
+              "is_public": true
+            }
+          ],
+          "docstring": "The ``Path`` type is similar to the :class:`File` type, but",
+          "is_public": true
+        },
+        {
+          "name": "TupleInfoDict",
+          "bases": [
+            "ParamTypeInfoDict"
+          ],
+          "methods": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "Tuple",
+          "bases": [
+            "CompositeParamType[tuple[t.Any, ...]]"
+          ],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "types"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "to_info_dict",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "name",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "arity",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "convert",
+              "args": [
+                "self",
+                "value",
+                "param",
+                "ctx"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            }
+          ],
+          "docstring": "The default behavior of Click is to apply a type on a value directly.",
+          "is_public": true
+        },
+        {
+          "name": "OptionHelpExtra",
+          "bases": [
+            "t.TypedDict"
+          ],
+          "methods": [],
+          "docstring": null,
+          "is_public": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "_is_file_like",
+          "args": [
+            "value"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_guess_type",
+          "args": [
+            "ty",
+            "default"
+          ],
+          "kwonly_args": [],
+          "docstring": "Infer a type from *ty* or *default*.",
+          "is_public": false
+        },
+        {
+          "name": "convert_type",
+          "args": [
+            "ty",
+            "default"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "convert_type",
+          "args": [
+            "ty",
+            "default"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "convert_type",
+          "args": [
+            "ty",
+            "default"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": true
+        },
+        {
+          "name": "convert_type",
+          "args": [
+            "ty",
+            "default"
+          ],
+          "kwonly_args": [],
+          "docstring": "Find the most appropriate :class:`ParamType` for the given Python",
+          "is_public": true
+        }
+      ],
+      "all_defined_names": [
+        "BOOL",
+        "BoolParamType",
+        "Choice",
+        "CompositeParamType",
+        "DateTime",
+        "DateTimeInfoDict",
+        "FLOAT",
+        "File",
+        "FileInfoDict",
+        "FloatParamType",
+        "FloatRange",
+        "FuncParamType",
+        "INT",
+        "IntParamType",
+        "IntRange",
+        "OptionHelpExtra",
+        "ParamType",
+        "ParamTypeInfoDict",
+        "Path",
+        "PathInfoDict",
+        "STRING",
+        "StringParamType",
+        "Tuple",
+        "TupleInfoDict",
+        "UNPROCESSED",
+        "UUID",
+        "UUIDParameterType",
+        "UnprocessedParamType",
+        "_FloatValueT",
+        "_FloatValueT_co",
+        "_NumberParamTypeBase",
+        "_NumberRangeBase",
+        "_ValueT",
+        "_ValueT_co",
+        "_ValueT_contra",
+        "_guess_type",
+        "_is_file_like",
+        "convert_type"
+      ]
+    },
+    {
+      "module": "click.utils",
+      "rel_path": "src/click/utils.py",
+      "exports": [
+        "ModuleType",
+        "TracebackType",
+        "WIN",
+        "annotations",
+        "binary_streams",
+        "open_stream",
+        "resolve_color_default",
+        "should_strip_ansi",
+        "strip_ansi",
+        "text_streams",
+        "update_wrapper"
+      ],
+      "classes": [
+        {
+          "name": "_LazyFile",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "filename",
+                "mode",
+                "encoding",
+                "errors",
+                "atomic"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "open",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Opens the file if it's not yet open.  This call might fail with",
+              "is_public": true
+            },
+            {
+              "name": "close",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "Closes the underlying file, no matter what.",
+              "is_public": true
+            },
+            {
+              "name": "close_intelligently",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": "This function only closes the file if it was opened by the lazy",
+              "is_public": true
+            },
+            {
+              "name": "__enter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__exit__",
+              "args": [
+                "self",
+                "exc_type",
+                "exc_value",
+                "tb"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__iter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "A lazy file works like a regular file but it does not fully open",
+          "is_public": false
+        },
+        {
+          "name": "_KeepOpenFile",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "file"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "name"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__enter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__exit__",
+              "args": [
+                "self",
+                "exc_type",
+                "exc_value",
+                "tb"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__repr__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "__iter__",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "Proxy a file object but keep it open across a ``with`` block.",
+          "is_public": false
+        },
+        {
+          "name": "_PacifyFlushWrapper",
+          "bases": [],
+          "methods": [
+            {
+              "name": "__init__",
+              "args": [
+                "self",
+                "wrapped"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            },
+            {
+              "name": "flush",
+              "args": [
+                "self"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": true
+            },
+            {
+              "name": "__getattr__",
+              "args": [
+                "self",
+                "attr"
+              ],
+              "kwonly_args": [],
+              "docstring": null,
+              "is_public": false
+            }
+          ],
+          "docstring": "This wrapper is used to catch and suppress BrokenPipeErrors resulting",
+          "is_public": false
+        }
+      ],
+      "functions": [
+        {
+          "name": "_posixify",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        },
+        {
+          "name": "_safecall",
+          "args": [
+            "func"
+          ],
+          "kwonly_args": [],
+          "docstring": "Wraps a function so that it swallows exceptions.",
+          "is_public": false
+        },
+        {
+          "name": "make_str",
+          "args": [
+            "value"
+          ],
+          "kwonly_args": [],
+          "docstring": "Converts a value into a valid string.",
+          "is_public": true
+        },
+        {
+          "name": "_make_default_short_help",
+          "args": [
+            "help",
+            "max_length"
+          ],
+          "kwonly_args": [],
+          "docstring": "Returns a condensed version of help string.",
+          "is_public": false
+        },
+        {
+          "name": "echo",
+          "args": [
+            "message",
+            "file",
+            "nl",
+            "err",
+            "color"
+          ],
+          "kwonly_args": [],
+          "docstring": "Print a message and newline to stdout or a file. This should be",
+          "is_public": true
+        },
+        {
+          "name": "_get_binary_stream",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": "Returns a system stream for byte processing.",
+          "is_public": false
+        },
+        {
+          "name": "_get_text_stream",
+          "args": [
+            "name",
+            "encoding",
+            "errors"
+          ],
+          "kwonly_args": [],
+          "docstring": "Returns a system stream for text processing.",
+          "is_public": false
+        },
+        {
+          "name": "open_file",
+          "args": [
+            "filename",
+            "mode",
+            "encoding",
+            "errors",
+            "lazy",
+            "atomic"
+          ],
+          "kwonly_args": [],
+          "docstring": "Open a file, with extra behavior to handle ``'-'`` to indicate",
+          "is_public": true
+        },
+        {
+          "name": "format_filename",
+          "args": [
+            "filename",
+            "shorten"
+          ],
+          "kwonly_args": [],
+          "docstring": "Format a filename as a string for display. Ensures the filename can be",
+          "is_public": true
+        },
+        {
+          "name": "get_app_dir",
+          "args": [
+            "app_name",
+            "roaming",
+            "force_posix"
+          ],
+          "kwonly_args": [],
+          "docstring": "Returns the config folder for the application.  The default behavior",
+          "is_public": true
+        },
+        {
+          "name": "_detect_program_name",
+          "args": [
+            "path",
+            "_main"
+          ],
+          "kwonly_args": [],
+          "docstring": "Determine the command used to run the program, for use in help",
+          "is_public": false
+        },
+        {
+          "name": "_expand_args",
+          "args": [
+            "args"
+          ],
+          "kwonly_args": [
+            "user",
+            "env",
+            "glob_recursive"
+          ],
+          "docstring": "Simulate Unix shell expansion with Python functions.",
+          "is_public": false
+        },
+        {
+          "name": "__getattr__",
+          "args": [
+            "name"
+          ],
+          "kwonly_args": [],
+          "docstring": null,
+          "is_public": false
+        }
+      ],
+      "all_defined_names": [
+        "R",
+        "_KeepOpenFile",
+        "_LazyFile",
+        "_PacifyFlushWrapper",
+        "__getattr__",
+        "_detect_program_name",
+        "_expand_args",
+        "_get_binary_stream",
+        "_get_text_stream",
+        "_make_default_short_help",
+        "_posixify",
+        "_safecall",
+        "echo",
+        "format_filename",
+        "get_app_dir",
+        "make_str",
+        "open_file"
+      ]
+    }
+  ]
+}

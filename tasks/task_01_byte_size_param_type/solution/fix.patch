@@ -1,0 +1,180 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..2399bb3 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -54,6 +54,7 @@ from .termui import secho as secho
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
++from .types import ByteSize as ByteSize
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
+ from .types import File as File
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..a04eaf8 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -4,6 +4,7 @@ import abc
+ import collections.abc as cabc
+ import enum
+ import os
++import re
+ import stat
+ import sys
+ import typing as t
+@@ -1430,6 +1431,155 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
+ 
+ 
++class ByteSize(ParamType):
++    """Parse human-readable byte size strings (SI and IEC units) into integer bytes."""
++
++    name = "byte_size"
++
++    _SIZE_PATTERN = re.compile(r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([a-zA-Z]*)$")
++    _SI_UNITS: dict[str, int] = {
++        "": 1,
++        "b": 1,
++        "kb": 1000,
++        "mb": 1000**2,
++        "gb": 1000**3,
++        "tb": 1000**4,
++        "pb": 1000**5,
++    }
++    _IEC_UNITS: dict[str, int] = {
++        "kib": 1024,
++        "mib": 1024**2,
++        "gib": 1024**3,
++        "tib": 1024**4,
++        "pib": 1024**5,
++    }
++    _SHORT_POWERS: dict[str, int] = {
++        "k": 1,
++        "m": 2,
++        "g": 3,
++        "t": 4,
++        "p": 5,
++    }
++
++    def __init__(
++        self,
++        min: int | str | None = None,
++        max: int | str | None = None,
++        binary: bool = False,
++        clamp: bool = False,
++    ) -> None:
++        self.binary = binary
++        self.clamp = clamp
++        self.min = self._parse_bound(min, "min") if min is not None else None
++        self.max = self._parse_bound(max, "max") if max is not None else None
++        if self.min is not None and self.max is not None and self.min > self.max:
++            raise ValueError("min must be less than or equal to max.")
++
++    def _parse_bound(self, value: int | str, bound_name: str) -> int:
++        try:
++            return self._parse_raw_bytes(value)
++        except ValueError as exc:
++            raise ValueError(f"Invalid {bound_name} byte size {value!r}: {exc}") from exc
++
++    def _parse_raw_bytes(self, value: t.Any) -> int:
++        import math
++
++        if isinstance(value, bool):
++            raise ValueError("Boolean is not a valid byte size.")
++        if isinstance(value, int):
++            if value < 0:
++                raise ValueError("Byte size must be non-negative.")
++            return value
++        if not isinstance(value, str):
++            raise ValueError(f"Expected int or str, got {type(value).__name__}.")
++
++        text = value.strip()
++        if not text:
++            raise ValueError("Byte size cannot be empty.")
++
++        match = self._SIZE_PATTERN.match(text)
++        if match is None:
++            raise ValueError(f"Malformed byte size {value!r}.")
++
++        num_str, unit_raw = match.groups()
++        magnitude = float(num_str)
++        if not math.isfinite(magnitude) or magnitude < 0:
++            raise ValueError("Byte size must be finite and non-negative.")
++
++        unit = unit_raw.lower()
++        if unit in self._SI_UNITS:
++            multiplier = self._SI_UNITS[unit]
++        elif unit in self._IEC_UNITS:
++            multiplier = self._IEC_UNITS[unit]
++        elif unit in self._SHORT_POWERS:
++            base = 1024 if self.binary else 1000
++            multiplier = base ** self._SHORT_POWERS[unit]
++        else:
++            raise ValueError(f"Unknown byte size unit {unit_raw!r}.")
++
++        return round(magnitude * multiplier)
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str | None:
++        return "BYTES"
++
++    def to_info_dict(self) -> dict[str, t.Any]:
++        return {
++            **super().to_info_dict(),
++            "min": self.min,
++            "max": self.max,
++            "binary": self.binary,
++            "clamp": self.clamp,
++        }
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> int:
++        try:
++            byte_val = self._parse_raw_bytes(value)
++        except ValueError as exc:
++            self.fail(str(exc), param, ctx)
++
++        if self.min is not None and byte_val < self.min:
++            if self.clamp:
++                return self.min
++            self.fail(
++                f"{byte_val} bytes is smaller than minimum {self.min} bytes.",
++                param,
++                ctx,
++            )
++        if self.max is not None and byte_val > self.max:
++            if self.clamp:
++                return self.max
++            self.fail(
++                f"{byte_val} bytes is larger than maximum {self.max} bytes.",
++                param,
++                ctx,
++            )
++        return byte_val
++
++    @staticmethod
++    def format_bytes(num_bytes: int, binary: bool = False) -> str:
++        if isinstance(num_bytes, bool) or not isinstance(num_bytes, int) or num_bytes < 0:
++            raise ValueError("num_bytes must be a non-negative integer.")
++        if num_bytes == 0:
++            return "0 B"
++        base = 1024 if binary else 1000
++        units = (
++            ("B", "KiB", "MiB", "GiB", "TiB", "PiB")
++            if binary
++            else ("B", "KB", "MB", "GB", "TB", "PB")
++        )
++        val = float(num_bytes)
++        idx = 0
++        while val >= base and idx < len(units) - 1:
++            val /= base
++            idx += 1
++        if idx == 0 or val.is_integer():
++            return f"{int(val)} {units[idx]}"
++        formatted = f"{val:.2f}".rstrip("0").rstrip(".")
++        return f"{formatted} {units[idx]}"
++
++
+ class OptionHelpExtra(t.TypedDict, total=False):
+     envvars: tuple[str, ...]
+     default: str

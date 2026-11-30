@@ -1,0 +1,13 @@
+{
+    "jobs_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_02/oracle",
+    "quiet": true,
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "tasks": [
+        {
+            "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_02_option_constraints"
+        }
+    ]
+}

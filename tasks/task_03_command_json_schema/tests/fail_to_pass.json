@@ -1,0 +1,6 @@
+[
+  "tests/test_command_json_schema.py::test_exports_and_type_error",
+  "tests/test_command_json_schema.py::test_basic_scalar_and_range_and_choice_types",
+  "tests/test_command_json_schema.py::test_tuple_multiple_and_nargs_arrays_and_callable_default",
+  "tests/test_command_json_schema.py::test_hidden_filtering_and_group_subcommands"
+]

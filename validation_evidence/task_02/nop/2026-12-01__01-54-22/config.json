@@ -1,0 +1,18 @@
+{
+    "jobs_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/task_02/nop",
+    "quiet": true,
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "agents": [
+        {
+            "name": "nop"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/tasks/task_02_option_constraints"
+        }
+    ]
+}

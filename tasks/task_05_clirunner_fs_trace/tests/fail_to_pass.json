@@ -1,0 +1,8 @@
+[
+  "tests/test_clirunner_fs_trace.py::test_filesystem_diff_dataclass_defaults_and_methods",
+  "tests/test_clirunner_fs_trace.py::test_track_filesystem_detects_created_modified_deleted",
+  "tests/test_clirunner_fs_trace.py::test_track_filesystem_missing_dir_raises",
+  "tests/test_clirunner_fs_trace.py::test_invoke_record_fs_changes_and_elapsed_seconds",
+  "tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd",
+  "tests/test_clirunner_fs_trace.py::test_runner_history_opt_in_and_clear"
+]

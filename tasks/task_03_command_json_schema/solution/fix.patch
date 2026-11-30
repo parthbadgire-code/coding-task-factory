@@ -1,0 +1,206 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..76c1182 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -37,6 +37,7 @@ from .exceptions import MissingParameter as MissingParameter
+ from .exceptions import NoSuchCommand as NoSuchCommand
+ from .exceptions import NoSuchOption as NoSuchOption
+ from .exceptions import UsageError as UsageError
++from .formatting import format_json_schema as format_json_schema
+ from .formatting import HelpFormatter as HelpFormatter
+ from .formatting import wrap_text as wrap_text
+ from .globals import get_current_context as get_current_context
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..2d8336a 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1077,6 +1077,12 @@ class Command:
+         self.hidden = hidden
+         self.deprecated = deprecated
+ 
++    def to_json_schema(self, *, include_hidden: bool = False) -> dict[str, t.Any]:
++        """Return a JSON Schema Draft 2020-12 description of this command."""
++        from .formatting import format_json_schema
++
++        return format_json_schema(self, include_hidden=include_hidden)
++
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+             "name": self.name,
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..1a3aedd 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -1,12 +1,18 @@
+ from __future__ import annotations
+ 
+ import collections.abc as cabc
++import inspect
++import typing as t
+ from contextlib import contextmanager
+ from gettext import gettext as _
+ 
+ from ._compat import term_len
+ from .parser import _split_opt
+ 
++if t.TYPE_CHECKING:
++    from .core import Command
++    from .types import ParamType
++
+ # Can force a width.  This is used by the test system
+ FORCED_WIDTH: int | None = None
+ 
+@@ -318,3 +324,153 @@ def join_options(options: cabc.Iterable[str]) -> tuple[str, bool]:
+ 
+     rv.sort(key=lambda x: x[0])
+     return ", ".join(x[1] for x in rv), any_prefix_is_slash
++
++
++def _is_json_primitive(value: t.Any) -> bool:
++    if value is None or isinstance(value, (str, int, float, bool)):
++        return True
++    if isinstance(value, (list, tuple)):
++        return all(_is_json_primitive(item) for item in value)
++    if isinstance(value, dict):
++        return all(isinstance(k, str) and _is_json_primitive(v) for k, v in value.items())
++    return False
++
++
++def _normalize_json_value(value: t.Any) -> t.Any:
++    if isinstance(value, tuple):
++        return [_normalize_json_value(item) for item in value]
++    if isinstance(value, list):
++        return [_normalize_json_value(item) for item in value]
++    if isinstance(value, dict):
++        return {k: _normalize_json_value(v) for k, v in value.items()}
++    return value
++
++
++def _param_type_to_json_schema(ptype: ParamType[t.Any]) -> dict[str, t.Any]:
++    from .types import (
++        BoolParamType,
++        Choice,
++        DateTime,
++        FloatParamType,
++        FloatRange,
++        IntParamType,
++        IntRange,
++        Tuple,
++        UUIDParameterType,
++    )
++
++    if isinstance(ptype, Choice):
++        choices = list(ptype.choices)
++        if choices and all(isinstance(c, str) for c in choices):
++            return {"type": "string", "enum": choices}
++        return {"enum": choices}
++    if isinstance(ptype, (IntRange, FloatRange)):
++        base_type = "integer" if isinstance(ptype, IntRange) else "number"
++        schema: dict[str, t.Any] = {"type": base_type}
++        if ptype.min is not None:
++            key = "exclusiveMinimum" if ptype.min_open else "minimum"
++            schema[key] = ptype.min
++        if ptype.max is not None:
++            key = "exclusiveMaximum" if ptype.max_open else "maximum"
++            schema[key] = ptype.max
++        return schema
++    if isinstance(ptype, Tuple):
++        return {
++            "type": "array",
++            "prefixItems": [_param_type_to_json_schema(sub) for sub in ptype.types],
++            "minItems": len(ptype.types),
++            "maxItems": len(ptype.types),
++        }
++    if isinstance(ptype, IntParamType):
++        return {"type": "integer"}
++    if isinstance(ptype, FloatParamType):
++        return {"type": "number"}
++    if isinstance(ptype, BoolParamType):
++        return {"type": "boolean"}
++    if isinstance(ptype, UUIDParameterType):
++        return {"type": "string", "format": "uuid"}
++    if isinstance(ptype, DateTime):
++        return {"type": "string", "format": "date-time"}
++    return {"type": "string"}
++
++
++def format_json_schema(
++    cmd: Command,
++    *,
++    include_hidden: bool = False,
++) -> dict[str, t.Any]:
++    """Serialize a Click :class:`~click.Command` (and subcommands) into JSON Schema."""
++    from ._utils import UNSET
++    from .core import Argument, Command, Context, Group
++    from .types import Tuple as _TupleType
++
++    if not isinstance(cmd, Command):
++        raise TypeError(f"Expected a click.Command instance, got {type(cmd).__name__}.")
++
++    ctx = Context(cmd, info_name=cmd.name or "")
++    properties: dict[str, dict[str, t.Any]] = {}
++    required: list[str] = []
++
++    for param in cmd.get_params(ctx):
++        if param.name == "_click_default_help":
++            continue
++        if not include_hidden and getattr(param, "hidden", False):
++            continue
++
++        item_schema = _param_type_to_json_schema(param.type)
++        is_tuple = isinstance(param.type, _TupleType)
++        if param.multiple or ((param.nargs > 1 or param.nargs == -1) and not is_tuple):
++            prop_schema: dict[str, t.Any] = {"type": "array", "items": item_schema}
++            if not param.multiple and param.nargs > 1:
++                prop_schema["minItems"] = param.nargs
++                prop_schema["maxItems"] = param.nargs
++        else:
++            prop_schema = dict(item_schema)
++
++        if param.help:
++            prop_schema["description"] = inspect.cleandoc(param.help)
++
++        if param.default is not UNSET and not callable(param.default):
++            if _is_json_primitive(param.default):
++                prop_schema["default"] = _normalize_json_value(param.default)
++
++        prop_schema["x-click-kind"] = (
++            "argument" if isinstance(param, Argument) else "option"
++        )
++        if param.opts:
++            prop_schema["x-click-opts"] = list(param.opts)
++        if param.envvar is not None:
++            prop_schema["x-click-envvar"] = (
++                list(param.envvar)
++                if isinstance(param.envvar, (list, tuple))
++                else param.envvar
++            )
++
++        properties[param.name] = prop_schema
++        if param.required:
++            required.append(param.name)
++
++    schema: dict[str, t.Any] = {
++        "$schema": "https://json-schema.org/draft/2020-12/schema",
++        "title": cmd.name or "",
++        "type": "object",
++        "properties": properties,
++        "required": required,
++    }
++    if cmd.help:
++        schema["description"] = inspect.cleandoc(cmd.help)
++
++    if isinstance(cmd, Group):
++        subcommands: dict[str, dict[str, t.Any]] = {}
++        for sub_name in cmd.list_commands(ctx):
++            sub_cmd = cmd.get_command(ctx, sub_name)
++            if sub_cmd is None:
++                continue
++            if not include_hidden and sub_cmd.hidden:
++                continue
++            subcommands[sub_name] = format_json_schema(
++                sub_cmd, include_hidden=include_hidden
++            )
++        schema["x-click-subcommands"] = subcommands
++
++    return schema

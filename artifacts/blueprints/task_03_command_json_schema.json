@@ -1,0 +1,39 @@
+{
+  "task_id": "task_03",
+  "slug": "command_json_schema",
+  "subsystem": "click.formatting",
+  "target_files": [
+    "src/click/formatting.py",
+    "src/click/core.py",
+    "src/click/__init__.py"
+  ],
+  "pattern": "introspection_and_schema_serialization",
+  "complexity": "medium",
+  "title": "Structured JSON Schema Introspection for Commands",
+  "summary": "Add click.formatting.format_json_schema(cmd, *, include_hidden=False) and Command.to_json_schema(*, include_hidden=False) returning a deterministic JSON Schema Draft 2020-12 dictionary describing parameters and nested subcommands.",
+  "new_symbols": [
+    "format_json_schema"
+  ],
+  "new_methods_or_kwargs": [
+    "to_json_schema",
+    "include_hidden"
+  ],
+  "new_class_kwargs": [],
+  "expected_exceptions": [
+    "TypeError"
+  ],
+  "behavioral_requirements": [
+    "format_json_schema(cmd, *, include_hidden=False) validates cmd is a Command (raising TypeError otherwise) and returns a JSON-serializable dict.",
+    "Emit Draft 2020-12 metadata ('$schema': 'https://json-schema.org/draft/2020-12/schema', 'title': cmd.name or '', 'type': 'object', 'properties': ..., 'required': ...).",
+    "Exclude synthetic automatic help option ('_click_default_help') and hidden options/subcommands unless include_hidden=True.",
+    "Map STRING -> string, INT -> integer, FLOAT -> number, BOOL -> boolean, UUID -> string+format:uuid, DateTime -> string+format:date-time, Choice -> enum, IntRange/FloatRange -> integer/number with minimum/maximum/exclusiveMinimum/exclusiveMaximum, Tuple -> array with prefixItems/minItems/maxItems.",
+    "Wrap multiple=True or nargs > 1 or nargs == -1 parameters as {'type': 'array', 'items': ...} (and exact minItems/maxItems when nargs > 1).",
+    "Attach 'x-click-kind' ('option' or 'argument'), 'x-click-opts' (for options), 'x-click-envvar' (when set), JSON-safe 'default' (omitting UNSET and callables), and recursively serialize Group subcommands under 'x-click-subcommands'."
+  ],
+  "regression_test_files": [
+    "tests/test_formatting.py",
+    "tests/test_info_dict.py",
+    "tests/test_imports.py"
+  ],
+  "non_existence_verified": true
+}

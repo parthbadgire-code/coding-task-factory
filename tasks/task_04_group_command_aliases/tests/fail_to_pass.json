@@ -1,0 +1,6 @@
+[
+  "tests/test_group_command_aliases.py::test_command_and_group_aliases_dispatch_and_canonical_info_name",
+  "tests/test_group_command_aliases.py::test_list_commands_canonical_and_help_formatting",
+  "tests/test_group_command_aliases.py::test_add_command_aliases_and_chained_group",
+  "tests/test_group_command_aliases.py::test_alias_validation_and_collision_errors"
+]

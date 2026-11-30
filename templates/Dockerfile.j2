@@ -1,0 +1,19 @@
+FROM {{ docker_base_image }}
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    patch \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+RUN git clone {{ repo_url }} /workspace/click \
+    && cd /workspace/click \
+    && git checkout --force {{ base_commit }} \
+    && pip install --no-cache-dir flit-core=={{ flit_core_version }} pytest=={{ pytest_version }} \
+    && pip install --no-cache-dir --no-build-isolation -e .
+
+WORKDIR /workspace/click

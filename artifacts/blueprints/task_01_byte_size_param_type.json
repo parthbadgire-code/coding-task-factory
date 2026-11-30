@@ -1,0 +1,48 @@
+{
+  "task_id": "task_01",
+  "slug": "byte_size_param_type",
+  "subsystem": "click.types",
+  "target_files": [
+    "src/click/types.py",
+    "src/click/__init__.py"
+  ],
+  "pattern": "parsing_and_range_validation",
+  "complexity": "medium",
+  "title": "Human-Readable ByteSize Parameter Type",
+  "summary": "Add click.types.ByteSize (re-exported as click.ByteSize), a ParamType that parses integers and human-readable byte strings with SI and IEC suffixes, enforces optional min/max bounds and clamping, and formats byte counts cleanly.",
+  "new_symbols": [
+    "ByteSize"
+  ],
+  "new_methods_or_kwargs": [
+    "format_bytes"
+  ],
+  "new_class_kwargs": [
+    "min",
+    "max",
+    "binary",
+    "clamp"
+  ],
+  "expected_exceptions": [
+    "BadParameter",
+    "ValueError"
+  ],
+  "behavioral_requirements": [
+    "Support integer inputs (e.g. 1024, 0) and string inputs with optional whitespace and units.",
+    "Support SI decimal units (B, KB, MB, GB, TB, PB -> powers of 1000) and IEC binary units (KiB, MiB, GiB, TiB, PiB -> powers of 1024), case-insensitively.",
+    "Support shorthand single-letter units (K, M, G, T, P) using 1024 when binary=True and 1000 when binary=False.",
+    "Support decimal magnitudes such as '1.5MiB' by converting to integer bytes via round() (non-negative finite values only; negative values or NaN/inf fail with BadParameter).",
+    "Accept int or byte-size strings for min/max bounds in __init__; validate min <= max raising ValueError if inverted.",
+    "Support clamp=True to clamp out-of-range values to min/max instead of failing; otherwise call self.fail(...) raising click.BadParameter.",
+    "Implement get_metavar() returning 'BYTES', to_info_dict() exposing min/max/binary/clamp, and ByteSize.format_bytes(num_bytes, binary=False) static/class helper."
+  ],
+  "regression_test_files": [
+    "tests/test_types/test_Choice.py",
+    "tests/test_types/test_FloatRange.py",
+    "tests/test_types/test_IntRange.py",
+    "tests/test_types/test_ParamType.py",
+    "tests/test_types/test_convert_type.py",
+    "tests/test_info_dict.py",
+    "tests/test_imports.py"
+  ],
+  "non_existence_verified": true
+}

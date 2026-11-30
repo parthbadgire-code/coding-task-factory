@@ -1,0 +1,34 @@
+{
+  "task_id": "task_04",
+  "slug": "group_command_aliases",
+  "subsystem": "click.core.group",
+  "target_files": [
+    "src/click/core.py"
+  ],
+  "pattern": "command_routing_and_help_integration",
+  "complexity": "medium-hard",
+  "title": "Native Command Aliases on Group",
+  "summary": "Extend click.Group with first-class command alias registration, conflict validation, canonical command resolution, and help listing integration.",
+  "new_symbols": [],
+  "new_methods_or_kwargs": [
+    "aliases",
+    "get_aliases"
+  ],
+  "new_class_kwargs": [],
+  "expected_exceptions": [
+    "ValueError"
+  ],
+  "behavioral_requirements": [
+    "Group.add_command(cmd, name=None, aliases=None), Group.command(*args, aliases=None, **kwargs), and Group.group(*args, aliases=None, **kwargs) accept optional aliases: Sequence[str] | None.",
+    "Validate aliases: reject empty/whitespace strings, alias equal to canonical name, alias colliding with existing command or existing alias, and canonical name colliding with an existing alias (raising ValueError).",
+    "Add Group.get_aliases(cmd_name: str) -> tuple[str, ...] returning registered aliases in registration order (or () if none).",
+    "Group.get_command(ctx, cmd_name) resolves aliases to the registered Command; Group.resolve_command(ctx, args) returns the canonical command name so ctx.info_name and ctx.invoked_subcommand use canonical names.",
+    "Group.list_commands(ctx) continues returning canonical command names only; Group.format_commands(ctx, formatter) renders 'name (a1, a2)' in the Commands help table for aliased commands."
+  ],
+  "regression_test_files": [
+    "tests/test_commands.py",
+    "tests/test_chain.py",
+    "tests/test_formatting.py"
+  ],
+  "non_existence_verified": true
+}

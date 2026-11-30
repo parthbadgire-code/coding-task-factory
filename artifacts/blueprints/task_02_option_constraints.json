@@ -1,0 +1,45 @@
+{
+  "task_id": "task_02",
+  "slug": "option_constraints",
+  "subsystem": "click.core+decorators",
+  "target_files": [
+    "src/click/core.py",
+    "src/click/decorators.py",
+    "src/click/__init__.py"
+  ],
+  "pattern": "declarative_cross_parameter_constraints",
+  "complexity": "medium-hard",
+  "title": "Declarative Cross-Option Constraint Engine",
+  "summary": "Add OptionConstraint, @click.option_constraint, and Command(..., constraints=...) supporting mutually_exclusive, required_together, at_least_one, and requires rules across CLI flags and environment variables.",
+  "new_symbols": [
+    "OptionConstraint",
+    "option_constraint"
+  ],
+  "new_methods_or_kwargs": [
+    "constraints"
+  ],
+  "new_class_kwargs": [
+    "mode",
+    "params",
+    "message"
+  ],
+  "expected_exceptions": [
+    "UsageError",
+    "ValueError"
+  ],
+  "behavioral_requirements": [
+    "OptionConstraint(mode, params, *, message=None) validates mode in {'mutually_exclusive', 'required_together', 'at_least_one', 'requires'} and len(params) >= 2 (raising ValueError otherwise).",
+    "Command.__init__ accepts constraints: Sequence[OptionConstraint] | None = None and validates referenced param names exist on the command (raising ValueError on unknown names).",
+    "Provide @click.option_constraint(mode, *param_names, message=None) usable both above/below @click.command and @click.option/@click.argument decorators.",
+    "Determine whether a parameter was explicitly supplied using ctx.get_parameter_source(name) in (ParameterSource.COMMANDLINE, ParameterSource.ENVIRONMENT), ignoring defaults.",
+    "Enforce all four constraint modes after parameter parsing (skipping during ctx.resilient_parsing or after eager options like --help exit).",
+    "Raise click.UsageError (with custom message if given, or clear default message naming the conflicting/missing options) on violation."
+  ],
+  "regression_test_files": [
+    "tests/test_options.py",
+    "tests/test_commands.py",
+    "tests/test_command_decorators.py",
+    "tests/test_imports.py"
+  ],
+  "non_existence_verified": true
+}
