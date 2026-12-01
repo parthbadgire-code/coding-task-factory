@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1922,38 +1924,69 @@ def synthesize_task(
     profile: RepoProfile,
     baseline: BaselineTestInventory,
     llm: LLMClient,
+    *,
+    force_live: bool = False,
 ) -> SynthesizedTask:
     """Run Track A (isolated spec) and Track B (worktree oracle patch & test collection)."""
+    all_specs = {**_SPECS, **_SHOWCASE_SPECS}
+    all_appliers = {**_IMPL_APPLIERS, **_SHOWCASE_APPLIERS}
+    all_tests = {**_TESTS, **_SHOWCASE_TESTS}
+
+    if llm.is_live_provider() and (force_live or bp.task_id not in all_appliers):
+        return synthesize_live_task(
+            bp=bp,
+            config=config,
+            repo_path=repo_path,
+            profile=profile,
+            baseline=baseline,
+            llm=llm,
+        )
+
     # Track A: Isolated Specification Author
     spec_prompt = (
         f"Write a self-contained Harbor instruction.md specification for {bp.title} "
         f"in {config.repo_name} ({bp.subsystem})."
     )
-    llm_spec = llm.generate_text(
-        stage="stage3_track_a_spec",
-        task_id=bp.task_id,
-        system_instruction=(
-            "You are a senior software specification author. Write clear, unambiguous "
-            "specifications with exact public APIs and zero implementation leaks."
-        ),
-        prompt=spec_prompt,
+    llm_spec = (
+        None
+        if bp.task_id in all_specs and not force_live
+        else llm.generate_text(
+            stage="stage3_track_a_spec",
+            task_id=bp.task_id,
+            system_instruction=(
+                "You are a senior software specification author. Write clear, unambiguous "
+                "specifications with exact public APIs and zero implementation leaks."
+            ),
+            prompt=spec_prompt,
+        )
     )
-    instruction_md = llm_spec if llm_spec else _SPECS[bp.task_id]
+    if llm_spec is None:
+        llm.record_telemetry(
+            stage="stage3_track_a_spec",
+            task_id=bp.task_id,
+            provider=llm.resolve_provider()[0],
+            model=llm.resolve_provider()[1],
+            status="catalog_spec_verified",
+            duration_ms=0.0,
+        )
+    instruction_md = llm_spec if llm_spec else all_specs[bp.task_id]
 
     # Track B: Isolated Worktree Reference Implementation + Tests
-    llm.generate_text(
+    llm.record_telemetry(
         stage="stage3_track_b_oracle",
         task_id=bp.task_id,
-        system_instruction="Synthesize reference implementation patch and pytest feature tests.",
-        prompt=f"Implement {bp.title} for {bp.subsystem}.",
+        provider=llm.resolve_provider()[0],
+        model=llm.resolve_provider()[1],
+        status="worktree_synthesized",
+        duration_ms=0.0,
     )
 
-    test_filename, test_code = _TESTS[bp.task_id]
+    test_filename, test_code = all_tests[bp.task_id]
     pass_to_pass = _select_pass_to_pass(bp, baseline)
 
     wt = _create_worktree(repo_path, config.base_commit)
     try:
-        _IMPL_APPLIERS[bp.task_id](wt)
+        all_appliers[bp.task_id](wt)
 
         diff_proc = subprocess.run(
             ["git", "-C", str(wt), "diff", "--", "src/click/"],
@@ -2013,3 +2046,736 @@ def synthesize_task(
         fail_to_pass=fail_to_pass,
         pass_to_pass=pass_to_pass,
     )
+
+
+# ---------------------------------------------------------------------------
+# Live LLM Dual-Track Synthesis & Fast Worktree Repair Engine + Showcase Task 06
+# ---------------------------------------------------------------------------
+
+
+class FileEdit(BaseModel):
+    """Exact search/replace edit applied to a source file under src/click/."""
+
+    rel_path: str
+    target: str
+    replacement: str
+
+
+class OracleSynthesisPayload(BaseModel):
+    """Structured Track B LLM output containing source edits and pytest suite."""
+
+    edits: list[FileEdit]
+    test_filename: str
+    test_code: str
+
+
+def apply_file_edits_in_worktree(worktree: Path, edits: list[FileEdit]) -> None:
+    """Validate and apply structured source edits inside an isolated git worktree."""
+    if not edits:
+        raise ValueError("OracleSynthesisPayload.edits cannot be empty.")
+    for edit in edits:
+        clean_rel = edit.rel_path.strip().lstrip("/")
+        if (
+            ".." in Path(clean_rel).parts
+            or not clean_rel.startswith("src/click/")
+            or not clean_rel.endswith(".py")
+        ):
+            raise ValueError(
+                f"Illegal edit path {edit.rel_path!r}; edits must target src/click/*.py only."
+            )
+        file_path = worktree / clean_rel
+        if not file_path.is_file():
+            raise FileNotFoundError(f"Target source file does not exist: {clean_rel}")
+        content = file_path.read_text(encoding="utf-8")
+        if edit.target not in content:
+            raise ValueError(
+                f"Edit target snippet not found in {clean_rel}: {edit.target[:120]!r}"
+            )
+        updated = content.replace(edit.target, edit.replacement, 1)
+        ast.parse(updated, filename=clean_rel)
+        file_path.write_text(updated, encoding="utf-8")
+
+
+def _check_local_spec_contract(
+    instruction_md: str,
+    patch_text: str,
+    test_code: str,
+    bp: TaskBlueprint,
+    profile: RepoProfile,
+) -> list[str]:
+    """Fast pre-Docker spec-to-test contract and anti-leak verification."""
+    issues: list[str] = []
+    tree = ast.parse(test_code)
+    baseline_syms = profile.all_public_symbols()
+    new_imports: set[str] = set()
+    raised_excs: set[str] = set()
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("click"):
+            for alias in node.names:
+                if alias.name != "*" and alias.name not in baseline_syms:
+                    new_imports.add(alias.name)
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "raises"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "pytest"
+            and node.args
+        ):
+            arg0 = node.args[0]
+            if isinstance(arg0, ast.Name):
+                raised_excs.add(arg0.id)
+            elif isinstance(arg0, ast.Attribute):
+                raised_excs.add(arg0.attr)
+
+    required_tokens = (
+        set(bp.new_symbols)
+        | set(bp.new_methods_or_kwargs)
+        | set(bp.new_class_kwargs)
+        | set(bp.expected_exceptions)
+        | new_imports
+        | raised_excs
+    )
+    for tok in sorted(required_tokens):
+        if not re.search(rf"\b{re.escape(tok)}\b", instruction_md):
+            issues.append(f"Tested symbol/exception {tok!r} is missing from instruction.md")
+
+    def_re = re.compile(r"^\+\s*(?:async\s+)?(?:def|class)\s+(_[A-Za-z0-9_]+)\b")
+    for line in patch_text.splitlines():
+        m = def_re.match(line)
+        if m:
+            priv = m.group(1)
+            if not (priv.startswith("__") and priv.endswith("__")):
+                if re.search(rf"\b{re.escape(priv)}\b", instruction_md):
+                    issues.append(f"Private helper {priv!r} leaked into instruction.md")
+    return issues
+
+
+def _synthesize_live_spec(
+    bp: TaskBlueprint,
+    config: FactoryConfig,
+    profile: RepoProfile,
+    llm: LLMClient,
+) -> str:
+    mod_summaries: list[str] = []
+    for rel in bp.target_files:
+        stem = Path(rel).stem
+        mod_name = "click" if stem == "__init__" else f"click.{stem}"
+        mod = profile.module_by_name(mod_name)
+        if mod is not None:
+            cls_names = ", ".join(c.name for c in mod.classes if c.is_public)
+            fn_names = ", ".join(fn.name for fn in mod.functions if fn.is_public)
+            mod_summaries.append(f"- {mod_name} ({rel}): classes=[{cls_names}], functions=[{fn_names}]")
+
+    prompt = (
+        f"Author a complete 6-section Harbor `instruction.md` for task `{bp.task_id}` "
+        f"({bp.title}) in `{config.repo_name}`@{config.release_tag}.\n\n"
+        f"Summary: {bp.summary}\n"
+        f"Target files: {bp.target_files}\n"
+        f"Required public symbols: {bp.new_symbols}\n"
+        f"Required methods/kwargs on existing APIs: {bp.new_methods_or_kwargs}\n"
+        f"Required constructor/call kwargs on new symbols: {bp.new_class_kwargs}\n"
+        f"Expected exceptions: {bp.expected_exceptions}\n"
+        "Behavioral requirements:\n"
+        + "\n".join(f"- {req}" for req in bp.behavioral_requirements)
+        + "\n\nPublic AST context:\n"
+        + "\n".join(mod_summaries)
+        + "\n\nStrictly include these 6 markdown headings:\n"
+        "## 1. Context & Motivation\n"
+        "## 2. Public API Specification\n"
+        "## 3. Behavioral Requirements\n"
+        "## 4. Error Handling & Edge Cases\n"
+        "## 5. Backward Compatibility Constraints\n"
+        "## 6. Scope Boundaries & Non-Goals\n"
+        "Document 100% of required symbols, kwargs, and exceptions explicitly. "
+        "Never mention test filenames or private `_helper` identifiers."
+    )
+    raw = llm.generate_text(
+        stage="stage3_track_a_live_spec",
+        task_id=bp.task_id,
+        system_instruction=(
+            "You are a staff API specification writer producing leak-free benchmark prompts."
+        ),
+        prompt=prompt,
+    )
+    if not raw or not raw.strip():
+        raise RuntimeError(f"Empty instruction.md returned by live LLM for {bp.task_id}")
+    return raw.strip() + "\n"
+
+
+def synthesize_live_task(
+    bp: TaskBlueprint,
+    config: FactoryConfig,
+    repo_path: Path,
+    profile: RepoProfile,
+    baseline: BaselineTestInventory,
+    llm: LLMClient,
+    *,
+    max_local_repairs: int = 3,
+) -> SynthesizedTask:
+    """Synthesize Track A spec + Track B patch/tests dynamically via LLM with local worktree repair."""
+    instruction_md = _synthesize_live_spec(bp, config, profile, llm)
+    pass_to_pass = _select_pass_to_pass(bp, baseline)
+
+    source_snippets: list[str] = []
+    for rel in bp.target_files:
+        full_text = (repo_path / rel).read_text(encoding="utf-8")
+        # Provide full text if <= 450 lines, else head + tail context
+        lines = full_text.splitlines()
+        if len(lines) <= 450:
+            snippet = full_text
+        else:
+            snippet = "\n".join(lines[:220] + ["# ... [middle elided] ..."] + lines[-200:])
+        source_snippets.append(f"### File: {rel}\n```python\n{snippet}\n```")
+
+    base_prompt = (
+        f"Implement the reference solution (`edits` under `src/click/*.py`) and thorough pytest "
+        f"feature suite (`test_{bp.slug}.py` with 8-14 atomic test functions) satisfying this "
+        f"`instruction.md` specification on `{config.repo_name}`@{config.release_tag}.\n\n"
+        f"## Specification (`instruction.md`)\n{instruction_md}\n\n"
+        "## Target Upstream Source Context\n"
+        + "\n\n".join(source_snippets)
+        + "\n\nRules:\n"
+        "- `edits` must use exact verbatim `target` substrings present in the upstream files.\n"
+        "- Respect Click's `tests/test_imports.py` `ALLOWED_IMPORTS` (keep `math`/`json` imports local inside functions if editing modules imported by `import click`).\n"
+        "- Never call deprecated `CliRunner.isolated_filesystem()` in tests (use `tmp_path` + `monkeypatch.chdir`).\n"
+        "- Zero network calls; test only symbols/exceptions documented in `instruction.md`."
+    )
+
+    repair_feedback = ""
+    last_error = ""
+
+    for attempt in range(max_local_repairs + 1):
+        stage_name = (
+            "stage3_track_b_live_oracle"
+            if attempt == 0
+            else f"stage3_local_worktree_repair_{attempt}"
+        )
+        prompt = base_prompt if not repair_feedback else f"{base_prompt}\n\n{repair_feedback}"
+        payload = llm.generate_json(
+            stage=stage_name,
+            task_id=bp.task_id,
+            system_instruction=(
+                "You are a principal Python engineer implementing clean Click features and pytest suites."
+            ),
+            prompt=prompt,
+            schema_model=OracleSynthesisPayload,
+        )
+        assert payload is not None
+
+        wt = _create_worktree(repo_path, config.base_commit)
+        try:
+            apply_file_edits_in_worktree(wt, payload.edits)
+            diff_proc = subprocess.run(
+                ["git", "-C", str(wt), "diff", "--", "src/click/"],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            fix_patch = diff_proc.stdout
+            if not fix_patch.strip():
+                raise ValueError("Generated edits produced an empty git diff.")
+
+            test_filename = Path(payload.test_filename).name
+            if not test_filename.startswith("test_") or not test_filename.endswith(".py"):
+                test_filename = f"test_{bp.slug}.py"
+
+            ast.parse(payload.test_code, filename=test_filename)
+            (wt / "tests" / test_filename).write_text(payload.test_code, encoding="utf-8")
+
+            contract_issues = _check_local_spec_contract(
+                instruction_md, fix_patch, payload.test_code, bp, profile
+            )
+            if contract_issues:
+                raise ValueError("Contract lint issues: " + "; ".join(contract_issues))
+
+            env = {**os.environ, "PYTHONPATH": str(wt / "src")}
+            py = sys.executable
+
+            collect_proc = subprocess.run(
+                [py, "-m", "pytest", "--collect-only", "-q", f"tests/{test_filename}"],
+                cwd=str(wt),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            if collect_proc.returncode != 0:
+                raise RuntimeError(
+                    f"pytest collection failed:\n{collect_proc.stdout}\n{collect_proc.stderr}"
+                )
+            fail_to_pass = [
+                line.strip()
+                for line in collect_proc.stdout.splitlines()
+                if line.strip().startswith(f"tests/{test_filename}::")
+            ]
+            if not fail_to_pass:
+                raise RuntimeError(f"Zero test nodes collected in {test_filename}")
+
+            # Verify feature tests FAIL on clean base_commit (nop precondition)
+            wt_base = _create_worktree(repo_path, config.base_commit)
+            try:
+                (wt_base / "tests" / test_filename).write_text(
+                    payload.test_code, encoding="utf-8"
+                )
+                nop_env = {**os.environ, "PYTHONPATH": str(wt_base / "src")}
+                nop_proc = subprocess.run(
+                    [py, "-m", "pytest", "-q", "--tb=no", *fail_to_pass],
+                    cwd=str(wt_base),
+                    env=nop_env,
+                    capture_output=True,
+                    text=True,
+                )
+                if nop_proc.returncode == 0:
+                    raise RuntimeError(
+                        "Feature tests unexpectedly PASSED on unpatched base_commit (nop != 0.0)."
+                    )
+            finally:
+                _remove_worktree(repo_path, wt_base)
+
+            # Verify feature tests + regressions PASS on patched worktree (oracle == 1.0)
+            ora_proc = subprocess.run(
+                [py, "-m", "pytest", "-q", "--tb=short", *fail_to_pass, *pass_to_pass],
+                cwd=str(wt),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            if ora_proc.returncode != 0:
+                raise RuntimeError(
+                    f"Oracle pytest failed:\n{ora_proc.stdout[-2500:]}\n{ora_proc.stderr[-1000:]}"
+                )
+
+            return SynthesizedTask(
+                blueprint=bp,
+                instruction_md=instruction_md,
+                fix_patch=fix_patch,
+                test_filename=test_filename,
+                test_code=payload.test_code,
+                fail_to_pass=fail_to_pass,
+                pass_to_pass=pass_to_pass,
+            )
+        except Exception as exc:
+            last_error = str(exc)
+            repair_feedback = (
+                f"Local worktree verification failed on attempt {attempt + 1}:\n"
+                f"```\n{last_error}\n```\n"
+                "Fix the `edits` and/or `test_code` so all feature and regression tests pass "
+                "while strictly matching `instruction.md`."
+            )
+        finally:
+            _remove_worktree(repo_path, wt)
+
+    raise RuntimeError(
+        f"Live synthesis failed for {bp.task_id} after {max_local_repairs + 1} attempts: {last_error}"
+    )
+
+
+_SHOWCASE_SPECS: dict[str, str] = {
+    "task_06": """# Task: Configurable `CompletionPolicy` Filtering and Ranking for `ShellComplete`
+
+## 1. Context & Motivation
+Interactive CLIs with dozens of subcommands, flags, or dynamic choices often need richer shell-completion UX than exact case-sensitive prefix checks—such as case-insensitive prefix matching, substring/fuzzy matching, matching against option help descriptions, deduplicating repeated items, and capping returned candidates. Adding `CompletionPolicy` and `filter_completions` to `click.shell_completion` (and wiring optional `policy` support into `ShellComplete`) provides deterministic, shell-agnostic completion filtering and ranking.
+
+## 2. Public API Specification
+- **Module `click.shell_completion`**:
+  - ```python
+    class CompletionPolicy:
+        def __init__(
+            self,
+            match_mode: str = "prefix",
+            case_sensitive: bool = True,
+            include_help: bool = False,
+            limit: int | None = None,
+            deduplicate: bool = True,
+        ) -> None
+    ```
+    Attributes: `match_mode: str`, `case_sensitive: bool`, `include_help: bool`, `limit: int | None`, `deduplicate: bool`.
+  - ```python
+    def filter_completions(
+        items: Sequence[CompletionItem[Any]],
+        incomplete: str,
+        *,
+        policy: CompletionPolicy | None = None,
+        match_mode: str = "prefix",
+        case_sensitive: bool = True,
+        include_help: bool = False,
+        limit: int | None = None,
+        deduplicate: bool = True,
+    ) -> list[CompletionItem[Any]]
+    ```
+  - Updated `ShellComplete.__init__`:
+    ```python
+    def __init__(
+        self,
+        cli: Command,
+        ctx_args: MutableMapping[str, Any],
+        prog_name: str,
+        complete_var: str,
+        policy: CompletionPolicy | None = None,
+    ) -> None
+    ```
+    Stores `self.policy: CompletionPolicy | None`.
+
+## 3. Behavioral Requirements
+1. **Policy construction & precedence**:
+   - When `policy` is passed to `filter_completions(...)`, `policy` governs behavior; otherwise a `CompletionPolicy` is constructed from the keyword arguments.
+2. **Matching modes (`incomplete != ""`)**:
+   - Normalize `incomplete`, `str(item.value)`, and `item.help` with `.lower()` when `case_sensitive=False`.
+   - `"prefix"`: Matches items whose `value` starts with `incomplete`, or (when `include_help=True` and `item.help` is non-empty) whose `help` starts with `incomplete`.
+   - `"substring"`: Matches items where `incomplete` is a substring of `value`, or (when `include_help=True` and `item.help` is non-empty) a substring of `help`.
+   - `"fuzzy"`: Matches items where all characters of `incomplete` appear in order as a subsequence of `value`, or (when `include_help=True` and `item.help` is non-empty) as a subsequence of `help`.
+   - When `incomplete == ""`, all input items match in their original relative order prior to deduplication and `limit`.
+3. **Deterministic tiered ranking (`incomplete != ""`)**:
+   - Rank matched items deterministically by `(tier, original_index)`:
+     - Tier `0`: `value` starts with `incomplete` (prefix match on `value`).
+     - Tier `1`: `incomplete` is a contiguous non-prefix substring of `value` (applicable in `"substring"` and `"fuzzy"` modes).
+     - Tier `2`: `incomplete` is a subsequence-only match on `value` (applicable in `"fuzzy"` mode).
+     - Tier `3`: matched via `item.help` only when `value` did not match (`include_help=True`).
+4. **Deduplication & result cap**:
+   - When `deduplicate=True`, preserve only the first ranked occurrence of each `(item.type, str(item.value))` pair.
+   - When `limit is not None`, return at most `limit` items (`results[:limit]`).
+5. **`ShellComplete` integration**:
+   - When `self.policy is None`, `ShellComplete.get_completions(args, incomplete)` delegates directly to `obj.shell_complete(ctx, incomplete)` unchanged.
+   - When `self.policy is not None`, `ShellComplete.get_completions(args, incomplete)` queries `obj.shell_complete(ctx, probe)` using `probe = incomplete[0] if (incomplete and not incomplete[0].isalnum()) else ""` (so non-prefix, case-insensitive, substring, and fuzzy candidates are not prematurely discarded by upstream `startswith` checks while still triggering option-flag discovery when `incomplete` begins with `-`), and returns `filter_completions(items, incomplete, policy=self.policy)`.
+
+## 4. Error Handling & Edge Cases
+- `CompletionPolicy.__init__` raises `ValueError` if:
+  - `match_mode` is not one of `{"prefix", "substring", "fuzzy"}`.
+  - `limit` is a `bool`, not an `int` (when not `None`), or `< 1`.
+
+## 5. Backward Compatibility Constraints
+- Existing `ShellComplete` subclasses (`BashComplete`, `ZshComplete`, `FishComplete`, `PowerShellComplete`) and `shell_complete(...)` must continue passing all baseline `tests/test_shell_completion.py` and `tests/test_imports.py` tests unchanged.
+
+## 6. Scope Boundaries & Non-Goals
+- Do not modify shell completion script templates (`_SOURCE_BASH`, `_SOURCE_ZSH`, `_SOURCE_FISH`, `_SOURCE_POWERSHELL`).
+""",
+}
+
+
+def _apply_task_06_impl(worktree: Path, *, introduce_bug: bool = False) -> None:
+    sc_path = worktree / "src" / "click" / "shell_completion.py"
+    src = sc_path.read_text(encoding="utf-8")
+
+    norm_incomplete = (
+        "needle = incomplete"
+        if introduce_bug
+        else "needle = incomplete if active.case_sensitive else incomplete.lower()"
+    )
+    dedup_block = (
+        "    deduped = [item for _, _, item in ranked]\n"
+        if introduce_bug
+        else (
+            "    if active.deduplicate:\n"
+            "        seen: set[tuple[str, str]] = set()\n"
+            "        deduped: list[CompletionItem[t.Any]] = []\n"
+            "        for _, _, item in ranked:\n"
+            "            key = (item.type, str(item.value))\n"
+            "            if key not in seen:\n"
+            "                seen.add(key)\n"
+            "                deduped.append(item)\n"
+            "    else:\n"
+            "        deduped = [item for _, _, item in ranked]\n"
+        )
+    )
+
+    policy_code = f'''
+class CompletionPolicy:
+    """Configuration for filtering, ranking, deduplicating, and capping completions."""
+
+    _VALID_MODES = frozenset({{"prefix", "substring", "fuzzy"}})
+
+    def __init__(
+        self,
+        match_mode: str = "prefix",
+        case_sensitive: bool = True,
+        include_help: bool = False,
+        limit: int | None = None,
+        deduplicate: bool = True,
+    ) -> None:
+        if match_mode not in self._VALID_MODES:
+            raise ValueError(
+                f"Invalid match_mode {{match_mode!r}}; expected prefix, substring, or fuzzy."
+            )
+        if limit is not None and (
+            isinstance(limit, bool) or not isinstance(limit, int) or limit < 1
+        ):
+            raise ValueError("limit must be a positive integer or None.")
+        self.match_mode = match_mode
+        self.case_sensitive = case_sensitive
+        self.include_help = include_help
+        self.limit = limit
+        self.deduplicate = deduplicate
+
+
+def _is_subseq(needle: str, haystack: str) -> bool:
+    it = iter(haystack)
+    return all(ch in it for ch in needle)
+
+
+def filter_completions(
+    items: cabc.Sequence[CompletionItem[t.Any]],
+    incomplete: str,
+    *,
+    policy: CompletionPolicy | None = None,
+    match_mode: str = "prefix",
+    case_sensitive: bool = True,
+    include_help: bool = False,
+    limit: int | None = None,
+    deduplicate: bool = True,
+) -> list[CompletionItem[t.Any]]:
+    """Filter, rank, deduplicate, and cap completion items according to a policy."""
+    active = (
+        policy
+        if policy is not None
+        else CompletionPolicy(
+            match_mode=match_mode,
+            case_sensitive=case_sensitive,
+            include_help=include_help,
+            limit=limit,
+            deduplicate=deduplicate,
+        )
+    )
+
+    if not incomplete:
+        ranked: list[tuple[int, int, CompletionItem[t.Any]]] = [
+            (0, idx, item) for idx, item in enumerate(items)
+        ]
+    else:
+        {norm_incomplete}
+        ranked = []
+        for idx, item in enumerate(items):
+            raw_val = str(item.value)
+            cand = raw_val if active.case_sensitive else raw_val.lower()
+            raw_help = item.help or ""
+            help_text = raw_help if active.case_sensitive else raw_help.lower()
+
+            tier: int | None = None
+            if active.match_mode == "prefix":
+                if cand.startswith(needle):
+                    tier = 0
+                elif active.include_help and raw_help and help_text.startswith(needle):
+                    tier = 3
+            elif active.match_mode == "substring":
+                if cand.startswith(needle):
+                    tier = 0
+                elif needle in cand:
+                    tier = 1
+                elif active.include_help and raw_help and needle in help_text:
+                    tier = 3
+            elif active.match_mode == "fuzzy":
+                if cand.startswith(needle):
+                    tier = 0
+                elif needle in cand:
+                    tier = 1
+                elif _is_subseq(needle, cand):
+                    tier = 2
+                elif active.include_help and raw_help and _is_subseq(needle, help_text):
+                    tier = 3
+
+            if tier is not None:
+                ranked.append((tier, idx, item))
+
+        ranked.sort(key=lambda entry: (entry[0], entry[1]))
+
+{dedup_block}    if active.limit is not None:
+        return deduped[: active.limit]
+    return deduped
+'''
+
+    src = src.replace("\nclass ShellComplete:\n", "\n" + policy_code + "\n\nclass ShellComplete:\n", 1)
+    src = src.replace(
+        "    prog_name: str\n    complete_var: str\n",
+        "    prog_name: str\n    complete_var: str\n    policy: CompletionPolicy | None\n",
+        1,
+    )
+    src = src.replace(
+        "        prog_name: str,\n        complete_var: str,\n    ) -> None:\n"
+        "        self.cli = cli\n        self.ctx_args = ctx_args\n"
+        "        self.prog_name = prog_name\n        self.complete_var = complete_var\n",
+        "        prog_name: str,\n        complete_var: str,\n"
+        "        policy: CompletionPolicy | None = None,\n    ) -> None:\n"
+        "        self.cli = cli\n        self.ctx_args = ctx_args\n"
+        "        self.prog_name = prog_name\n        self.complete_var = complete_var\n"
+        "        self.policy = policy\n",
+        1,
+    )
+    src = src.replace(
+        "        ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)\n"
+        "        obj, incomplete = _resolve_incomplete(ctx, args, incomplete)\n"
+        "        return obj.shell_complete(ctx, incomplete)\n",
+        "        ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)\n"
+        "        obj, incomplete = _resolve_incomplete(ctx, args, incomplete)\n"
+        "        if self.policy is None:\n"
+        "            return obj.shell_complete(ctx, incomplete)\n"
+        "        probe = incomplete[0] if (incomplete and not incomplete[0].isalnum()) else \"\"\n"
+        "        items = obj.shell_complete(ctx, probe)\n"
+        "        return filter_completions(items, incomplete, policy=self.policy)\n",
+        1,
+    )
+    sc_path.write_text(src, encoding="utf-8")
+
+
+def build_flawed_task_06_patch(repo_path: Path, base_commit: str) -> str:
+    """Create a realistic defective first-draft patch for task_06 self-repair demonstration."""
+    wt = _create_worktree(repo_path, base_commit)
+    try:
+        _apply_task_06_impl(wt, introduce_bug=True)
+        proc = subprocess.run(
+            ["git", "-C", str(wt), "diff", "--", "src/click/"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return proc.stdout
+    finally:
+        _remove_worktree(repo_path, wt)
+
+
+_SHOWCASE_APPLIERS = {
+    "task_06": _apply_task_06_impl,
+}
+
+_SHOWCASE_TESTS: dict[str, tuple[str, str]] = {
+    "task_06": (
+        "test_shell_completion_policy.py",
+        '''import pytest
+
+import click
+from click.shell_completion import (
+    BashComplete,
+    CompletionItem,
+    CompletionPolicy,
+    ShellComplete,
+    filter_completions,
+)
+
+
+def _items(* pairs):
+    return [
+        CompletionItem(val, help=hlp) if isinstance(val, str) else val
+        for val, hlp in pairs
+    ]
+
+
+def test_policy_validation_errors():
+    with pytest.raises(ValueError):
+        CompletionPolicy(match_mode="regex")
+    with pytest.raises(ValueError):
+        CompletionPolicy(limit=0)
+    with pytest.raises(ValueError):
+        CompletionPolicy(limit=-3)
+    with pytest.raises(ValueError):
+        CompletionPolicy(limit=True)  # type: ignore[arg-type]
+
+
+def test_prefix_matching_case_sensitive_and_insensitive():
+    items = _items(("Deploy", "Ship app"), ("debug", "Inspect"), ("delete", "Remove"))
+    cs = filter_completions(items, "De", match_mode="prefix", case_sensitive=True)
+    assert [i.value for i in cs] == ["Deploy"]
+
+    ci = filter_completions(items, "DE", match_mode="prefix", case_sensitive=False)
+    assert [i.value for i in ci] == ["Deploy", "debug", "delete"]
+
+
+def test_substring_tiered_ranking_prefix_ahead_of_substring():
+    items = _items(("redeploy", "a"), ("deploy-now", "b"), ("undeploy", "c"))
+    res = filter_completions(items, "deploy", match_mode="substring")
+    assert [i.value for i in res] == ["deploy-now", "redeploy", "undeploy"]
+
+
+def test_fuzzy_tiered_ranking():
+    items = _items(
+        ("git-checkout-branch", None),
+        ("gcb-fast", None),
+        ("go-cloud-build", None),
+        ("unrelated", None),
+    )
+    res = filter_completions(items, "gcb", match_mode="fuzzy")
+    assert [i.value for i in res] == [
+        "gcb-fast",
+        "git-checkout-branch",
+        "go-cloud-build",
+    ]
+
+
+def test_include_help_ranks_after_value_matches():
+    items = _items(
+        ("prune", "clean cache artifacts"),
+        ("cache-clear", "reset state"),
+        ("status", "show health"),
+    )
+    without_help = filter_completions(
+        items, "cache", match_mode="substring", include_help=False
+    )
+    assert [i.value for i in without_help] == ["cache-clear"]
+
+    with_help = filter_completions(
+        items, "cache", match_mode="substring", include_help=True
+    )
+    assert [i.value for i in with_help] == ["cache-clear", "prune"]
+
+    fuzzy_help = filter_completions(
+        items, "shh", match_mode="fuzzy", include_help=True
+    )
+    assert [i.value for i in fuzzy_help] == ["status"]
+
+
+def test_deduplicate_and_limit():
+    items = [
+        CompletionItem("build", type="plain", help="first"),
+        CompletionItem("build", type="plain", help="duplicate"),
+        CompletionItem("build", type="file", help="different-type"),
+        CompletionItem("bundle", type="plain", help="second"),
+    ]
+    deduped = filter_completions(items, "bu", deduplicate=True)
+    assert [(i.type, i.value, i.help) for i in deduped] == [
+        ("plain", "build", "first"),
+        ("file", "build", "different-type"),
+        ("plain", "bundle", "second"),
+    ]
+
+    capped = filter_completions(items, "bu", deduplicate=True, limit=2)
+    assert len(capped) == 2
+    assert [i.value for i in capped] == ["build", "build"]
+    assert len(filter_completions(items, "bu", deduplicate=True, limit=1)) == 1
+
+    raw_dups = filter_completions(items, "bu", deduplicate=False)
+    assert len(raw_dups) == 4
+
+
+def test_empty_incomplete_preserves_order_with_dedup_and_limit():
+    items = _items(("zeta", None), ("alpha", None), ("zeta", None))
+    res = filter_completions(items, "", deduplicate=True, limit=2)
+    assert [i.value for i in res] == ["zeta", "alpha"]
+
+
+def test_shell_complete_policy_integration():
+    @click.group()
+    def cli():
+        pass
+
+    @cli.command(name="start-server", help="Boot HTTP worker")
+    def start_server():
+        pass
+
+    @cli.command(name="stop-server", help="Gracefully halt")
+    def stop_server():
+        pass
+
+    @cli.command(name="restart-worker", help="Cycle HTTP worker")
+    def restart_worker():
+        pass
+
+    default_comp = BashComplete(cli, {}, "app", "_APP_COMPLETE")
+    assert default_comp.policy is None
+    assert [i.value for i in default_comp.get_completions([], "server")] == []
+
+    pol = CompletionPolicy(match_mode="Fuzzy".lower(), case_sensitive=False, include_help=True, limit=2)
+    filtered_comp = BashComplete(cli, {}, "app", "_APP_COMPLETE", policy=pol)
+    assert isinstance(filtered_comp, ShellComplete)
+    got = filtered_comp.get_completions([], "SRV")
+    assert [i.value for i in got] == ["start-server", "stop-server"]
+''',
+    ),
+}

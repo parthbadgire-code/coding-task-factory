@@ -1,0 +1,10 @@
+{
+    "jobs_dir": "/Users/parthbadgire/projectsdec26/coding-task-factory/validation_evidence/live_task_06/determinism",
+    "n_attempts": 2,
+    "quiet": true,
+    "tasks": [
+        {
+            "path": "/Users/parthbadgire/projectsdec26/coding-task-factory/examples/live_generated_task_06/task_06_shell_completion_policy"
+        }
+    ]
+}

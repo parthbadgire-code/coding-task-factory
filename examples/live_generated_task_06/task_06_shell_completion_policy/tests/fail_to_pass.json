@@ -1,0 +1,10 @@
+[
+  "tests/test_shell_completion_policy.py::test_policy_validation_errors",
+  "tests/test_shell_completion_policy.py::test_prefix_matching_case_sensitive_and_insensitive",
+  "tests/test_shell_completion_policy.py::test_substring_tiered_ranking_prefix_ahead_of_substring",
+  "tests/test_shell_completion_policy.py::test_fuzzy_tiered_ranking",
+  "tests/test_shell_completion_policy.py::test_include_help_ranks_after_value_matches",
+  "tests/test_shell_completion_policy.py::test_deduplicate_and_limit",
+  "tests/test_shell_completion_policy.py::test_empty_incomplete_preserves_order_with_dedup_and_limit",
+  "tests/test_shell_completion_policy.py::test_shell_complete_policy_integration"
+]
