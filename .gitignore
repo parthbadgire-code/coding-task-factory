@@ -11,3 +11,6 @@ build/
 .DS_Store
 jobs/
 tmp/
+.env
+.env.*
+!.env.example

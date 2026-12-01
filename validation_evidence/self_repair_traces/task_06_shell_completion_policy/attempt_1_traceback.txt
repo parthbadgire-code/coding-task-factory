@@ -1,0 +1,40 @@
+failure_kind: ORACLE_TEST_FAILURE
+nop_reward: 0.0
+oracle_reward: 0.625
+grading_details: {"regression_passed": true, "regression_total": 26, "feature_passed": 5, "feature_total": 8, "reward": 0.625}
+
+--- verifier/test-stdout.txt ---
+.F...F.F                                                                 [100%]
+=================================== FAILURES ===================================
+_____________ test_prefix_matching_case_sensitive_and_insensitive ______________
+tests/test_shell_completion_policy.py:37: in test_prefix_matching_case_sensitive_and_insensitive
+    assert [i.value for i in ci] == ["Deploy", "debug", "delete"]
+E   AssertionError: assert [] == ['Deploy', 'debug', 'delete']
+E     
+E     Right contains 3 more items, first extra item: 'Deploy'
+E     Use -v to get more diff
+__________________________ test_deduplicate_and_limit __________________________
+tests/test_shell_completion_policy.py:91: in test_deduplicate_and_limit
+    assert [(i.type, i.value, i.help) for i in deduped] == [
+E   AssertionError: assert [('plain', 'b...e', 'second')] == [('plain', 'b...e', 'second')]
+E     
+E     At index 1 diff: ('plain', 'build', 'duplicate') != ('file', 'build', 'different-type')
+E     Left contains one more item: ('plain', 'bundle', 'second')
+E     Use -v to get more diff
+____________________ test_shell_complete_policy_integration ____________________
+tests/test_shell_completion_policy.py:137: in test_shell_complete_policy_integration
+    assert [i.value for i in got] == ["start-server", "stop-server"]
+E   AssertionError: assert [] == ['start-serve...'stop-server']
+E     
+E     Right contains 2 more items, first extra item: 'start-server'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_shell_completion_policy.py::test_prefix_matching_case_sensitive_and_insensitive
+FAILED tests/test_shell_completion_policy.py::test_deduplicate_and_limit - As...
+FAILED tests/test_shell_completion_policy.py::test_shell_complete_policy_integration
+3 failed, 5 passed in 0.02s
+
+FINAL: regression=PASS (26), feature=5/8, reward=0.625
+
+--- agent/oracle.txt ---
+

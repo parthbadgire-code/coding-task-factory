@@ -1,0 +1,123 @@
+{
+  "task_id": "task_06",
+  "slug": "shell_completion_policy",
+  "subsystem": "click.shell_completion",
+  "validation": {
+    "task_id": "task_06",
+    "task_dir": "examples/live_generated_task_06/task_06_shell_completion_policy",
+    "nop": {
+      "agent": "nop",
+      "n_attempts": 1,
+      "rewards": [
+        0.0
+      ],
+      "passed": true,
+      "output_dir": "validation_evidence/live_task_06/nop",
+      "details": {
+        "regression_passed": true,
+        "regression_total": 26,
+        "feature_passed": 0,
+        "feature_total": 8,
+        "reward": 0.0
+      }
+    },
+    "oracle": {
+      "agent": "oracle",
+      "n_attempts": 1,
+      "rewards": [
+        1.0
+      ],
+      "passed": true,
+      "output_dir": "validation_evidence/live_task_06/oracle",
+      "details": {
+        "regression_passed": true,
+        "regression_total": 26,
+        "feature_passed": 8,
+        "feature_total": 8,
+        "reward": 1.0
+      }
+    },
+    "determinism": {
+      "agent": "oracle",
+      "n_attempts": 2,
+      "rewards": [
+        1.0,
+        1.0
+      ],
+      "passed": true,
+      "output_dir": "validation_evidence/live_task_06/determinism",
+      "details": {
+        "regression_passed": true,
+        "regression_total": 26,
+        "feature_passed": 8,
+        "feature_total": 8,
+        "reward": 1.0
+      }
+    },
+    "repair_attempts": 1,
+    "repair_trace_path": "validation_evidence/self_repair_traces/task_06_shell_completion_policy/self_repair_summary.json",
+    "passed": true
+  },
+  "contract_lint": {
+    "task_id": "task_06",
+    "passed": true,
+    "checked_symbols": [
+      "CompletionPolicy",
+      "case_sensitive",
+      "deduplicate",
+      "filter_completions",
+      "include_help",
+      "limit",
+      "match_mode",
+      "policy"
+    ],
+    "checked_exceptions": [
+      "ValueError"
+    ],
+    "missing_from_spec": [],
+    "private_symbols_in_patch": [
+      "_is_subseq"
+    ],
+    "leaked_private_symbols": []
+  },
+  "mutation_audit": {
+    "task_id": "task_06",
+    "total_mutants": 4,
+    "killed_mutants": 4,
+    "kill_rate": 100.0,
+    "mutants": [
+      {
+        "mutant_id": "task_06_m1",
+        "operator": "M1_boundary_flip",
+        "target_file": "src/click/shell_completion.py",
+        "description": "Flip Eq->NotEq at src/click/shell_completion.py:349",
+        "reward": 0.25,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_06_m2",
+        "operator": "M2_error_suppression",
+        "target_file": "src/click/shell_completion.py",
+        "description": "Suppress error raise/fail at src/click/shell_completion.py:292",
+        "reward": 0.875,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_06_m3",
+        "operator": "M3_constant_perturbation",
+        "target_file": "src/click/shell_completion.py",
+        "description": "Mutate constant 1->2 at src/click/shell_completion.py:296",
+        "reward": 0.875,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_06_m4",
+        "operator": "M4_branch_omission",
+        "target_file": "src/click/shell_completion.py",
+        "description": "Disable conditional branch at src/click/shell_completion.py:368",
+        "reward": 0.875,
+        "killed": true
+      }
+    ]
+  }
+}

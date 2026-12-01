@@ -320,3 +320,181 @@ def run_stage2_plan(
             encoding="utf-8",
         )
     return blueprints
+
+
+class LiveBlueprintProposal(BaseModel):
+    """Structured LLM response schema for dynamic feature-task planning."""
+
+    slug: str
+    target_files: list[str]
+    pattern: str
+    complexity: str
+    title: str
+    summary: str
+    new_symbols: list[str] = Field(default_factory=list)
+    new_methods_or_kwargs: list[str] = Field(default_factory=list)
+    new_class_kwargs: list[str] = Field(default_factory=list)
+    expected_exceptions: list[str] = Field(default_factory=list)
+    behavioral_requirements: list[str] = Field(default_factory=list)
+    regression_test_files: list[str] = Field(default_factory=list)
+
+
+def _showcase_task_06_blueprint() -> TaskBlueprint:
+    """Curated 6th subsystem showcase blueprint targeting click.shell_completion."""
+    return TaskBlueprint(
+        task_id="task_06",
+        slug="shell_completion_policy",
+        subsystem="click.shell_completion",
+        target_files=["src/click/shell_completion.py"],
+        pattern="completion_filtering_and_ranking_policy",
+        complexity="medium",
+        title="Configurable CompletionPolicy Filtering and Ranking for ShellComplete",
+        summary=(
+            "Add click.shell_completion.CompletionPolicy, filter_completions(), and "
+            "ShellComplete(..., policy=...) supporting prefix, substring, and fuzzy matching, "
+            "tiered ranking, optional help-text matching, deduplication, and result caps."
+        ),
+        new_symbols=["CompletionPolicy", "filter_completions"],
+        new_methods_or_kwargs=["policy"],
+        new_class_kwargs=[
+            "match_mode",
+            "case_sensitive",
+            "include_help",
+            "limit",
+            "deduplicate",
+        ],
+        expected_exceptions=["ValueError"],
+        behavioral_requirements=[
+            "CompletionPolicy(match_mode='prefix', case_sensitive=True, include_help=False, limit=None, deduplicate=True) validates match_mode in {'prefix', 'substring', 'fuzzy'} and positive int limit (raising ValueError otherwise).",
+            "filter_completions(items, incomplete, *, policy=None, match_mode='prefix', case_sensitive=True, include_help=False, limit=None, deduplicate=True) filters and ranks CompletionItem sequences.",
+            "Support 'prefix', 'substring', and 'fuzzy' (in-order subsequence) matching; rank prefix value matches ahead of substring value matches ahead of help-only matches while preserving relative input order within each tier.",
+            "Deduplicate by (item.type, item.value) preserving the first ranked occurrence when deduplicate=True, and apply [:limit] when limit is set.",
+            "ShellComplete.__init__ accepts optional policy: CompletionPolicy | None = None and applies it inside ShellComplete.get_completions(args, incomplete).",
+        ],
+        regression_test_files=[
+            "tests/test_shell_completion.py",
+            "tests/test_imports.py",
+        ],
+    )
+
+
+def _format_subsystem_ast_context(
+    profile: RepoProfile,
+    target_subsystem: str,
+    existing_blueprints: list[TaskBlueprint],
+) -> str:
+    mod = profile.module_by_name(target_subsystem)
+    lines = [f"Target subsystem: {target_subsystem}"]
+    if mod is not None:
+        lines.append(f"Source file: {mod.rel_path}")
+        lines.append(
+            "Existing classes: "
+            + ", ".join(
+                f"{c.name}({', '.join(m.name for m in c.methods if m.is_public)})"
+                for c in mod.classes
+            )
+        )
+        lines.append(
+            "Existing functions: "
+            + ", ".join(fn.name for fn in mod.functions if fn.is_public)
+        )
+    taken = [
+        f"{bp.task_id} ({bp.subsystem}): {bp.title} -> {bp.new_symbols + bp.new_methods_or_kwargs}"
+        for bp in existing_blueprints
+    ]
+    if taken:
+        lines.append("Already planned tasks (do not overlap):\n- " + "\n- ".join(taken))
+    return "\n".join(lines)
+
+
+def plan_live_blueprint(
+    config: FactoryConfig,
+    profile: RepoProfile,
+    repo_path: Path,
+    llm: LLMClient,
+    *,
+    task_id: str = "task_06",
+    target_subsystem: str = "click.shell_completion",
+    existing_blueprints: list[TaskBlueprint] | None = None,
+    max_attempts: int = 3,
+) -> TaskBlueprint:
+    """Dynamically synthesize a non-overlapping TaskBlueprint with upstream collision retries."""
+    prior = existing_blueprints if existing_blueprints is not None else _default_blueprints()
+
+    if not llm.is_live_provider():
+        bp = _showcase_task_06_blueprint()
+        bp.task_id = task_id
+        collisions = verify_non_existence(bp, profile, repo_path)
+        if collisions:
+            raise UpstreamConflictError(
+                f"Showcase blueprint {bp.task_id} collided upstream: {collisions}"
+            )
+        bp.non_existence_verified = True
+        llm.generate_text(
+            stage="stage2_live_planner",
+            task_id=task_id,
+            system_instruction="Plan non-overlapping feature task blueprint.",
+            prompt=f"Plan {task_id} on {target_subsystem}",
+        )
+        return bp
+
+    ast_ctx = _format_subsystem_ast_context(profile, target_subsystem, prior)
+    feedback = ""
+    last_collisions: list[str] = []
+
+    for attempt in range(1, max_attempts + 1):
+        prompt = (
+            f"Design 1 realistic, self-contained new feature task for {config.repo_name} "
+            f"({config.release_tag}) targeting {target_subsystem}.\n\n"
+            f"{ast_ctx}\n\n"
+            "Constraints:\n"
+            "- Strictly a new feature (no bug fixes), pure Python stdlib only, zero network calls.\n"
+            "- Propose brand-new class/function/kwarg names that do NOT exist upstream.\n"
+            "- Include valid existing regression test paths (e.g. 'tests/test_shell_completion.py', 'tests/test_imports.py')."
+        )
+        if feedback:
+            prompt = f"{prompt}\n\n{feedback}"
+
+        proposal = llm.generate_json(
+            stage="stage2_live_planner" if attempt == 1 else f"stage2_live_planner_retry_{attempt}",
+            task_id=task_id,
+            system_instruction=(
+                "You are a staff Python architect designing verifiable benchmark feature specifications."
+            ),
+            prompt=prompt,
+            schema_model=LiveBlueprintProposal,
+        )
+        assert proposal is not None
+
+        bp = TaskBlueprint(
+            task_id=task_id,
+            slug=proposal.slug,
+            subsystem=target_subsystem,
+            target_files=proposal.target_files,
+            pattern=proposal.pattern,
+            complexity=proposal.complexity,
+            title=proposal.title,
+            summary=proposal.summary,
+            new_symbols=proposal.new_symbols,
+            new_methods_or_kwargs=proposal.new_methods_or_kwargs,
+            new_class_kwargs=proposal.new_class_kwargs,
+            expected_exceptions=proposal.expected_exceptions,
+            behavioral_requirements=proposal.behavioral_requirements,
+            regression_test_files=proposal.regression_test_files
+            or ["tests/test_shell_completion.py", "tests/test_imports.py"],
+        )
+        collisions = verify_non_existence(bp, profile, repo_path)
+        if not collisions:
+            bp.non_existence_verified = True
+            return bp
+
+        last_collisions = collisions
+        feedback = (
+            f"Attempt {attempt} REJECTED: symbols {collisions} already exist upstream in "
+            f"{config.repo_name}. Propose completely distinct symbol and parameter names."
+        )
+
+    raise UpstreamConflictError(
+        f"Live planner exhausted {max_attempts} attempts for {task_id}; "
+        f"last upstream collisions: {last_collisions}"
+    )

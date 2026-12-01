@@ -1,0 +1,160 @@
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 9cf2314..02f500a 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -274,6 +274,120 @@ class _SourceVarsDict(t.TypedDict):
+     prog_name: str
+ 
+ 
++
++class CompletionPolicy:
++    """Configuration for filtering, ranking, deduplicating, and capping completions."""
++
++    _VALID_MODES = frozenset({"prefix", "substring", "fuzzy"})
++
++    def __init__(
++        self,
++        match_mode: str = "prefix",
++        case_sensitive: bool = True,
++        include_help: bool = False,
++        limit: int | None = None,
++        deduplicate: bool = True,
++    ) -> None:
++        if match_mode not in self._VALID_MODES:
++            raise ValueError(
++                f"Invalid match_mode {match_mode!r}; expected prefix, substring, or fuzzy."
++            )
++        if limit is not None and (
++            isinstance(limit, bool) or not isinstance(limit, int) or limit < 1
++        ):
++            raise ValueError("limit must be a positive integer or None.")
++        self.match_mode = match_mode
++        self.case_sensitive = case_sensitive
++        self.include_help = include_help
++        self.limit = limit
++        self.deduplicate = deduplicate
++
++
++def _is_subseq(needle: str, haystack: str) -> bool:
++    it = iter(haystack)
++    return all(ch in it for ch in needle)
++
++
++def filter_completions(
++    items: cabc.Sequence[CompletionItem[t.Any]],
++    incomplete: str,
++    *,
++    policy: CompletionPolicy | None = None,
++    match_mode: str = "prefix",
++    case_sensitive: bool = True,
++    include_help: bool = False,
++    limit: int | None = None,
++    deduplicate: bool = True,
++) -> list[CompletionItem[t.Any]]:
++    """Filter, rank, deduplicate, and cap completion items according to a policy."""
++    active = (
++        policy
++        if policy is not None
++        else CompletionPolicy(
++            match_mode=match_mode,
++            case_sensitive=case_sensitive,
++            include_help=include_help,
++            limit=limit,
++            deduplicate=deduplicate,
++        )
++    )
++
++    if not incomplete:
++        ranked: list[tuple[int, int, CompletionItem[t.Any]]] = [
++            (0, idx, item) for idx, item in enumerate(items)
++        ]
++    else:
++        needle = incomplete if active.case_sensitive else incomplete.lower()
++        ranked = []
++        for idx, item in enumerate(items):
++            raw_val = str(item.value)
++            cand = raw_val if active.case_sensitive else raw_val.lower()
++            raw_help = item.help or ""
++            help_text = raw_help if active.case_sensitive else raw_help.lower()
++
++            tier: int | None = None
++            if active.match_mode == "prefix":
++                if cand.startswith(needle):
++                    tier = 0
++                elif active.include_help and raw_help and help_text.startswith(needle):
++                    tier = 3
++            elif active.match_mode == "substring":
++                if cand.startswith(needle):
++                    tier = 0
++                elif needle in cand:
++                    tier = 1
++                elif active.include_help and raw_help and needle in help_text:
++                    tier = 3
++            elif active.match_mode == "fuzzy":
++                if cand.startswith(needle):
++                    tier = 0
++                elif needle in cand:
++                    tier = 1
++                elif _is_subseq(needle, cand):
++                    tier = 2
++                elif active.include_help and raw_help and _is_subseq(needle, help_text):
++                    tier = 3
++
++            if tier is not None:
++                ranked.append((tier, idx, item))
++
++        ranked.sort(key=lambda entry: (entry[0], entry[1]))
++
++    if active.deduplicate:
++        seen: set[tuple[str, str]] = set()
++        deduped: list[CompletionItem[t.Any]] = []
++        for _, _, item in ranked:
++            key = (item.type, str(item.value))
++            if key not in seen:
++                seen.add(key)
++                deduped.append(item)
++    else:
++        deduped = [item for _, _, item in ranked]
++    if active.limit is not None:
++        return deduped[: active.limit]
++    return deduped
++
++
+ class ShellComplete:
+     """Base class for providing shell completion support. A subclass for
+     a given shell will override attributes and methods to implement the
+@@ -302,6 +416,7 @@ class ShellComplete:
+     ctx_args: cabc.MutableMapping[str, t.Any]
+     prog_name: str
+     complete_var: str
++    policy: CompletionPolicy | None
+ 
+     def __init__(
+         self,
+@@ -309,11 +424,13 @@ class ShellComplete:
+         ctx_args: cabc.MutableMapping[str, t.Any],
+         prog_name: str,
+         complete_var: str,
++        policy: CompletionPolicy | None = None,
+     ) -> None:
+         self.cli = cli
+         self.ctx_args = ctx_args
+         self.prog_name = prog_name
+         self.complete_var = complete_var
++        self.policy = policy
+ 
+     @property
+     def func_name(self) -> str:
+@@ -362,7 +479,11 @@ class ShellComplete:
+         """
+         ctx = _resolve_context(self.cli, self.ctx_args, self.prog_name, args)
+         obj, incomplete = _resolve_incomplete(ctx, args, incomplete)
+-        return obj.shell_complete(ctx, incomplete)
++        if self.policy is None:
++            return obj.shell_complete(ctx, incomplete)
++        probe = incomplete[0] if (incomplete and not incomplete[0].isalnum()) else ""
++        items = obj.shell_complete(ctx, probe)
++        return filter_completions(items, incomplete, policy=self.policy)
+ 
+     def format_completion(self, item: CompletionItem[str]) -> str:
+         """Format a completion item into the form recognized by the
