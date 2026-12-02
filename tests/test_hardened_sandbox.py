@@ -369,3 +369,90 @@ def test_compact_source_context_and_tpm_retry_logic(
     assert llm_mod._run_with_transient_retries(burst_then_ok) == ("ok", 10, 5)
     assert calls == 2
     assert slept == [2.5]
+
+
+def test_trial_artifact_sanitizer_and_evidence_hygiene(tmp_path: Path) -> None:
+    from factory.stage5_verifier import sanitize_trial_artifacts
+
+    trial_dir = tmp_path / "trial_01"
+    ws_copy = trial_dir / "artifacts" / "workspace" / "click" / "src" / "click"
+    ws_copy.mkdir(parents=True)
+    (ws_copy / "core.py").write_text("# duplicated upstream source\n", encoding="utf-8")
+    (trial_dir / "artifacts" / "manifest.json").write_text(
+        json.dumps({"exported": ["/workspace/click/src/click"]}),
+        encoding="utf-8",
+    )
+    (trial_dir / "config.json").write_text(
+        json.dumps(
+            {
+                "path": r"C:\Users\Developer\Desktop\PrivateDir\coding-task-factory\tasks\task_01",
+                "uri": "file:///C:/Users/Developer/Desktop/PrivateDir/coding-task-factory/tasks/task_01",
+            }
+        ),
+        encoding="utf-8",
+    )
+    (trial_dir / "exception.txt").write_text(
+        '  File "C:\\Users\\Developer\\Desktop\\PrivateDir\\coding-task-factory\\.venv\\run.py", line 1\n',
+        encoding="utf-8",
+    )
+
+    sanitize_trial_artifacts(tmp_path)
+
+    assert not (trial_dir / "artifacts" / "workspace").exists()
+    assert (trial_dir / "artifacts" / "manifest.json").is_file()
+    cfg_after = json.loads((trial_dir / "config.json").read_text(encoding="utf-8"))
+    assert cfg_after["path"] == "<repo>/tasks/task_01"
+    assert cfg_after["uri"] == "file:///workspace/coding-task-factory/tasks/task_01"
+    exc_after = (trial_dir / "exception.txt").read_text(encoding="utf-8")
+    assert "PrivateDir" not in exc_after
+    assert "<repo>/.venv/run.py" in exc_after
+
+    # Verify committed validation_evidence has zero host checkout paths or duplicate workspace trees
+    ev_dir = PROJECT_ROOT / "validation_evidence"
+    assert list(ev_dir.rglob("artifacts/workspace")) == []
+    for fpath in ev_dir.rglob("*"):
+        if not fpath.is_file() or fpath.suffix.lower() not in {".json", ".txt", ".log"}:
+            continue
+        txt = fpath.read_text(encoding="utf-8", errors="replace")
+        assert "C:\\Users\\" not in txt, f"Host path leaked in {fpath}"
+        assert "C:/Users/" not in txt, f"Host URI leaked in {fpath}"
+        assert "/Users/" not in txt, f"macOS host path leaked in {fpath}"
+
+    for report_rel in (
+        "validation_evidence/live_task_06/showcase_report.json",
+        "validation_evidence/self_repair_traces/task_06_shell_completion_policy/self_repair_summary.json",
+    ):
+        report_txt = (PROJECT_ROOT / report_rel).read_text(encoding="utf-8")
+        assert "\\\\" not in report_txt, f"Backslash path found in {report_rel}"
+
+
+def test_blind_calibration_credential_and_auth_crash_guards(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from factory.blind_calibration import check_trial_agent_crash, verify_agent_credentials
+
+    for key in (
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GOOGLE_GENAI_USE_VERTEXAI",
+        "GEMINI_OAUTH_CREDS_PATH",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+    with pytest.raises(RuntimeError, match="Missing GEMINI_API_KEY"):
+        verify_agent_credentials("gemini-cli", "gemini/gemini-3.5-flash-lite")
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-google-key")
+    verify_agent_credentials("gemini-cli", "gemini/gemini-3.5-flash-lite")
+    assert __import__("os").environ["GEMINI_API_KEY"] == "test-google-key"
+
+    exc_path = tmp_path / "trial" / "exception.txt"
+    exc_path.parent.mkdir(parents=True)
+    exc_path.write_text(
+        "NonZeroAgentExitCodeError: Command failed (exit 41)\n"
+        "Please set an Auth method in your /home/agent/.gemini/settings.json\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match="failed authentication"):
+        check_trial_agent_crash(tmp_path, "gemini-cli", "gemini/gemini-4-hydrogen")

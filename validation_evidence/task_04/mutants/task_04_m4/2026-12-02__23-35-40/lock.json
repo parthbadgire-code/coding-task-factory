@@ -1,66 +1,66 @@
 {
-    "schema_version": 3,
-    "created_at": "2026-12-02T18:05:40.595472Z",
-    "harbor": {
-        "version": "0.25.0",
-        "is_editable": false
-    },
-    "n_concurrent_trials": 4,
-    "retry": {
-        "max_retries": 0,
-        "exclude_exceptions": [
-            "VerifierOutputParseError",
-            "VerifierTimeoutError",
-            "AgentSafetyRefusalError",
-            "AgentTimeoutError",
-            "RewardFileNotFoundError",
-            "RewardFileEmptyError",
-            "ApiUsageLimitError",
-            "ModelNotFoundError",
-            "UnsupportedModelParametersError",
-            "AgentAuthenticationError"
-        ],
-        "wait_multiplier": 1.0,
-        "min_wait_sec": 1.0,
-        "max_wait_sec": 60.0
-    },
-    "trials": [
-        {
-            "schema_version": 2,
-            "task": {
-                "name": "task_04_m4",
-                "type": "local",
-                "digest": "sha256:cfaabcb2e54db08385deccec59cd8e9650ea08245b0b18e0a02f809e115cf51d",
-                "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\.cache\\mutants\\task_04\\task_04_m4"
-            },
-            "install_only": false,
-            "timeout_multiplier": 1.0,
-            "agent": {
-                "name": "oracle",
-                "skip_model_parsing": false,
-                "skills": [],
-                "resume_trajectory": false,
-                "extra_allowed_hosts": [],
-                "kwargs": {},
-                "mcp_servers": []
-            },
-            "bridge_inputs": {},
-            "skills": [],
-            "environment": {
-                "type": "docker",
-                "force_build": false,
-                "delete": true,
-                "stream": false,
-                "cpu_enforcement_policy": "auto",
-                "memory_enforcement_policy": "auto",
-                "extra_docker_compose": [],
-                "kwargs": {},
-                "extra_allowed_hosts": []
-            },
-            "verifier": {
-                "disable": false,
-                "environment_mode": "separate"
-            }
-        }
-    ]
+  "schema_version": 3,
+  "created_at": "2026-12-02T18:05:40.595472Z",
+  "harbor": {
+    "version": "0.25.0",
+    "is_editable": false
+  },
+  "n_concurrent_trials": 4,
+  "retry": {
+    "max_retries": 0,
+    "exclude_exceptions": [
+      "VerifierOutputParseError",
+      "VerifierTimeoutError",
+      "AgentSafetyRefusalError",
+      "AgentTimeoutError",
+      "RewardFileNotFoundError",
+      "RewardFileEmptyError",
+      "ApiUsageLimitError",
+      "ModelNotFoundError",
+      "UnsupportedModelParametersError",
+      "AgentAuthenticationError"
+    ],
+    "wait_multiplier": 1.0,
+    "min_wait_sec": 1.0,
+    "max_wait_sec": 60.0
+  },
+  "trials": [
+    {
+      "schema_version": 2,
+      "task": {
+        "name": "task_04_m4",
+        "type": "local",
+        "digest": "sha256:cfaabcb2e54db08385deccec59cd8e9650ea08245b0b18e0a02f809e115cf51d",
+        "path": "<repo>/.cache/mutants/task_04/task_04_m4"
+      },
+      "install_only": false,
+      "timeout_multiplier": 1.0,
+      "agent": {
+        "name": "oracle",
+        "skip_model_parsing": false,
+        "skills": [],
+        "resume_trajectory": false,
+        "extra_allowed_hosts": [],
+        "kwargs": {},
+        "mcp_servers": []
+      },
+      "bridge_inputs": {},
+      "skills": [],
+      "environment": {
+        "type": "docker",
+        "force_build": false,
+        "delete": true,
+        "stream": false,
+        "cpu_enforcement_policy": "auto",
+        "memory_enforcement_policy": "auto",
+        "extra_docker_compose": [],
+        "kwargs": {},
+        "extra_allowed_hosts": []
+      },
+      "verifier": {
+        "disable": false,
+        "environment_mode": "separate"
+      }
+    }
+  ]
 }

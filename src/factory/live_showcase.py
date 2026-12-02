@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         raise RuntimeError(f"Showcase contract lint failed: {contract_res}")
 
     console.print(
-        f"[green]Packaged & Static-Verified[/green] -> {task_dir.relative_to(root)} "
+        f"[green]Packaged & Static-Verified[/green] -> {task_dir.relative_to(root).as_posix()} "
         f"(f2p={len(synthesized.fail_to_pass)}, p2p={len(synthesized.pass_to_pass)}, leaks=0)"
     )
 

@@ -1,14 +1,14 @@
 {
-    "jobs_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\live_task_06\\nop",
-    "quiet": true,
-    "agents": [
-        {
-            "name": "nop"
-        }
-    ],
-    "tasks": [
-        {
-            "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\examples\\live_generated_task_06\\task_06_shell_completion_policy"
-        }
-    ]
+  "jobs_dir": "<repo>/validation_evidence/live_task_06/nop",
+  "quiet": true,
+  "agents": [
+    {
+      "name": "nop"
+    }
+  ],
+  "tasks": [
+    {
+      "path": "<repo>/examples/live_generated_task_06/task_06_shell_completion_policy"
+    }
+  ]
 }

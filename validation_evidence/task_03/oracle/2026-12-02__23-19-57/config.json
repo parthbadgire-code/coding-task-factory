@@ -1,14 +1,14 @@
 {
-    "job_name": "2026-12-02__23-19-57",
-    "jobs_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_03\\oracle",
-    "quiet": true,
-    "environment": {
-        "type": "docker",
-        "delete": false
-    },
-    "tasks": [
-        {
-            "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_03_command_json_schema"
-        }
-    ]
+  "job_name": "2026-12-02__23-19-57",
+  "jobs_dir": "<repo>/validation_evidence/task_03/oracle",
+  "quiet": true,
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "tasks": [
+    {
+      "path": "<repo>/tasks/task_03_command_json_schema"
+    }
+  ]
 }

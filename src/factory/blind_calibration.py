@@ -17,6 +17,7 @@ from factory.stage5_verifier import (
     ensure_docker_running,
     extract_grading_details,
     extract_harbor_rewards,
+    sanitize_trial_artifacts,
 )
 
 
@@ -59,6 +60,62 @@ def _mean_non_null(values: list[float | None]) -> float | None:
     return round(sum(valid) / len(valid), 4)
 
 
+def verify_agent_credentials(agent: str, model: str) -> None:
+    """Fail fast before booting containers if required provider credentials are unset."""
+    if not os.environ.get("GEMINI_API_KEY") and os.environ.get("GOOGLE_API_KEY"):
+        os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
+
+    agent_l = agent.lower()
+    model_l = model.lower()
+    if agent_l == "gemini-cli" or model_l.startswith("gemini/"):
+        if not (
+            os.environ.get("GEMINI_API_KEY")
+            or os.environ.get("GOOGLE_GENAI_USE_VERTEXAI")
+            or os.environ.get("GEMINI_OAUTH_CREDS_PATH")
+        ):
+            raise RuntimeError(
+                f"Missing GEMINI_API_KEY for blind agent {agent!r} ({model!r}). "
+                "Populate GEMINI_API_KEY in .env or environment before running blind_calibration."
+            )
+    elif model_l.startswith("groq/"):
+        if not os.environ.get("GROQ_API_KEY"):
+            raise RuntimeError(
+                f"Missing GROQ_API_KEY for blind agent {agent!r} ({model!r})."
+            )
+    elif agent_l == "claude-code" or model_l.startswith("anthropic/"):
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            raise RuntimeError(
+                f"Missing ANTHROPIC_API_KEY for blind agent {agent!r} ({model!r})."
+            )
+    elif agent_l == "codex" or model_l.startswith("openai/"):
+        if not os.environ.get("OPENAI_API_KEY"):
+            raise RuntimeError(
+                f"Missing OPENAI_API_KEY for blind agent {agent!r} ({model!r})."
+            )
+
+
+def check_trial_agent_crash(output_dir: Path, agent: str, model: str) -> None:
+    """Abort calibration if Harbor recorded an agent authentication or infra crash."""
+    for exc_file in sorted(output_dir.rglob("exception.txt")):
+        text = exc_file.read_text(encoding="utf-8", errors="replace")
+        lower = text.lower()
+        if any(
+            marker in lower
+            for marker in (
+                "please set an auth method",
+                "exit 41",
+                "authenticationerror",
+                "invalid api key",
+                "api_key_invalid",
+                "missing api key",
+            )
+        ):
+            excerpt = "\n".join(text.strip().splitlines()[-8:])
+            raise RuntimeError(
+                f"Blind agent {agent!r} ({model!r}) failed authentication during Harbor trial:\n{excerpt}"
+            )
+
+
 def run_blind_agent_trial(
     *,
     harbor_bin: str,
@@ -69,6 +126,7 @@ def run_blind_agent_trial(
     delete_container: bool = True,
 ) -> tuple[float | None, dict]:
     """Run one blind coding agent trial via Harbor CLI and return (reward, details)."""
+    verify_agent_credentials(agent, model)
     if output_dir.exists():
         shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -91,6 +149,8 @@ def run_blind_agent_trial(
         "-q",
     ]
     subprocess.run(cmd, check=False)
+    sanitize_trial_artifacts(output_dir)
+    check_trial_agent_crash(output_dir, agent, model)
     rewards = extract_harbor_rewards(output_dir)
     details = extract_grading_details(output_dir)
     return (rewards[0] if rewards else None), details
@@ -142,15 +202,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _safe_rel_path(path: Path, root: Path) -> str:
     try:
-        return str(path.resolve().relative_to(root.resolve()))
+        return path.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
-        return os.path.relpath(path, root)
+        return Path(os.path.relpath(path, root)).as_posix()
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     root = Path(args.root).resolve()
     load_project_env(root)
+    verify_agent_credentials(args.tier1_agent, args.tier1_model)
+    verify_agent_credentials(args.tier2_agent, args.tier2_model)
     ensure_docker_running()
     config = FactoryConfig(project_root=root)
     harbor_bin = config.resolve_harbor_bin()

@@ -1,8 +1,8 @@
 {
-    "task": {
-        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\.cache\\mutants\\task_02\\task_02_m3"
-    },
-    "trial_name": "task_02_m3__4rFE7hP",
-    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_02\\mutants\\task_02_m3\\2026-12-02__23-29-30",
-    "job_id": "45517a63-a1c2-453a-92bd-4b2e7c984cf3"
+  "task": {
+    "path": "<repo>/.cache/mutants/task_02/task_02_m3"
+  },
+  "trial_name": "task_02_m3__4rFE7hP",
+  "trials_dir": "<repo>/validation_evidence/task_02/mutants/task_02_m3/2026-12-02__23-29-30",
+  "job_id": "45517a63-a1c2-453a-92bd-4b2e7c984cf3"
 }

@@ -1,15 +1,15 @@
 {
-    "task": {
-        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_05_clirunner_fs_trace"
-    },
-    "trial_name": "task_05_clirunner_fs_trace__Phh4Ywr",
-    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_05\\nop\\2026-12-02__23-23-20",
-    "agent": {
-        "name": "nop"
-    },
-    "environment": {
-        "type": "docker",
-        "delete": false
-    },
-    "job_id": "946c5593-9376-40aa-aab1-b31e5c3e72e1"
+  "task": {
+    "path": "<repo>/tasks/task_05_clirunner_fs_trace"
+  },
+  "trial_name": "task_05_clirunner_fs_trace__Phh4Ywr",
+  "trials_dir": "<repo>/validation_evidence/task_05/nop/2026-12-02__23-23-20",
+  "agent": {
+    "name": "nop"
+  },
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "946c5593-9376-40aa-aab1-b31e5c3e72e1"
 }

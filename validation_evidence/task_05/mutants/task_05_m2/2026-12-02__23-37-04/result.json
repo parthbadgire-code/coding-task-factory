@@ -1,39 +1,39 @@
 {
-    "id": "a0e8e66d-9fe4-41e3-8f47-78178c6650ab",
-    "started_at": "2026-12-02T23:37:05.238468",
-    "updated_at": "2026-12-02T23:37:36.118758",
-    "finished_at": "2026-12-02T23:37:36.118758",
-    "n_total_trials": 1,
-    "stats": {
-        "n_completed_trials": 1,
-        "n_errored_trials": 0,
-        "n_running_trials": 0,
-        "n_pending_trials": 0,
-        "n_cancelled_trials": 0,
-        "n_retries": 0,
-        "evals": {
-            "oracle__adhoc": {
-                "n_trials": 1,
-                "n_errors": 0,
-                "metrics": [
-                    {
-                        "mean": 0.8333
-                    }
-                ],
-                "pass_at_k": {},
-                "reward_stats": {
-                    "reward": {
-                        "0.8333": [
-                            "task_05_m2__G79uDMf"
-                        ]
-                    }
-                },
-                "exception_stats": {}
-            }
+  "id": "a0e8e66d-9fe4-41e3-8f47-78178c6650ab",
+  "started_at": "2026-12-02T23:37:05.238468",
+  "updated_at": "2026-12-02T23:37:36.118758",
+  "finished_at": "2026-12-02T23:37:36.118758",
+  "n_total_trials": 1,
+  "stats": {
+    "n_completed_trials": 1,
+    "n_errored_trials": 0,
+    "n_running_trials": 0,
+    "n_pending_trials": 0,
+    "n_cancelled_trials": 0,
+    "n_retries": 0,
+    "evals": {
+      "oracle__adhoc": {
+        "n_trials": 1,
+        "n_errors": 0,
+        "metrics": [
+          {
+            "mean": 0.8333
+          }
+        ],
+        "pass_at_k": {},
+        "reward_stats": {
+          "reward": {
+            "0.8333": [
+              "task_05_m2__G79uDMf"
+            ]
+          }
         },
-        "n_input_tokens": null,
-        "n_cache_tokens": null,
-        "n_output_tokens": null,
-        "cost_usd": null
-    }
+        "exception_stats": {}
+      }
+    },
+    "n_input_tokens": null,
+    "n_cache_tokens": null,
+    "n_output_tokens": null,
+    "cost_usd": null
+  }
 }

@@ -1,8 +1,8 @@
 {
-    "task": {
-        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_02_option_constraints"
-    },
-    "trial_name": "task_02_option_constraints__yVDAfD9",
-    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_02\\determinism\\2026-12-02__23-18-36",
-    "job_id": "1c98d9a6-c67a-4899-a6e8-29fddb3cef85"
+  "task": {
+    "path": "<repo>/tasks/task_02_option_constraints"
+  },
+  "trial_name": "task_02_option_constraints__yVDAfD9",
+  "trials_dir": "<repo>/validation_evidence/task_02/determinism/2026-12-02__23-18-36",
+  "job_id": "1c98d9a6-c67a-4899-a6e8-29fddb3cef85"
 }

@@ -1,11 +1,11 @@
 {
-    "task": {
-        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\examples\\live_generated_task_06\\task_06_shell_completion_policy"
-    },
-    "trial_name": "task_06_shell_completion_policy__YR2Wz5e",
-    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\live_task_06\\nop\\2026-12-02__23-44-40",
-    "agent": {
-        "name": "nop"
-    },
-    "job_id": "8688af60-44e9-4e94-99b9-ac80009b2639"
+  "task": {
+    "path": "<repo>/examples/live_generated_task_06/task_06_shell_completion_policy"
+  },
+  "trial_name": "task_06_shell_completion_policy__YR2Wz5e",
+  "trials_dir": "<repo>/validation_evidence/live_task_06/nop/2026-12-02__23-44-40",
+  "agent": {
+    "name": "nop"
+  },
+  "job_id": "8688af60-44e9-4e94-99b9-ac80009b2639"
 }

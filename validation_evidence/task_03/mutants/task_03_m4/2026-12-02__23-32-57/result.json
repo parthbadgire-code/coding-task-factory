@@ -1,39 +1,39 @@
 {
-    "id": "ab55fae7-3483-49ea-8346-0d913769e4cc",
-    "started_at": "2026-12-02T23:32:58.183238",
-    "updated_at": "2026-12-02T23:33:27.525055",
-    "finished_at": "2026-12-02T23:33:27.525055",
-    "n_total_trials": 1,
-    "stats": {
-        "n_completed_trials": 1,
-        "n_errored_trials": 0,
-        "n_running_trials": 0,
-        "n_pending_trials": 0,
-        "n_cancelled_trials": 0,
-        "n_retries": 0,
-        "evals": {
-            "oracle__adhoc": {
-                "n_trials": 1,
-                "n_errors": 0,
-                "metrics": [
-                    {
-                        "mean": 0.75
-                    }
-                ],
-                "pass_at_k": {},
-                "reward_stats": {
-                    "reward": {
-                        "0.75": [
-                            "task_03_m4__b2ux7CM"
-                        ]
-                    }
-                },
-                "exception_stats": {}
-            }
+  "id": "ab55fae7-3483-49ea-8346-0d913769e4cc",
+  "started_at": "2026-12-02T23:32:58.183238",
+  "updated_at": "2026-12-02T23:33:27.525055",
+  "finished_at": "2026-12-02T23:33:27.525055",
+  "n_total_trials": 1,
+  "stats": {
+    "n_completed_trials": 1,
+    "n_errored_trials": 0,
+    "n_running_trials": 0,
+    "n_pending_trials": 0,
+    "n_cancelled_trials": 0,
+    "n_retries": 0,
+    "evals": {
+      "oracle__adhoc": {
+        "n_trials": 1,
+        "n_errors": 0,
+        "metrics": [
+          {
+            "mean": 0.75
+          }
+        ],
+        "pass_at_k": {},
+        "reward_stats": {
+          "reward": {
+            "0.75": [
+              "task_03_m4__b2ux7CM"
+            ]
+          }
         },
-        "n_input_tokens": null,
-        "n_cache_tokens": null,
-        "n_output_tokens": null,
-        "cost_usd": null
-    }
+        "exception_stats": {}
+      }
+    },
+    "n_input_tokens": null,
+    "n_cache_tokens": null,
+    "n_output_tokens": null,
+    "cost_usd": null
+  }
 }

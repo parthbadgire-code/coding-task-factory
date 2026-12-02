@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -224,6 +225,83 @@ def diagnose_harbor_failure(
     )
 
 
+_FILE_URI_REPO_RE = re.compile(
+    r"file:///[^\r\n\"'\s]*?/coding-task-factory([/\\][^\r\n\"'\s]*)?",
+    re.IGNORECASE,
+)
+_WIN_REPO_PATH_RE = re.compile(
+    r"(?<![A-Za-z])[A-Za-z]:[\\/][^\r\n\"']*?[\\/]coding-task-factory([\\/][^\r\n\"']*)?",
+    re.IGNORECASE,
+)
+_POSIX_REPO_PATH_RE = re.compile(
+    r"/(?:Users|home|private/var/folders|var/folders|tmp)/[^\r\n\"']*?/coding-task-factory(/[^\"\r\n']*)?",
+)
+
+
+def scrub_host_paths(text: str) -> str:
+    """Replace machine-specific host checkout paths with portable `<repo>` markers."""
+
+    def _norm_uri(match: re.Match[str]) -> str:
+        suffix = (match.group(1) or "").replace("\\", "/")
+        return f"file:///workspace/coding-task-factory{suffix}"
+
+    def _norm_repo(match: re.Match[str]) -> str:
+        suffix = (match.group(1) or "").replace("\\", "/")
+        return f"<repo>{suffix}"
+
+    cleaned = _FILE_URI_REPO_RE.sub(_norm_uri, text)
+    cleaned = _WIN_REPO_PATH_RE.sub(_norm_repo, cleaned)
+    cleaned = _POSIX_REPO_PATH_RE.sub(_norm_repo, cleaned)
+    return cleaned
+
+
+def _scrub_json_value(value: Any) -> Any:
+    if isinstance(value, str):
+        return scrub_host_paths(value)
+    if isinstance(value, list):
+        return [_scrub_json_value(item) for item in value]
+    if isinstance(value, dict):
+        return {k: _scrub_json_value(v) for k, v in value.items()}
+    return value
+
+
+def sanitize_trial_artifacts(output_dir: Path) -> None:
+    """Prune duplicated Click source exports and scrub host paths in Harbor trial logs."""
+    if not output_dir.exists():
+        return
+
+    # Separate-verifier exports /workspace/click/src/click into each trial's artifacts/;
+    # manifest.json preserves the audit inventory without committing 550 KB of Click per trial.
+    for artifacts_dir in list(output_dir.rglob("artifacts")):
+        if artifacts_dir.is_dir():
+            ws_copy = artifacts_dir / "workspace"
+            if ws_copy.is_dir():
+                shutil.rmtree(ws_copy, ignore_errors=True)
+
+    for file_path in sorted(output_dir.rglob("*")):
+        if not file_path.is_file():
+            continue
+        suffix = file_path.suffix.lower()
+        if suffix == ".json":
+            try:
+                raw = file_path.read_text(encoding="utf-8")
+                parsed = json.loads(raw)
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            scrubbed = _scrub_json_value(parsed)
+            rendered = json.dumps(scrubbed, indent=2) + "\n"
+            if rendered != raw.replace("\r\n", "\n"):
+                write_lf(file_path, rendered)
+        elif suffix in {".txt", ".log"}:
+            try:
+                raw = file_path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            scrubbed_txt = scrub_host_paths(raw).replace("\r\n", "\n")
+            if scrubbed_txt != raw.replace("\r\n", "\n"):
+                write_lf(file_path, scrubbed_txt)
+
+
 def ensure_docker_running() -> None:
     """Fail fast with an actionable error when the Docker daemon is unreachable."""
     proc = subprocess.run(
@@ -269,6 +347,7 @@ def run_harbor_trial(
         "-q",
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True)
+    sanitize_trial_artifacts(output_dir)
     rewards = extract_harbor_rewards(output_dir)
     details = extract_grading_details(output_dir)
     if proc.returncode != 0 and (not rewards or all(r is None for r in rewards)):
@@ -450,9 +529,9 @@ RepairHook = Callable[[HarborFailureDiagnosis, Path, int], str]
 
 def _rel_or_abs(path: Path, root: Path) -> str:
     try:
-        return str(path.resolve().relative_to(root.resolve()))
+        return path.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
-        return str(path)
+        return path.as_posix()
 
 
 def validate_task_with_harbor(

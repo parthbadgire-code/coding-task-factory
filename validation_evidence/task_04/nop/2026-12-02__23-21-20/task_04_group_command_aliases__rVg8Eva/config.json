@@ -1,15 +1,15 @@
 {
-    "task": {
-        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_04_group_command_aliases"
-    },
-    "trial_name": "task_04_group_command_aliases__rVg8Eva",
-    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_04\\nop\\2026-12-02__23-21-20",
-    "agent": {
-        "name": "nop"
-    },
-    "environment": {
-        "type": "docker",
-        "delete": false
-    },
-    "job_id": "4b1dddd6-3474-47ea-a1d0-3318834e3016"
+  "task": {
+    "path": "<repo>/tasks/task_04_group_command_aliases"
+  },
+  "trial_name": "task_04_group_command_aliases__rVg8Eva",
+  "trials_dir": "<repo>/validation_evidence/task_04/nop/2026-12-02__23-21-20",
+  "agent": {
+    "name": "nop"
+  },
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "4b1dddd6-3474-47ea-a1d0-3318834e3016"
 }
