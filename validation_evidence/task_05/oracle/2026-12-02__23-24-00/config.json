@@ -1,0 +1,13 @@
+{
+    "jobs_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_05\\oracle",
+    "quiet": true,
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "tasks": [
+        {
+            "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_05_clirunner_fs_trace"
+        }
+    ]
+}

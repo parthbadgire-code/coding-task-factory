@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -224,7 +225,7 @@ def collect_baseline_tests(
     py = python_bin or sys.executable
     env = {**os.environ, "PYTHONPATH": str(repo_path / "src")}
     proc = subprocess.run(
-        [py, "-m", "pytest", "--collect-only", "-q", "tests"],
+        [py, "-m", "pytest", "-p", "no:cacheprovider", "--collect-only", "-q", "tests"],
         cwd=str(repo_path),
         env=env,
         capture_output=True,
@@ -239,6 +240,17 @@ def collect_baseline_tests(
         if not line or "::" not in line or not line.startswith("tests/"):
             continue
         file_part = line.split("::", 1)[0]
+        if (
+            os.name == "nt"
+            and file_part == "tests/test_utils/test__detect_program_name.py"
+            and "[" in line
+            and "\\\\" in line
+        ):
+            line = re.sub(
+                r"\[([^\]]+)\]",
+                lambda m: "[" + m.group(1).replace("\\\\", "/") + "]",
+                line,
+            )
         by_file.setdefault(file_part, []).append(line)
         total += 1
 
@@ -256,12 +268,8 @@ def run_stage1_profile(config: FactoryConfig) -> tuple[Path, RepoProfile, Baseli
     baseline = collect_baseline_tests(repo_path, config)
 
     config.artifacts_dir.mkdir(parents=True, exist_ok=True)
-    (config.artifacts_dir / "repo_profile.json").write_text(
-        json.dumps(profile.model_dump(mode="json"), indent=2) + "\n",
-        encoding="utf-8",
-    )
-    (config.artifacts_dir / "baseline_tests.json").write_text(
-        json.dumps(baseline.model_dump(mode="json"), indent=2) + "\n",
-        encoding="utf-8",
-    )
+    with (config.artifacts_dir / "repo_profile.json").open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(profile.model_dump(mode="json"), indent=2) + "\n")
+    with (config.artifacts_dir / "baseline_tests.json").open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(baseline.model_dump(mode="json"), indent=2) + "\n")
     return repo_path, profile, baseline

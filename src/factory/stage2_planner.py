@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -263,6 +264,10 @@ def verify_non_existence(
                 target_module_names.add(m.name)
                 target_module_names.update(m.args)
                 target_module_names.update(m.kwonly_args)
+        for fn in mod.functions:
+            target_module_names.add(fn.name)
+            target_module_names.update(fn.args)
+            target_module_names.update(fn.kwonly_args)
 
     for kw in blueprint.new_methods_or_kwargs:
         if kw in target_module_names:
@@ -315,10 +320,8 @@ def run_stage2_plan(
                 note=f"subsystem={bp.subsystem}",
             )
         out_path = config.blueprints_dir / f"{bp.task_id}_{bp.slug}.json"
-        out_path.write_text(
-            json.dumps(bp.model_dump(mode="json"), indent=2) + "\n",
-            encoding="utf-8",
-        )
+        with out_path.open("w", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(bp.model_dump(mode="json"), indent=2) + "\n")
     return blueprints
 
 
@@ -407,6 +410,81 @@ def _format_subsystem_ast_context(
     return "\n".join(lines)
 
 
+_PREFERRED_LIVE_SUBSYSTEMS = (
+    "click.shell_completion",
+    "click.termui",
+    "click.utils",
+    "click.parser",
+    "click.decorators",
+    "click.exceptions",
+)
+
+
+def _pick_unused_subsystem(
+    profile: RepoProfile,
+    existing_blueprints: list[TaskBlueprint],
+) -> str:
+    """Select an unused Click subsystem from RepoProfile for dynamic task synthesis."""
+    used = {bp.subsystem for bp in existing_blueprints}
+    for cand in _PREFERRED_LIVE_SUBSYSTEMS:
+        if cand not in used and profile.module_by_name(cand) is not None:
+            return cand
+    for mod in profile.modules:
+        if mod.module != "click" and not mod.module.startswith("click._") and mod.module not in used:
+            return mod.module
+    return "click.shell_completion"
+
+
+def _normalize_slug(raw_slug: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9_]+", "_", raw_slug.strip().lower()).strip("_")
+    return re.sub(r"_+", "_", cleaned)
+
+
+def _validate_live_proposal(
+    bp: TaskBlueprint,
+    repo_path: Path,
+    existing_blueprints: list[TaskBlueprint],
+) -> list[str]:
+    """Validate path existence, slug safety, and non-overlap against prior blueprints."""
+    issues: list[str] = []
+    if not bp.slug:
+        issues.append("slug must be a non-empty snake_case identifier.")
+    if not bp.target_files:
+        issues.append("target_files must contain at least one src/click/*.py file.")
+    for rel in bp.target_files:
+        parts = Path(rel).parts
+        if ".." in parts or not rel.startswith("src/click/") or not rel.endswith(".py"):
+            issues.append(f"Illegal target_file {rel!r}; must be under src/click/*.py.")
+        elif not (repo_path / rel).is_file():
+            issues.append(f"target_file does not exist at base_commit: {rel!r}.")
+
+    if not bp.new_symbols and not bp.new_methods_or_kwargs:
+        issues.append("At least one new_symbols or new_methods_or_kwargs entry is required.")
+    if not bp.behavioral_requirements:
+        issues.append("behavioral_requirements must contain at least one requirement.")
+
+    prior_symbols: set[str] = set()
+    prior_patterns: set[str] = set()
+    for prev in existing_blueprints:
+        prior_symbols.update(prev.new_symbols)
+        prior_symbols.update(prev.new_methods_or_kwargs)
+        prior_patterns.add(prev.pattern)
+    overlap = (set(bp.new_symbols) | set(bp.new_methods_or_kwargs)) & prior_symbols
+    if overlap:
+        issues.append(f"Proposed symbols overlap with existing planned tasks: {sorted(overlap)}.")
+    if bp.pattern in prior_patterns:
+        issues.append(f"Pattern {bp.pattern!r} duplicates an existing planned task pattern.")
+
+    for tf in bp.regression_test_files:
+        parts = Path(tf).parts
+        if ".." in parts or not tf.startswith("tests/") or not tf.endswith(".py"):
+            issues.append(f"Illegal regression_test_files entry {tf!r}.")
+        elif not (repo_path / tf).is_file():
+            issues.append(f"Regression test file does not exist at base_commit: {tf!r}.")
+
+    return issues
+
+
 def plan_live_blueprint(
     config: FactoryConfig,
     profile: RepoProfile,
@@ -414,12 +492,13 @@ def plan_live_blueprint(
     llm: LLMClient,
     *,
     task_id: str = "task_06",
-    target_subsystem: str = "click.shell_completion",
+    target_subsystem: str | None = None,
     existing_blueprints: list[TaskBlueprint] | None = None,
     max_attempts: int = 3,
 ) -> TaskBlueprint:
     """Dynamically synthesize a non-overlapping TaskBlueprint with upstream collision retries."""
     prior = existing_blueprints if existing_blueprints is not None else _default_blueprints()
+    chosen_subsystem = target_subsystem or _pick_unused_subsystem(profile, prior)
 
     if not llm.is_live_provider():
         bp = _showcase_task_06_blueprint()
@@ -434,23 +513,23 @@ def plan_live_blueprint(
             stage="stage2_live_planner",
             task_id=task_id,
             system_instruction="Plan non-overlapping feature task blueprint.",
-            prompt=f"Plan {task_id} on {target_subsystem}",
+            prompt=f"Plan {task_id} on {chosen_subsystem}",
         )
         return bp
 
-    ast_ctx = _format_subsystem_ast_context(profile, target_subsystem, prior)
+    ast_ctx = _format_subsystem_ast_context(profile, chosen_subsystem, prior)
     feedback = ""
-    last_collisions: list[str] = []
+    last_errors: list[str] = []
 
     for attempt in range(1, max_attempts + 1):
         prompt = (
             f"Design 1 realistic, self-contained new feature task for {config.repo_name} "
-            f"({config.release_tag}) targeting {target_subsystem}.\n\n"
+            f"({config.release_tag}) targeting {chosen_subsystem}.\n\n"
             f"{ast_ctx}\n\n"
             "Constraints:\n"
             "- Strictly a new feature (no bug fixes), pure Python stdlib only, zero network calls.\n"
-            "- Propose brand-new class/function/kwarg names that do NOT exist upstream.\n"
-            "- Include valid existing regression test paths (e.g. 'tests/test_shell_completion.py', 'tests/test_imports.py')."
+            "- Propose brand-new class/function/kwarg names that do NOT exist upstream or in prior tasks.\n"
+            "- Include valid existing regression test paths (always include 'tests/test_imports.py')."
         )
         if feedback:
             prompt = f"{prompt}\n\n{feedback}"
@@ -466,35 +545,48 @@ def plan_live_blueprint(
         )
         assert proposal is not None
 
+        reg_files = list(
+            dict.fromkeys(
+                [*(proposal.regression_test_files or []), "tests/test_imports.py"]
+            )
+        )
         bp = TaskBlueprint(
             task_id=task_id,
-            slug=proposal.slug,
-            subsystem=target_subsystem,
-            target_files=proposal.target_files,
-            pattern=proposal.pattern,
-            complexity=proposal.complexity,
-            title=proposal.title,
-            summary=proposal.summary,
+            slug=_normalize_slug(proposal.slug),
+            subsystem=chosen_subsystem,
+            target_files=[f.strip().lstrip("/") for f in proposal.target_files],
+            pattern=proposal.pattern.strip(),
+            complexity=proposal.complexity.strip(),
+            title=proposal.title.strip(),
+            summary=proposal.summary.strip(),
             new_symbols=proposal.new_symbols,
             new_methods_or_kwargs=proposal.new_methods_or_kwargs,
             new_class_kwargs=proposal.new_class_kwargs,
             expected_exceptions=proposal.expected_exceptions,
             behavioral_requirements=proposal.behavioral_requirements,
-            regression_test_files=proposal.regression_test_files
-            or ["tests/test_shell_completion.py", "tests/test_imports.py"],
+            regression_test_files=reg_files,
         )
-        collisions = verify_non_existence(bp, profile, repo_path)
-        if not collisions:
+        validation_issues = _validate_live_proposal(bp, repo_path, prior)
+        collisions = verify_non_existence(bp, profile, repo_path) if not validation_issues else []
+        if not validation_issues and not collisions:
             bp.non_existence_verified = True
             return bp
 
-        last_collisions = collisions
+        reasons: list[str] = []
+        if validation_issues:
+            reasons.extend(validation_issues)
+        if collisions:
+            reasons.append(
+                f"Symbols {collisions} already exist upstream in {config.repo_name}."
+            )
+        last_errors = reasons
         feedback = (
-            f"Attempt {attempt} REJECTED: symbols {collisions} already exist upstream in "
-            f"{config.repo_name}. Propose completely distinct symbol and parameter names."
+            f"Attempt {attempt} REJECTED:\n- "
+            + "\n- ".join(reasons)
+            + "\nFix every listed issue and propose completely distinct symbol and parameter names."
         )
 
     raise UpstreamConflictError(
         f"Live planner exhausted {max_attempts} attempts for {task_id}; "
-        f"last upstream collisions: {last_collisions}"
+        f"last issues: {last_errors}"
     )

@@ -1,0 +1,15 @@
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+_________________ test_hidden_filtering_and_group_subcommands __________________
+tests/test_command_json_schema.py:109: in test_hidden_filtering_and_group_subcommands
+    assert list(default_schema["x-click-subcommands"].keys()) == ["visible"]
+E   AssertionError: assert ['internal', 'visible'] == ['visible']
+E     
+E     At index 0 diff: 'internal' != 'visible'
+E     Left contains one more item: 'visible'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_command_json_schema.py::test_hidden_filtering_and_group_subcommands
+1 failed, 3 passed in 0.05s
+
+FINAL: regression=PASS (51), feature=3/4, reward=0.75

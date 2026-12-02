@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_01_byte_size_param_type"
+    },
+    "trial_name": "task_01_byte_size_param_type__Mp7VK5Z",
+    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_01\\oracle\\2026-12-02__23-15-51",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "2ce353ee-0da7-464c-83f0-0c99b1038028"
+}

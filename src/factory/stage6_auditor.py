@@ -16,7 +16,12 @@ from pydantic import BaseModel, Field
 from factory.config import FactoryConfig
 from factory.stage1_profiler import RepoProfile
 from factory.stage2_planner import TaskBlueprint
-from factory.stage5_verifier import TaskValidationResult, run_harbor_trial
+from factory.stage3_synthesizer import write_lf
+from factory.stage5_verifier import (
+    TaskValidationResult,
+    ensure_docker_running,
+    run_harbor_trial,
+)
 
 
 class ContractLintResult(BaseModel):
@@ -470,6 +475,7 @@ def run_mutation_audit(
     limit: int = 4,
 ) -> TaskMutationAudit:
     """Run Harbor oracle against each AST mutant and measure kill rate."""
+    ensure_docker_running()
     harbor_bin = config.resolve_harbor_bin()
     mutants_spec = build_task_mutants(task_dir, config, repo_path, limit=limit)
     results: list[MutantResult] = []
@@ -484,7 +490,7 @@ def run_mutation_audit(
             if mut_task_dir.exists():
                 shutil.rmtree(mut_task_dir)
             shutil.copytree(task_dir, mut_task_dir)
-            (mut_task_dir / "solution" / "fix.patch").write_text(mut_patch, encoding="utf-8")
+            write_lf(mut_task_dir / "solution" / "fix.patch", mut_patch)
 
             out_dir = config.evidence_dir / bp.task_id / "mutants" / mutant_id
             _, rewards, _ = run_harbor_trial(
@@ -523,6 +529,16 @@ def run_mutation_audit(
     )
 
 
+def _load_existing_json_list(path: Path) -> list[dict]:
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
 def write_audit_reports(
     *,
     config: FactoryConfig,
@@ -533,41 +549,109 @@ def write_audit_reports(
     """Persist structured contract lint, mutation, and consolidated summary JSON reports."""
     config.evidence_dir.mkdir(parents=True, exist_ok=True)
 
-    (config.evidence_dir / "contract_lint_report.json").write_text(
-        json.dumps([c.model_dump(mode="json") for c in contract_lints], indent=2) + "\n",
-        encoding="utf-8",
-    )
+    lint_path = config.evidence_dir / "contract_lint_report.json"
+    mut_path = config.evidence_dir / "mutation_report.json"
+    summary_path = config.evidence_dir / "summary_report.json"
+
+    merged_lints: dict[str, dict] = {
+        row["task_id"]: row
+        for row in _load_existing_json_list(lint_path)
+        if isinstance(row, dict) and "task_id" in row
+    }
+    for c in contract_lints:
+        merged_lints[c.task_id] = c.model_dump(mode="json")
+
+    merged_muts: dict[str, dict] = {
+        row["task_id"]: row
+        for row in _load_existing_json_list(mut_path)
+        if isinstance(row, dict) and "task_id" in row
+    }
+    for m in mutation_audits:
+        merged_muts[m.task_id] = m.model_dump(mode="json")
+
+    existing_summary: dict[str, dict] = {}
+    if summary_path.is_file():
+        try:
+            raw_sum = json.loads(summary_path.read_text(encoding="utf-8"))
+            existing_summary = {
+                row["task_id"]: row
+                for row in raw_sum.get("tasks", [])
+                if isinstance(row, dict) and "task_id" in row
+            }
+        except Exception:
+            existing_summary = {}
+
+    if contract_lints or not lint_path.is_file():
+        write_lf(
+            lint_path,
+            json.dumps([merged_lints[k] for k in sorted(merged_lints)], indent=2) + "\n",
+        )
     if mutation_audits:
-        (config.evidence_dir / "mutation_report.json").write_text(
-            json.dumps([m.model_dump(mode="json") for m in mutation_audits], indent=2) + "\n",
-            encoding="utf-8",
+        write_lf(
+            mut_path,
+            json.dumps([merged_muts[k] for k in sorted(merged_muts)], indent=2) + "\n",
         )
 
-    lint_by_id = {c.task_id: c for c in contract_lints}
-    mut_by_id = {m.task_id: m for m in mutation_audits}
     val_by_id = {v.task_id: v for v in validations}
+    all_task_ids = sorted(
+        set(existing_summary) | set(merged_lints) | set(merged_muts) | set(val_by_id)
+    )
 
     summary_rows: list[dict] = []
-    for task_id in sorted(set(lint_by_id) | set(val_by_id)):
+    for task_id in all_task_ids:
+        prev = existing_summary.get(task_id, {})
         v = val_by_id.get(task_id)
-        c = lint_by_id.get(task_id)
-        m = mut_by_id.get(task_id)
+        c_dict = merged_lints.get(task_id)
+        m_dict = merged_muts.get(task_id)
+
+        if v is not None:
+            nop_reward = v.nop.rewards[0] if v.nop.rewards else None
+            oracle_reward = v.oracle.rewards[0] if v.oracle.rewards else None
+            det_rewards = v.determinism.rewards if v.determinism else []
+            repair_attempts = v.repair_attempts
+        else:
+            nop_reward = prev.get("nop_reward")
+            oracle_reward = prev.get("oracle_reward")
+            det_rewards = prev.get("determinism_rewards", [])
+            repair_attempts = prev.get("repair_attempts", 0)
+
         summary_rows.append(
             {
                 "task_id": task_id,
-                "nop_reward": v.nop.rewards[0] if v and v.nop.rewards else None,
-                "oracle_reward": v.oracle.rewards[0] if v and v.oracle.rewards else None,
-                "determinism_rewards": v.determinism.rewards if v and v.determinism else [],
-                "repair_attempts": v.repair_attempts if v else 0,
-                "contract_lint_passed": c.passed if c else False,
-                "leaked_private_symbols": len(c.leaked_private_symbols) if c else 0,
-                "mutants_killed": m.killed_mutants if m else 0,
-                "mutants_total": m.total_mutants if m else 0,
-                "mutation_kill_rate_pct": m.kill_rate if m else 0.0,
+                "nop_reward": nop_reward,
+                "oracle_reward": oracle_reward,
+                "determinism_rewards": det_rewards,
+                "repair_attempts": repair_attempts,
+                "contract_lint_passed": (
+                    bool(c_dict["passed"])
+                    if c_dict is not None
+                    else bool(prev.get("contract_lint_passed", False))
+                ),
+                "leaked_private_symbols": (
+                    len(c_dict.get("leaked_private_symbols", []))
+                    if c_dict is not None
+                    else int(prev.get("leaked_private_symbols", 0))
+                ),
+                "mutants_killed": (
+                    int(m_dict["killed_mutants"])
+                    if m_dict is not None
+                    else int(prev.get("mutants_killed", 0))
+                ),
+                "mutants_total": (
+                    int(m_dict["total_mutants"])
+                    if m_dict is not None
+                    else int(prev.get("mutants_total", 0))
+                ),
+                "mutation_kill_rate_pct": (
+                    float(m_dict["kill_rate"])
+                    if m_dict is not None
+                    else float(prev.get("mutation_kill_rate_pct", 0.0))
+                ),
             }
         )
 
-    (config.evidence_dir / "summary_report.json").write_text(
+    write_lf(
+        summary_path,
         json.dumps(
             {
                 "repository": config.repo_name,
@@ -578,5 +662,4 @@ def write_audit_reports(
             indent=2,
         )
         + "\n",
-        encoding="utf-8",
     )

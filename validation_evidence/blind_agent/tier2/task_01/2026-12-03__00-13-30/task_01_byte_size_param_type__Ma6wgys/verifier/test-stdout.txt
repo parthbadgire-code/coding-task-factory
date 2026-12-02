@@ -1,0 +1,36 @@
+
+==================================== ERRORS ====================================
+_____________ ERROR collecting tests/test_byte_size_param_type.py ______________
+ImportError while importing test module '/workspace/click/tests/test_byte_size_param_type.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_byte_size_param_type.py:5: in <module>
+    from click.types import ByteSize
+E   ImportError: cannot import name 'ByteSize' from 'click.types' (/workspace/click/src/click/types.py)
+=========================== short test summary info ============================
+ERROR tests/test_byte_size_param_type.py
+1 error in 0.04s
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_top_level_export_and_metavar
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_parse_si_and_iec_units_case_insensitive
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_shorthand_binary_vs_decimal_flag
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_bounds_and_clamping_with_string_limits
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_invalid_constructor_bounds_raise_value_error
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_invalid_inputs_raise_bad_parameter
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_to_info_dict_fields
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_format_bytes_helper
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_cli_runner_integration
+
+
+FINAL: regression=PASS (76), feature=0/9, reward=0.0

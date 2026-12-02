@@ -1,0 +1,22 @@
+.F.F..                                                                   [100%]
+=================================== FAILURES ===================================
+____________ test_track_filesystem_detects_created_modified_deleted ____________
+tests/test_clirunner_fs_trace.py:40: in test_track_filesystem_detects_created_modified_deleted
+    assert diff.modified == ("sub/mod.txt",)
+E   AssertionError: assert ('keep.txt',) == ('sub/mod.txt',)
+E     
+E     At index 0 diff: 'keep.txt' != 'sub/mod.txt'
+E     Use -v to get more diff
+______________ test_invoke_record_fs_changes_and_elapsed_seconds _______________
+tests/test_clirunner_fs_trace.py:77: in test_invoke_record_fs_changes_and_elapsed_seconds
+    assert tracked.fs_changes.modified == ("note.txt",)
+E   AssertionError: assert () == ('note.txt',)
+E     
+E     Right contains one more item: 'note.txt'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_detects_created_modified_deleted
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_record_fs_changes_and_elapsed_seconds
+2 failed, 4 passed in 0.07s
+
+FINAL: regression=PASS (26), feature=4/6, reward=0.6667

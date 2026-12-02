@@ -11,9 +11,9 @@
       "failure_kind": "ORACLE_TEST_FAILURE",
       "before_nop_reward": 0.0,
       "before_oracle_reward": 0.625,
-      "rationale": "Restored missing normalization/deduplication logic after ORACLE_TEST_FAILURE (oracle=0.625).",
-      "failed_patch_file": "validation_evidence/self_repair_traces/task_06_shell_completion_policy/attempt_1_failed.patch",
-      "traceback_file": "validation_evidence/self_repair_traces/task_06_shell_completion_policy/attempt_1_traceback.txt"
+      "rationale": "Restored verified reference implementation for task_06 after ORACLE_TEST_FAILURE (nop=0.0, oracle=0.625).",
+      "failed_patch_file": "validation_evidence\\self_repair_traces\\task_06_shell_completion_policy\\attempt_1_failed.patch",
+      "traceback_file": "validation_evidence\\self_repair_traces\\task_06_shell_completion_policy\\attempt_1_traceback.txt"
     }
   ]
 }

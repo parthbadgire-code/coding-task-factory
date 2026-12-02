@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-import ast
 import json
+import os
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
@@ -18,10 +19,14 @@ from factory.stage1_profiler import BaselineTestInventory, RepoProfile
 from factory.stage2_planner import TaskBlueprint
 from factory.stage3_synthesizer import (
     FileEdit,
+    _check_local_spec_contract,
     _create_worktree,
     _remove_worktree,
     apply_file_edits_in_worktree,
+    format_target_source_context,
     synthesize_task,
+    validate_feature_test_code,
+    write_lf,
 )
 from factory.stage4_packager import package_task
 
@@ -116,6 +121,17 @@ def extract_harbor_rewards(output_dir: Path) -> list[float | None]:
                 rewards.append(None)
         return rewards
 
+    reward_json_files = sorted(output_dir.rglob("verifier/reward.json"))
+    if reward_json_files:
+        for rjf in reward_json_files:
+            try:
+                data = json.loads(rjf.read_text(encoding="utf-8"))
+                val = data.get("reward") if isinstance(data, dict) else data
+                rewards.append(float(val) if val is not None else None)
+            except (ValueError, TypeError, json.JSONDecodeError):
+                rewards.append(None)
+        return rewards
+
     for res_name in ("result.json", "results.json"):
         for res_file in sorted(output_dir.rglob(res_name)):
             try:
@@ -167,10 +183,12 @@ def diagnose_harbor_failure(
 
     oracle_log = _read_first_matching(oracle_dir, "agent/oracle.txt")
     exit_code_txt = _read_first_matching(oracle_dir, "agent/exit-code.txt", max_chars=32)
-    oracle_exit = int(exit_code_txt) if exit_code_txt.isdigit() else None
-    verifier_out = _read_first_matching(oracle_dir, "verifier/test-stdout.txt")
-    if not verifier_out:
-        verifier_out = _read_first_matching(nop_dir, "verifier/test-stdout.txt")
+    try:
+        oracle_exit: int | None = int(exit_code_txt) if exit_code_txt else None
+    except ValueError:
+        oracle_exit = None
+    oracle_out = _read_first_matching(oracle_dir, "verifier/test-stdout.txt")
+    nop_out = _read_first_matching(nop_dir, "verifier/test-stdout.txt")
 
     if nop_r is None or ora_r is None or "error" in oracle_details or "error" in nop_details:
         kind: FailureKind = "VERIFIER_CRASH"
@@ -186,6 +204,15 @@ def diagnose_harbor_failure(
     else:
         kind = "ORACLE_TEST_FAILURE"
 
+    if kind == "NOP_UNEXPECTED_PASS" or (
+        nop_details.get("regression_passed") is False and ora_r == 1.0
+    ):
+        verifier_out = nop_out or oracle_out
+    elif nop_r != 0.0 and ora_r != 1.0 and nop_out and oracle_out:
+        verifier_out = f"[nop]\n{nop_out}\n\n[oracle]\n{oracle_out}"[-4000:]
+    else:
+        verifier_out = oracle_out or nop_out
+
     return HarborFailureDiagnosis(
         failure_kind=kind,
         nop_reward=nop_r,
@@ -195,6 +222,21 @@ def diagnose_harbor_failure(
         verifier_stdout_excerpt=verifier_out,
         grading_details=oracle_details or nop_details,
     )
+
+
+def ensure_docker_running() -> None:
+    """Fail fast with an actionable error when the Docker daemon is unreachable."""
+    proc = subprocess.run(
+        ["docker", "info", "--format", "{{.ServerVersion}}"],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "docker info failed").strip()
+        raise RuntimeError(
+            "Docker daemon is not running or unreachable. Start Docker Desktop before "
+            f"running Harbor validation or audits.\nDetails: {detail}"
+        )
 
 
 def run_harbor_trial(
@@ -229,6 +271,20 @@ def run_harbor_trial(
     proc = subprocess.run(cmd, capture_output=True, text=True)
     rewards = extract_harbor_rewards(output_dir)
     details = extract_grading_details(output_dir)
+    if proc.returncode != 0 and (not rewards or all(r is None for r in rewards)):
+        err_text = "\n".join(
+            part.strip() for part in (proc.stderr, proc.stdout) if part and part.strip()
+        )[-1500:]
+        err_l = err_text.lower()
+        if any(
+            tok in err_l
+            for tok in ("docker", "daemon", "dockerdesktoplinuxengine", "cannot connect", "npipe")
+        ):
+            raise RuntimeError(
+                f"Harbor aborted due to container/Docker error (no self-repair triggered):\n{err_text}"
+            )
+        if not details and err_text:
+            details = {"error": err_text}
     return proc, rewards, details
 
 
@@ -239,6 +295,7 @@ def _apply_llm_repair_to_task_dir(
     diagnosis: HarborFailureDiagnosis,
     config: FactoryConfig,
     repo_path: Path,
+    profile: RepoProfile,
     llm: LLMClient,
     attempt: int,
 ) -> str:
@@ -247,61 +304,145 @@ def _apply_llm_repair_to_task_dir(
     current_patch = (task_dir / "solution" / "fix.patch").read_text(encoding="utf-8")
     test_file = next((task_dir / "tests").glob("test_*.py"))
     current_test = test_file.read_text(encoding="utf-8")
+    compact = llm.resolve_provider()[0] == "groq"
+    source_context = (
+        format_target_source_context(repo_path, bp, max_full_lines=120, max_total_chars=6000)
+        if compact
+        else format_target_source_context(repo_path, bp)
+    )
+    stdout_excerpt = (
+        diagnosis.verifier_stdout_excerpt[-1500:]
+        if compact
+        else diagnosis.verifier_stdout_excerpt
+    )
+    oracle_excerpt = (
+        diagnosis.oracle_log_excerpt[-1000:] if compact else diagnosis.oracle_log_excerpt
+    )
 
-    source_blobs: list[str] = []
-    for rel in bp.target_files:
-        txt = (repo_path / rel).read_text(encoding="utf-8")
-        lines = txt.splitlines()
-        snippet = txt if len(lines) <= 450 else "\n".join(lines[:220] + ["# ..."] + lines[-200:])
-        source_blobs.append(f"### Upstream {rel} @ base_commit\n```python\n{snippet}\n```")
-
-    prompt = (
+    base_prompt = (
         f"Harbor verification failed on attempt {attempt} for `{bp.task_id}` "
         f"(failure_kind={diagnosis.failure_kind}, nop={diagnosis.nop_reward}, "
         f"oracle={diagnosis.oracle_reward}).\n\n"
         f"## Specification (`instruction.md` - DO NOT violate)\n{spec_text}\n\n"
         f"## Current `solution/fix.patch`\n```diff\n{current_patch}\n```\n\n"
         f"## Current `tests/{test_file.name}`\n```python\n{current_test}\n```\n\n"
-        f"## Harbor Verifier Traceback (`test-stdout.txt`)\n```\n{diagnosis.verifier_stdout_excerpt}\n```\n\n"
-        f"## Harbor Oracle Agent Log (`oracle.txt`)\n```\n{diagnosis.oracle_log_excerpt}\n```\n\n"
-        + "\n\n".join(source_blobs)
-        + "\n\nProvide complete replacement `edits` against clean upstream `base_commit` files "
+        f"## Harbor Verifier Traceback (`test-stdout.txt`)\n```\n{stdout_excerpt}\n```\n\n"
+        f"## Harbor Oracle Agent Log (`oracle.txt`)\n```\n{oracle_excerpt}\n```\n\n"
+        f"## Upstream Target Sources @ base_commit\n{source_context}\n\n"
+        "Provide complete replacement `edits` against clean upstream `base_commit` files "
         "(so a fresh `git diff` replaces `solution/fix.patch`), and optionally `updated_test_code` "
         "if a test assertion had a bug while keeping 100% alignment with `instruction.md`."
     )
 
-    payload = llm.generate_json(
-        stage=f"stage5_self_repair_{attempt}",
-        task_id=bp.task_id,
-        system_instruction=(
-            "You are an automated Harbor task repair agent. Fix failing patches or tests accurately."
-        ),
-        prompt=prompt,
-        schema_model=RepairPayload,
-    )
-    assert payload is not None
+    repair_feedback = ""
+    last_err: Exception | None = None
+    for local_try in range(2):
+        prompt = base_prompt if not repair_feedback else f"{base_prompt}\n\n{repair_feedback}"
+        payload = llm.generate_json(
+            stage=(
+                f"stage5_self_repair_{attempt}"
+                if local_try == 0
+                else f"stage5_self_repair_{attempt}_local_retry_{local_try}"
+            ),
+            task_id=bp.task_id,
+            system_instruction=(
+                "You are an automated Harbor task repair agent. Fix failing patches or tests accurately."
+            ),
+            prompt=prompt,
+            schema_model=RepairPayload,
+        )
+        assert payload is not None
+        new_patch = current_patch.replace("\r\n", "\n")
+        new_test_code = (
+            payload.updated_test_code.replace("\r\n", "\n")
+            if payload.updated_test_code
+            else current_test.replace("\r\n", "\n")
+        )
+        new_f2p: list[str] | None = None
 
-    if payload.edits:
         wt = _create_worktree(repo_path, config.base_commit)
         try:
-            apply_file_edits_in_worktree(wt, payload.edits)
-            diff_proc = subprocess.run(
-                ["git", "-C", str(wt), "diff", "--", "src/click/"],
-                capture_output=True,
-                text=True,
-                check=True,
+            if not payload.edits and not payload.updated_test_code:
+                raise ValueError("Self-repair returned neither source edits nor updated_test_code.")
+            if payload.edits:
+                apply_file_edits_in_worktree(wt, payload.edits)
+                diff_proc = subprocess.run(
+                    ["git", "-C", str(wt), "diff", "--", "src/click/"],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                new_patch = diff_proc.stdout.replace("\r\n", "\n")
+                if not new_patch.strip():
+                    raise ValueError("Self-repair edits produced an empty patch.")
+            elif payload.updated_test_code:
+                tmp_patch = wt / "_repair_current.patch"
+                write_lf(tmp_patch, new_patch)
+                subprocess.run(
+                    ["git", "-C", str(wt), "apply", str(tmp_patch)],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+
+            if payload.updated_test_code:
+                validate_feature_test_code(new_test_code, test_file.name)
+                write_lf(wt / "tests" / test_file.name, new_test_code)
+                env = {**os.environ, "PYTHONPATH": str(wt / "src")}
+                collect_proc = subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "pytest",
+                        "-p",
+                        "no:cacheprovider",
+                        "--collect-only",
+                        "-q",
+                        f"tests/{test_file.name}",
+                    ],
+                    cwd=str(wt),
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                new_f2p = [
+                    line.strip()
+                    for line in collect_proc.stdout.splitlines()
+                    if line.strip().startswith(f"tests/{test_file.name}::")
+                ]
+                if not new_f2p:
+                    raise ValueError(f"Repaired test file {test_file.name} collected 0 tests.")
+
+            contract_issues = _check_local_spec_contract(
+                spec_text, new_patch, new_test_code, bp, profile
             )
-            if not diff_proc.stdout.strip():
-                raise ValueError("Self-repair edits produced an empty patch.")
-            (task_dir / "solution" / "fix.patch").write_text(diff_proc.stdout, encoding="utf-8")
+            if contract_issues:
+                raise ValueError(
+                    "Repaired task violates spec contract: " + "; ".join(contract_issues)
+                )
+
+            if payload.edits:
+                write_lf(task_dir / "solution" / "fix.patch", new_patch)
+            if payload.updated_test_code:
+                write_lf(test_file, new_test_code)
+            if new_f2p is not None:
+                write_lf(
+                    task_dir / "tests" / "fail_to_pass.json",
+                    json.dumps(new_f2p, indent=2) + "\n",
+                )
+            return payload.rationale
+        except Exception as exc:
+            last_err = exc
+            repair_feedback = (
+                f"Previous repair payload failed local validation:\n{exc}\n"
+                "Provide exact verbatim `target` snippets and contract-compliant code."
+            )
         finally:
             _remove_worktree(repo_path, wt)
 
-    if payload.updated_test_code:
-        ast.parse(payload.updated_test_code, filename=test_file.name)
-        test_file.write_text(payload.updated_test_code, encoding="utf-8")
-
-    return payload.rationale
+    assert last_err is not None
+    raise last_err
 
 
 RepairHook = Callable[[HarborFailureDiagnosis, Path, int], str]
@@ -419,18 +560,15 @@ def validate_task_with_harbor(
         trace_dir.mkdir(parents=True, exist_ok=True)
         patch_snap = trace_dir / f"attempt_{repairs}_failed.patch"
         tb_snap = trace_dir / f"attempt_{repairs}_traceback.txt"
-        patch_snap.write_text(
-            (task_dir / "solution" / "fix.patch").read_text(encoding="utf-8"),
-            encoding="utf-8",
-        )
-        tb_snap.write_text(
+        write_lf(patch_snap, (task_dir / "solution" / "fix.patch").read_text(encoding="utf-8"))
+        write_lf(
+            tb_snap,
             f"failure_kind: {diagnosis.failure_kind}\n"
             f"nop_reward: {diagnosis.nop_reward}\n"
             f"oracle_reward: {diagnosis.oracle_reward}\n"
             f"grading_details: {json.dumps(diagnosis.grading_details)}\n\n"
             f"--- verifier/test-stdout.txt ---\n{diagnosis.verifier_stdout_excerpt}\n\n"
             f"--- agent/oracle.txt ---\n{diagnosis.oracle_log_excerpt}\n",
-            encoding="utf-8",
         )
 
         if repair_hook is not None:
@@ -451,6 +589,7 @@ def validate_task_with_harbor(
                 diagnosis=diagnosis,
                 config=config,
                 repo_path=repo_path,
+                profile=profile,
                 llm=llm,
                 attempt=repairs,
             )
@@ -468,12 +607,10 @@ def validate_task_with_harbor(
             if task_dir.parent == config.tasks_dir:
                 task_dir = package_task(synthesized, config)
             else:
-                (task_dir / "solution" / "fix.patch").write_text(
-                    synthesized.fix_patch, encoding="utf-8"
-                )
+                write_lf(task_dir / "solution" / "fix.patch", synthesized.fix_patch)
             rationale = (
-                f"Restored missing normalization/deduplication logic after {diagnosis.failure_kind} "
-                f"(oracle={diagnosis.oracle_reward})."
+                f"Restored verified reference implementation for {bp.task_id} after "
+                f"{diagnosis.failure_kind} (nop={diagnosis.nop_reward}, oracle={diagnosis.oracle_reward})."
             )
 
         attempt_records.append(
@@ -548,10 +685,7 @@ def _write_repair_summary(
         return None
     trace_dir.mkdir(parents=True, exist_ok=True)
     repaired_patch = trace_dir / "repaired_final.patch"
-    repaired_patch.write_text(
-        (task_dir / "solution" / "fix.patch").read_text(encoding="utf-8"),
-        encoding="utf-8",
-    )
+    write_lf(repaired_patch, (task_dir / "solution" / "fix.patch").read_text(encoding="utf-8"))
     summary = SelfRepairSummary(
         task_id=bp.task_id,
         slug=bp.slug,
@@ -562,8 +696,5 @@ def _write_repair_summary(
         attempts=attempts,
     )
     summary_path = trace_dir / "self_repair_summary.json"
-    summary_path.write_text(
-        json.dumps(summary.model_dump(mode="json"), indent=2) + "\n",
-        encoding="utf-8",
-    )
+    write_lf(summary_path, json.dumps(summary.model_dump(mode="json"), indent=2) + "\n")
     return _rel_or_abs(summary_path, project_root)

@@ -2,9 +2,11 @@
   "task_id": "task_06",
   "slug": "shell_completion_policy",
   "subsystem": "click.shell_completion",
+  "provider": "builtin",
+  "model": "deterministic-ast-synthesizer-v1",
   "validation": {
     "task_id": "task_06",
-    "task_dir": "examples/live_generated_task_06/task_06_shell_completion_policy",
+    "task_dir": "examples\\live_generated_task_06\\task_06_shell_completion_policy",
     "nop": {
       "agent": "nop",
       "n_attempts": 1,
@@ -12,8 +14,9 @@
         0.0
       ],
       "passed": true,
-      "output_dir": "validation_evidence/live_task_06/nop",
+      "output_dir": "validation_evidence\\live_task_06\\nop",
       "details": {
+        "anti_tamper_passed": true,
         "regression_passed": true,
         "regression_total": 26,
         "feature_passed": 0,
@@ -28,8 +31,9 @@
         1.0
       ],
       "passed": true,
-      "output_dir": "validation_evidence/live_task_06/oracle",
+      "output_dir": "validation_evidence\\live_task_06\\oracle",
       "details": {
+        "anti_tamper_passed": true,
         "regression_passed": true,
         "regression_total": 26,
         "feature_passed": 8,
@@ -45,8 +49,9 @@
         1.0
       ],
       "passed": true,
-      "output_dir": "validation_evidence/live_task_06/determinism",
+      "output_dir": "validation_evidence\\live_task_06\\determinism",
       "details": {
+        "anti_tamper_passed": true,
         "regression_passed": true,
         "regression_total": 26,
         "feature_passed": 8,
@@ -55,7 +60,7 @@
       }
     },
     "repair_attempts": 1,
-    "repair_trace_path": "validation_evidence/self_repair_traces/task_06_shell_completion_policy/self_repair_summary.json",
+    "repair_trace_path": "validation_evidence\\self_repair_traces\\task_06_shell_completion_policy\\self_repair_summary.json",
     "passed": true
   },
   "contract_lint": {

@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_01_byte_size_param_type"
+    },
+    "trial_name": "task_01_byte_size_param_type__ushQrVr",
+    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\blind_agent\\tier1\\task_01\\2026-12-03__00-11-45",
+    "agent": {
+        "name": "gemini-cli",
+        "model_name": "gemini/gemini-3.5-flash-lite"
+    },
+    "job_id": "5ce58259-7c8e-43e9-ad14-5b845fd3eb9b"
+}

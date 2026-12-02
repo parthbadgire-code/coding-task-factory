@@ -1,5 +1,5 @@
 schema_version = "1.4"
-artifacts = []
+artifacts = ["/workspace/click/src/click"]
 
 [metadata]
 task_id = "click_shell_completion_policy"
@@ -11,18 +11,17 @@ difficulty = "medium"
 category = "feature-development"
 subsystem = "click.shell_completion"
 
-[metadata.harbor.lint]
-ignore = ["shared-verifier", "root-agent"]
-
 [verifier]
 timeout_sec = 300.0
-environment_mode = "shared"
+environment_mode = "separate"
+user = "root"
 collect = []
 
 [verifier.env]
 
 [agent]
 timeout_sec = 600.0
+user = "agent"
 
 [environment]
 network_mode = "public"

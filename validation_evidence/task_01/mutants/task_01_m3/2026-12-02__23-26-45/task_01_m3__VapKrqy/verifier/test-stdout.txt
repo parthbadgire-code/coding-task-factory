@@ -1,0 +1,13 @@
+...F.....                                                                [100%]
+=================================== FAILURES ===================================
+_________________ test_bounds_and_clamping_with_string_limits __________________
+tests/test_byte_size_param_type.py:37: in test_bounds_and_clamping_with_string_limits
+    assert bounded.convert("1000", None, None) == 1000
+E   AssertionError: assert 2000 == 1000
+E    +  where 2000 = convert('1000', None, None)
+E    +    where convert = <click.types.ByteSize object at 0x78b4c74f61d0>.convert
+=========================== short test summary info ============================
+FAILED tests/test_byte_size_param_type.py::test_bounds_and_clamping_with_string_limits
+1 failed, 8 passed in 0.06s
+
+FINAL: regression=PASS (76), feature=8/9, reward=0.8889

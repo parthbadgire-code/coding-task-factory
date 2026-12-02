@@ -20,7 +20,11 @@ from factory.stage1_profiler import (
 from factory.stage2_planner import TaskBlueprint, run_stage2_plan
 from factory.stage3_synthesizer import synthesize_task
 from factory.stage4_packager import package_task, validate_package_static
-from factory.stage5_verifier import TaskValidationResult, validate_task_with_harbor
+from factory.stage5_verifier import (
+    TaskValidationResult,
+    ensure_docker_running,
+    validate_task_with_harbor,
+)
 from factory.stage6_auditor import (
     ContractLintResult,
     TaskMutationAudit,
@@ -62,9 +66,10 @@ def _task_dir_for(config: FactoryConfig, bp: TaskBlueprint) -> Path:
 
 def _build_config(args: argparse.Namespace) -> FactoryConfig:
     provider: ProviderChoice = getattr(args, "provider", "auto")
+    model_override: str | None = getattr(args, "model", None)
     return FactoryConfig(
         project_root=Path(getattr(args, "root", Path.cwd())).resolve(),
-        llm=LLMConfig(provider=provider),
+        llm=LLMConfig(provider=provider, model_override=model_override),
     )
 
 
@@ -108,6 +113,7 @@ def _cmd_validate(
     task_filter: str,
     determinism: bool,
 ) -> list[TaskValidationResult]:
+    ensure_docker_running()
     repo_path = ensure_pinned_repo(config)
     profile = _load_profile(config)
     baseline = _load_baseline(config)
@@ -146,6 +152,8 @@ def _cmd_audit(
     skip_mutations: bool,
     validations: list[TaskValidationResult] | None = None,
 ) -> tuple[list[ContractLintResult], list[TaskMutationAudit]]:
+    if not skip_mutations:
+        ensure_docker_running()
     repo_path = ensure_pinned_repo(config)
     profile = _load_profile(config)
     bps = _load_blueprints(config, task_filter)
@@ -281,18 +289,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("profile", help="Stage 1: Pin repository, build AST profile & test inventory.")
 
+    provider_choices = ["auto", "gemini", "groq", "openai", "anthropic", "builtin"]
+
     plan_p = sub.add_parser("plan", help="Stage 2: Generate 5 diverse blueprints & verify upstream non-existence.")
-    plan_p.add_argument("--provider", default="auto", choices=["auto", "gemini", "openai", "anthropic", "builtin"])
+    plan_p.add_argument("--provider", default="auto", choices=provider_choices)
+    plan_p.add_argument("--model", default=None, help="Optional model override for the selected provider.")
 
     gen_p = sub.add_parser("generate", help="Stages 3-4: Synthesize specs, patches, tests & Harbor packages.")
     gen_p.add_argument("--task", default="all")
-    gen_p.add_argument("--provider", default="auto", choices=["auto", "gemini", "openai", "anthropic", "builtin"])
+    gen_p.add_argument("--provider", default="auto", choices=provider_choices)
+    gen_p.add_argument("--model", default=None, help="Optional model override for the selected provider.")
 
     val_p = sub.add_parser("validate", help="Stage 5: Run Harbor nop, oracle, and determinism checks.")
     val_p.add_argument("--task", default="all")
     val_p.add_argument("--determinism", action="store_true", default=True)
     val_p.add_argument("--no-determinism", dest="determinism", action="store_false")
-    val_p.add_argument("--provider", default="auto", choices=["auto", "gemini", "openai", "anthropic", "builtin"])
+    val_p.add_argument("--provider", default="auto", choices=provider_choices)
+    val_p.add_argument("--model", default=None, help="Optional model override for the selected provider.")
 
     aud_p = sub.add_parser("audit", help="Stage 6: Run AST Spec-to-Test Contract Linter and Mutation Harness.")
     aud_p.add_argument("--task", default="all")
@@ -300,7 +313,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     pipe_p = sub.add_parser("pipeline", help="Run Stages 1 through 6 end-to-end.")
     pipe_p.add_argument("--task", default="all")
-    pipe_p.add_argument("--provider", default="auto", choices=["auto", "gemini", "openai", "anthropic", "builtin"])
+    pipe_p.add_argument("--provider", default="auto", choices=provider_choices)
+    pipe_p.add_argument("--model", default=None, help="Optional model override for the selected provider.")
     pipe_p.add_argument("--skip-mutations", action="store_true")
     pipe_p.add_argument("--no-determinism", dest="determinism", action="store_false", default=True)
     return parser
