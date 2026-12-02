@@ -1,0 +1,9 @@
+{
+    "jobs_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_04\\mutants\\task_04_m4",
+    "quiet": true,
+    "tasks": [
+        {
+            "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\.cache\\mutants\\task_04\\task_04_m4"
+        }
+    ]
+}

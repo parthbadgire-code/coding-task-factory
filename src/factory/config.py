@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Literal
 
@@ -13,11 +14,13 @@ DEFAULT_REPO_LICENSE = "BSD-3-Clause"
 DEFAULT_RELEASE_TAG = "8.5.1"
 DEFAULT_BASE_COMMIT = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
 
-DEFAULT_DOCKER_BASE_IMAGE = "python:3.11.11-slim"
+DEFAULT_DOCKER_BASE_IMAGE = (
+    "python:3.11.11-slim@sha256:081075da77b2b55c23c088251026fb69a7b2bf92471e491ff5fd75c192fd38e5"
+)
 DEFAULT_PYTEST_VERSION = "9.2.0"
 DEFAULT_FLIT_CORE_VERSION = "3.12.0"
 
-ProviderChoice = Literal["auto", "gemini", "openai", "anthropic", "builtin"]
+ProviderChoice = Literal["auto", "gemini", "groq", "openai", "anthropic", "builtin"]
 
 
 class LLMConfig(BaseModel):
@@ -25,8 +28,11 @@ class LLMConfig(BaseModel):
 
     provider: ProviderChoice = "auto"
     gemini_model: str = "gemini-4-hydrogen"
+    groq_model: str = "openai/gpt-oss-120b"
     openai_model: str = "gpt-4.1"
     anthropic_model: str = "claude-sonnet-4-20250514"
+    model_override: str | None = None
+    gemini_thinking_level: str | None = None
     temperature: float = 0.2
     timeout_sec: float = 120.0
 
@@ -45,6 +51,7 @@ class FactoryConfig(BaseModel):
     flit_core_version: str = DEFAULT_FLIT_CORE_VERSION
     max_repair_retries: int = 3
     harbor_bin: str | None = None
+    tasks_dir_override: Path | None = None
     llm: LLMConfig = Field(default_factory=LLMConfig)
 
     @field_validator("base_commit")
@@ -69,6 +76,8 @@ class FactoryConfig(BaseModel):
 
     @property
     def tasks_dir(self) -> Path:
+        if self.tasks_dir_override is not None:
+            return self.tasks_dir_override
         return self.project_root / "tasks"
 
     @property
@@ -86,7 +95,14 @@ class FactoryConfig(BaseModel):
     def resolve_harbor_bin(self) -> str:
         if self.harbor_bin:
             return self.harbor_bin
-        venv_harbor = self.project_root / ".venv" / "bin" / "harbor"
-        if venv_harbor.exists():
-            return str(venv_harbor)
+        candidates = [
+            self.project_root / ".venv" / "bin" / "harbor",
+            self.project_root / ".venv" / "Scripts" / "harbor.exe",
+            self.project_root / ".venv" / "Scripts" / "harbor",
+            Path(sys.executable).parent / "harbor",
+            Path(sys.executable).parent / "harbor.exe",
+        ]
+        for candidate in candidates:
+            if candidate.is_file():
+                return str(candidate)
         return "harbor"

@@ -14,7 +14,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from factory.config import FactoryConfig
-from factory.llm import LLMClient
+from factory.llm import LLMClient, strip_code_fences
 from factory.stage1_profiler import BaselineTestInventory, RepoProfile
 from factory.stage2_planner import TaskBlueprint
 
@@ -1994,19 +1994,19 @@ def synthesize_task(
             text=True,
             check=True,
         )
-        fix_patch = diff_proc.stdout
+        fix_patch = diff_proc.stdout.replace("\r\n", "\n")
         if not fix_patch.strip():
             raise RuntimeError(f"Empty fix.patch generated for {bp.task_id}")
 
         test_dest = wt / "tests" / test_filename
-        test_dest.write_text(test_code, encoding="utf-8")
+        write_lf(test_dest, test_code)
 
         env = {**os.environ, "PYTHONPATH": str(wt / "src")}
         py = sys.executable
 
         # Collect exact fail_to_pass node IDs
         collect_proc = subprocess.run(
-            [py, "-m", "pytest", "--collect-only", "-q", f"tests/{test_filename}"],
+            [py, "-m", "pytest", "-p", "no:cacheprovider", "--collect-only", "-q", f"tests/{test_filename}"],
             cwd=str(wt),
             env=env,
             capture_output=True,
@@ -2023,7 +2023,7 @@ def synthesize_task(
 
         # Local fast verification of both feature tests and regression subset
         run_proc = subprocess.run(
-            [py, "-m", "pytest", "-q", "--tb=short", *fail_to_pass, *pass_to_pass],
+            [py, "-m", "pytest", "-p", "no:cacheprovider", "-q", "--tb=short", *fail_to_pass, *pass_to_pass],
             cwd=str(wt),
             env=env,
             capture_output=True,
@@ -2051,6 +2051,125 @@ def synthesize_task(
 # ---------------------------------------------------------------------------
 # Live LLM Dual-Track Synthesis & Fast Worktree Repair Engine + Showcase Task 06
 # ---------------------------------------------------------------------------
+
+
+FORBIDDEN_TEST_IMPORTS = frozenset(
+    {"urllib", "requests", "httpx", "socket", "http", "aiohttp"}
+)
+
+
+def write_lf(path: Path, text: str) -> None:
+    """Write UTF-8 text using Unix LF line endings across all host platforms."""
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(normalized)
+
+
+def validate_feature_test_code(test_code: str, filename: str) -> None:
+    """Verify syntactic validity, zero network imports, and no deprecated isolated_filesystem calls."""
+    tree = ast.parse(test_code, filename=filename)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root_mod = alias.name.split(".")[0]
+                if root_mod in FORBIDDEN_TEST_IMPORTS:
+                    raise ValueError(f"Forbidden network import {root_mod!r} in {filename}")
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            root_mod = node.module.split(".")[0]
+            if root_mod in FORBIDDEN_TEST_IMPORTS:
+                raise ValueError(f"Forbidden network import {root_mod!r} in {filename}")
+        elif (
+            isinstance(node, ast.Attribute)
+            and node.attr == "isolated_filesystem"
+        ):
+            raise ValueError(
+                f"Deprecated CliRunner.isolated_filesystem() is disallowed in {filename}; "
+                "use tmp_path + monkeypatch.chdir(tmp_path)."
+            )
+
+
+def format_target_source_context(
+    repo_path: Path,
+    bp: TaskBlueprint,
+    *,
+    max_full_lines: int = 1800,
+    max_total_chars: int | None = None,
+) -> str:
+    """Format upstream target source files without blind middle elision."""
+    keywords = {
+        tok.lower()
+        for tok in re.findall(
+            r"[A-Za-z_][A-Za-z0-9_]{2,}",
+            f"{bp.title} {bp.summary} {bp.subsystem} {' '.join(bp.behavioral_requirements)}",
+        )
+    }
+    anchor_classes = {
+        "Command",
+        "Group",
+        "Option",
+        "Parameter",
+        "Context",
+        "ShellComplete",
+        "CompletionItem",
+    }
+    blocks: list[str] = []
+    for rel in bp.target_files:
+        full_text = (repo_path / rel).read_text(encoding="utf-8")
+        lines = full_text.splitlines()
+        if len(lines) <= max_full_lines and (
+            max_total_chars is None or len(full_text) <= max_total_chars
+        ):
+            snippet = full_text
+        else:
+            tree = ast.parse(full_text, filename=rel)
+            head_limit = 60 if max_total_chars is not None else 120
+            tail_limit = 40 if max_total_chars is not None else 120
+            ranges: list[tuple[int, int]] = [(1, min(head_limit, len(lines)))]
+            matched_defs: list[tuple[int, int]] = []
+            all_defs: list[tuple[int, int]] = []
+            for stmt in tree.body:
+                if isinstance(stmt, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    start = max(1, stmt.lineno)
+                    end = min(len(lines), stmt.end_lineno or stmt.lineno)
+                    all_defs.append((start, end))
+                    name_l = stmt.name.lower()
+                    if any(k in name_l or name_l in k for k in keywords) or stmt.name in anchor_classes:
+                        matched_defs.append((start, end))
+            if matched_defs:
+                ranges.extend(matched_defs)
+            elif all_defs:
+                ranges.extend(all_defs[-2:])
+            ranges.append((max(1, len(lines) - tail_limit + 1), len(lines)))
+            merged: list[tuple[int, int]] = []
+            for start, end in sorted(ranges):
+                if merged and start <= merged[-1][1] + 5:
+                    merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+                else:
+                    merged.append((start, end))
+            parts: list[str] = []
+            prev_end = 0
+            for start, end in merged:
+                if prev_end and start > prev_end + 1:
+                    parts.append(f"# ... [lines {prev_end + 1}-{start - 1} elided] ...")
+                parts.extend(lines[start - 1 : end])
+                prev_end = end
+            snippet = "\n".join(parts)
+        blocks.append(f"### File: {rel}\n```python\n{snippet}\n```")
+
+    combined = "\n\n".join(blocks)
+    if max_total_chars is not None and len(combined) > max_total_chars:
+        per_block = max(1500, (max_total_chars - 200) // max(1, len(blocks)))
+        clipped_blocks: list[str] = []
+        for blk in blocks:
+            if len(blk) <= per_block:
+                clipped_blocks.append(blk)
+            else:
+                half = per_block // 2 - 40
+                clipped_blocks.append(
+                    blk[:half] + "\n# ... [middle truncated for token budget] ...\n" + blk[-half:]
+                )
+        combined = "\n\n".join(clipped_blocks)
+    return combined
 
 
 class FileEdit(BaseModel):
@@ -2086,14 +2205,24 @@ def apply_file_edits_in_worktree(worktree: Path, edits: list[FileEdit]) -> None:
         file_path = worktree / clean_rel
         if not file_path.is_file():
             raise FileNotFoundError(f"Target source file does not exist: {clean_rel}")
-        content = file_path.read_text(encoding="utf-8")
-        if edit.target not in content:
+        target = edit.target.replace("\r\n", "\n")
+        replacement = edit.replacement.replace("\r\n", "\n")
+        if not target:
+            raise ValueError(f"Edit target snippet cannot be empty for {clean_rel}.")
+        content = file_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        occurrences = content.count(target)
+        if occurrences == 0:
             raise ValueError(
-                f"Edit target snippet not found in {clean_rel}: {edit.target[:120]!r}"
+                f"Edit target snippet not found in {clean_rel}: {target[:120]!r}"
             )
-        updated = content.replace(edit.target, edit.replacement, 1)
+        if occurrences > 1:
+            raise ValueError(
+                f"Edit target snippet matched {occurrences} times in {clean_rel}; "
+                "provide more surrounding context for a unique replacement."
+            )
+        updated = content.replace(target, replacement, 1)
         ast.parse(updated, filename=clean_rel)
-        file_path.write_text(updated, encoding="utf-8")
+        write_lf(file_path, updated)
 
 
 def _check_local_spec_contract(
@@ -2168,6 +2297,12 @@ def _synthesize_live_spec(
             fn_names = ", ".join(fn.name for fn in mod.functions if fn.is_public)
             mod_summaries.append(f"- {mod_name} ({rel}): classes=[{cls_names}], functions=[{fn_names}]")
 
+    compact = llm.resolve_provider()[0] == "groq"
+    concise_hint = (
+        " Keep prose concise (under ~500 words) while documenting 100% of required symbols, kwargs, and exceptions."
+        if compact
+        else " Document 100% of required symbols, kwargs, and exceptions explicitly."
+    )
     prompt = (
         f"Author a complete 6-section Harbor `instruction.md` for task `{bp.task_id}` "
         f"({bp.title}) in `{config.repo_name}`@{config.release_tag}.\n\n"
@@ -2188,8 +2323,8 @@ def _synthesize_live_spec(
         "## 4. Error Handling & Edge Cases\n"
         "## 5. Backward Compatibility Constraints\n"
         "## 6. Scope Boundaries & Non-Goals\n"
-        "Document 100% of required symbols, kwargs, and exceptions explicitly. "
-        "Never mention test filenames or private `_helper` identifiers."
+        + concise_hint
+        + " Never mention test filenames or private `_helper` identifiers."
     )
     raw = llm.generate_text(
         stage="stage3_track_a_live_spec",
@@ -2201,7 +2336,8 @@ def _synthesize_live_spec(
     )
     if not raw or not raw.strip():
         raise RuntimeError(f"Empty instruction.md returned by live LLM for {bp.task_id}")
-    return raw.strip() + "\n"
+    cleaned = strip_code_fences(raw, search_fallback=False).strip()
+    return cleaned + "\n"
 
 
 def synthesize_live_task(
@@ -2215,19 +2351,16 @@ def synthesize_live_task(
     max_local_repairs: int = 3,
 ) -> SynthesizedTask:
     """Synthesize Track A spec + Track B patch/tests dynamically via LLM with local worktree repair."""
+    import xml.etree.ElementTree as ET
+
     instruction_md = _synthesize_live_spec(bp, config, profile, llm)
     pass_to_pass = _select_pass_to_pass(bp, baseline)
-
-    source_snippets: list[str] = []
-    for rel in bp.target_files:
-        full_text = (repo_path / rel).read_text(encoding="utf-8")
-        # Provide full text if <= 450 lines, else head + tail context
-        lines = full_text.splitlines()
-        if len(lines) <= 450:
-            snippet = full_text
-        else:
-            snippet = "\n".join(lines[:220] + ["# ... [middle elided] ..."] + lines[-200:])
-        source_snippets.append(f"### File: {rel}\n```python\n{snippet}\n```")
+    compact = llm.resolve_provider()[0] == "groq"
+    source_context = (
+        format_target_source_context(repo_path, bp, max_full_lines=140, max_total_chars=9000)
+        if compact
+        else format_target_source_context(repo_path, bp)
+    )
 
     base_prompt = (
         f"Implement the reference solution (`edits` under `src/click/*.py`) and thorough pytest "
@@ -2235,12 +2368,13 @@ def synthesize_live_task(
         f"`instruction.md` specification on `{config.repo_name}`@{config.release_tag}.\n\n"
         f"## Specification (`instruction.md`)\n{instruction_md}\n\n"
         "## Target Upstream Source Context\n"
-        + "\n\n".join(source_snippets)
-        + "\n\nRules:\n"
+        f"{source_context}\n\n"
+        "Rules:\n"
         "- `edits` must use exact verbatim `target` substrings present in the upstream files.\n"
         "- Respect Click's `tests/test_imports.py` `ALLOWED_IMPORTS` (keep `math`/`json` imports local inside functions if editing modules imported by `import click`).\n"
         "- Never call deprecated `CliRunner.isolated_filesystem()` in tests (use `tmp_path` + `monkeypatch.chdir`).\n"
-        "- Zero network calls; test only symbols/exceptions documented in `instruction.md`."
+        "- Zero network calls; test only symbols/exceptions documented in `instruction.md`.\n"
+        "- Every `test_*` function must verify new behavior so zero feature tests pass on unpatched base_commit."
     )
 
     repair_feedback = ""
@@ -2273,7 +2407,7 @@ def synthesize_live_task(
                 text=True,
                 check=True,
             )
-            fix_patch = diff_proc.stdout
+            fix_patch = diff_proc.stdout.replace("\r\n", "\n")
             if not fix_patch.strip():
                 raise ValueError("Generated edits produced an empty git diff.")
 
@@ -2281,11 +2415,12 @@ def synthesize_live_task(
             if not test_filename.startswith("test_") or not test_filename.endswith(".py"):
                 test_filename = f"test_{bp.slug}.py"
 
-            ast.parse(payload.test_code, filename=test_filename)
-            (wt / "tests" / test_filename).write_text(payload.test_code, encoding="utf-8")
+            clean_test_code = payload.test_code.replace("\r\n", "\n")
+            validate_feature_test_code(clean_test_code, test_filename)
+            write_lf(wt / "tests" / test_filename, clean_test_code)
 
             contract_issues = _check_local_spec_contract(
-                instruction_md, fix_patch, payload.test_code, bp, profile
+                instruction_md, fix_patch, clean_test_code, bp, profile
             )
             if contract_issues:
                 raise ValueError("Contract lint issues: " + "; ".join(contract_issues))
@@ -2294,7 +2429,7 @@ def synthesize_live_task(
             py = sys.executable
 
             collect_proc = subprocess.run(
-                [py, "-m", "pytest", "--collect-only", "-q", f"tests/{test_filename}"],
+                [py, "-m", "pytest", "-p", "no:cacheprovider", "--collect-only", "-q", f"tests/{test_filename}"],
                 cwd=str(wt),
                 env=env,
                 capture_output=True,
@@ -2312,15 +2447,24 @@ def synthesize_live_task(
             if not fail_to_pass:
                 raise RuntimeError(f"Zero test nodes collected in {test_filename}")
 
-            # Verify feature tests FAIL on clean base_commit (nop precondition)
+            # Verify ALL feature tests FAIL on clean base_commit (guarantees nop == 0.0)
             wt_base = _create_worktree(repo_path, config.base_commit)
             try:
-                (wt_base / "tests" / test_filename).write_text(
-                    payload.test_code, encoding="utf-8"
-                )
+                write_lf(wt_base / "tests" / test_filename, clean_test_code)
+                nop_junit = wt_base / "_nop_junit.xml"
                 nop_env = {**os.environ, "PYTHONPATH": str(wt_base / "src")}
                 nop_proc = subprocess.run(
-                    [py, "-m", "pytest", "-q", "--tb=no", *fail_to_pass],
+                    [
+                        py,
+                        "-m",
+                        "pytest",
+                        "-p",
+                        "no:cacheprovider",
+                        "-q",
+                        "--tb=no",
+                        f"--junitxml={nop_junit}",
+                        *fail_to_pass,
+                    ],
                     cwd=str(wt_base),
                     env=nop_env,
                     capture_output=True,
@@ -2330,12 +2474,26 @@ def synthesize_live_task(
                     raise RuntimeError(
                         "Feature tests unexpectedly PASSED on unpatched base_commit (nop != 0.0)."
                     )
+                if nop_junit.is_file():
+                    root_xml = ET.parse(nop_junit).getroot()
+                    passed_names = [
+                        tc.attrib.get("name", "unknown")
+                        for tc in root_xml.findall(".//testcase")
+                        if tc.find("failure") is None
+                        and tc.find("error") is None
+                        and tc.find("skipped") is None
+                    ]
+                    if passed_names:
+                        raise RuntimeError(
+                            "Some feature tests unexpectedly PASSED on unpatched base_commit "
+                            f"(would cause nop > 0.0): {passed_names}"
+                        )
             finally:
                 _remove_worktree(repo_path, wt_base)
 
             # Verify feature tests + regressions PASS on patched worktree (oracle == 1.0)
             ora_proc = subprocess.run(
-                [py, "-m", "pytest", "-q", "--tb=short", *fail_to_pass, *pass_to_pass],
+                [py, "-m", "pytest", "-p", "no:cacheprovider", "-q", "--tb=short", *fail_to_pass, *pass_to_pass],
                 cwd=str(wt),
                 env=env,
                 capture_output=True,
@@ -2348,10 +2506,10 @@ def synthesize_live_task(
 
             return SynthesizedTask(
                 blueprint=bp,
-                instruction_md=instruction_md,
+                instruction_md=instruction_md.replace("\r\n", "\n"),
                 fix_patch=fix_patch,
                 test_filename=test_filename,
-                test_code=payload.test_code,
+                test_code=clean_test_code,
                 fail_to_pass=fail_to_pass,
                 pass_to_pass=pass_to_pass,
             )
@@ -2361,7 +2519,7 @@ def synthesize_live_task(
                 f"Local worktree verification failed on attempt {attempt + 1}:\n"
                 f"```\n{last_error}\n```\n"
                 "Fix the `edits` and/or `test_code` so all feature and regression tests pass "
-                "while strictly matching `instruction.md`."
+                "while strictly matching `instruction.md` and ensuring all feature tests fail on base_commit."
             )
         finally:
             _remove_worktree(repo_path, wt)

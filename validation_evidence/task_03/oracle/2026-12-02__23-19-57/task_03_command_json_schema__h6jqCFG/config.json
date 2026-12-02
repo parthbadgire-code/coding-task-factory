@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_03_command_json_schema"
+    },
+    "trial_name": "task_03_command_json_schema__h6jqCFG",
+    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_03\\oracle\\2026-12-02__23-19-57",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "58640c7a-b6aa-4a8a-9dee-4c14ddafa693"
+}

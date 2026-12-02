@@ -1,0 +1,10 @@
+{
+    "job_name": "2026-12-02__23-31-35",
+    "jobs_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_03\\mutants\\task_03_m2",
+    "quiet": true,
+    "tasks": [
+        {
+            "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\.cache\\mutants\\task_03\\task_03_m2"
+        }
+    ]
+}

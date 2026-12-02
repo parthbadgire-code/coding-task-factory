@@ -18,10 +18,10 @@ from factory.stage1_profiler import (
     run_stage1_profile,
 )
 from factory.stage2_planner import plan_live_blueprint
-from factory.stage3_synthesizer import build_flawed_task_06_patch, synthesize_task
+from factory.stage3_synthesizer import build_flawed_task_06_patch, synthesize_task, write_lf
 from factory.stage4_packager import package_task, validate_package_static
-from factory.stage5_verifier import validate_task_with_harbor
-from factory.stage6_auditor import lint_spec_contract, run_mutation_audit
+from factory.stage5_verifier import ensure_docker_running, validate_task_with_harbor
+from factory.stage6_auditor import build_task_mutants, lint_spec_contract, run_mutation_audit
 
 console = Console()
 
@@ -34,8 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--root", default=".", help="Project root directory.")
     parser.add_argument(
         "--subsystem",
-        default="click.shell_completion",
-        help="Target Click subsystem for dynamic blueprint planning.",
+        default=None,
+        help="Target Click subsystem for dynamic blueprint planning (auto-picks unused if omitted).",
     )
     parser.add_argument(
         "--task-id",
@@ -50,7 +50,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--provider",
         default="auto",
-        choices=["auto", "gemini", "openai", "anthropic", "builtin"],
+        choices=["auto", "gemini", "groq", "openai", "anthropic", "builtin"],
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Optional model override for the selected provider.",
     )
     parser.add_argument(
         "--validate-harbor",
@@ -72,9 +77,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.validate_harbor or args.run_repair_demo or args.run_mutations:
+        ensure_docker_running()
     root = Path(args.root).resolve()
     provider: ProviderChoice = args.provider
-    config = FactoryConfig(project_root=root, llm=LLMConfig(provider=provider))
+    config = FactoryConfig(
+        project_root=root,
+        llm=LLMConfig(provider=provider, model_override=args.model),
+    )
     llm = LLMClient(config.llm, config.telemetry_path)
 
     profile_path = config.artifacts_dir / "repo_profile.json"
@@ -101,20 +111,26 @@ def main(argv: list[str] | None = None) -> int:
         f"[provider={llm.resolve_provider()[0]}]"
     )
 
-    synthesized = synthesize_task(bp, config, repo_path, profile, baseline, llm)
+    synthesized = synthesize_task(
+        bp,
+        config,
+        repo_path,
+        profile,
+        baseline,
+        llm,
+        force_live=llm.is_live_provider(),
+    )
 
     out_root = (root / args.output_dir).resolve()
     out_root.mkdir(parents=True, exist_ok=True)
 
-    # Render package into examples/live_generated_task_06 without touching tasks/
-    temp_cfg = config.model_copy(update={"project_root": root})
+    # Render package directly into output_dir without touching tasks/
+    pkg_cfg = config.model_copy(update={"tasks_dir_override": out_root})
     task_dir = out_root / f"{bp.task_id}_{bp.slug}"
     if task_dir.exists():
         shutil.rmtree(task_dir)
 
-    staged = package_task(synthesized, temp_cfg)
-    if staged.resolve() != task_dir.resolve():
-        shutil.move(str(staged), str(task_dir))
+    task_dir = package_task(synthesized, pkg_cfg)
 
     static_errors = validate_package_static(task_dir, config, repo_path, run_harbor_lint=True)
     if static_errors:
@@ -133,11 +149,17 @@ def main(argv: list[str] | None = None) -> int:
     val_res = None
     mut_res = None
 
-    if args.run_repair_demo and bp.task_id == "task_06":
-        flawed_patch = build_flawed_task_06_patch(repo_path, config.base_commit)
-        (task_dir / "solution" / "fix.patch").write_text(flawed_patch, encoding="utf-8")
+    if args.run_repair_demo:
+        if not llm.is_live_provider() and bp.task_id == "task_06":
+            flawed_patch = build_flawed_task_06_patch(repo_path, config.base_commit)
+        else:
+            mutants = build_task_mutants(task_dir, config, repo_path, limit=1)
+            if not mutants:
+                raise RuntimeError(f"Could not generate a defective mutant patch for {bp.task_id}")
+            flawed_patch = mutants[0][3]
+        write_lf(task_dir / "solution" / "fix.patch", flawed_patch)
         console.print(
-            "[yellow]Injected defective first-draft patch[/yellow] into task_06; "
+            f"[yellow]Injected defective first-draft patch[/yellow] into {bp.task_id}; "
             "launching Harbor verification + traceback self-repair..."
         )
 
@@ -175,16 +197,24 @@ def main(argv: list[str] | None = None) -> int:
             f"[cyan]Showcase Mutation Audit[/cyan]: "
             f"{mut_res.killed_mutants}/{mut_res.total_mutants} killed ({mut_res.kill_rate}%)"
         )
+        if mut_res.killed_mutants < mut_res.total_mutants:
+            raise RuntimeError(
+                f"Showcase mutation audit had surviving mutants: {mut_res}"
+            )
 
     if val_res is not None or mut_res is not None:
         evidence_subdir.mkdir(parents=True, exist_ok=True)
+        provider_name, model_name = llm.resolve_provider()
         report_path = evidence_subdir / "showcase_report.json"
-        report_path.write_text(
+        write_lf(
+            report_path,
             json.dumps(
                 {
                     "task_id": bp.task_id,
                     "slug": bp.slug,
                     "subsystem": bp.subsystem,
+                    "provider": provider_name,
+                    "model": model_name,
                     "validation": val_res.model_dump(mode="json") if val_res else None,
                     "contract_lint": contract_res.model_dump(mode="json"),
                     "mutation_audit": mut_res.model_dump(mode="json") if mut_res else None,
@@ -192,7 +222,6 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
             + "\n",
-            encoding="utf-8",
         )
 
     return 0

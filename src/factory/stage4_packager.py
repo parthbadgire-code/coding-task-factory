@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 import json
 import os
 import stat
@@ -14,11 +13,14 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 
 from factory.config import FactoryConfig
-from factory.stage3_synthesizer import SynthesizedTask
-
-FORBIDDEN_TEST_IMPORTS = frozenset(
-    {"urllib", "requests", "httpx", "socket", "http", "aiohttp"}
+from factory.stage3_synthesizer import (
+    FORBIDDEN_TEST_IMPORTS,
+    SynthesizedTask,
+    validate_feature_test_code,
+    write_lf,
 )
+
+__all__ = ["FORBIDDEN_TEST_IMPORTS", "package_task", "validate_package_static"]
 
 
 def package_task(synthesized: SynthesizedTask, config: FactoryConfig) -> Path:
@@ -56,18 +58,18 @@ def package_task(synthesized: SynthesizedTask, config: FactoryConfig) -> Path:
     solve_sh = jinja_env.get_template("solve.sh.j2").render()
     test_sh = jinja_env.get_template("test.sh.j2").render()
 
-    (task_dir / "task.toml").write_text(task_toml, encoding="utf-8")
-    (task_dir / "instruction.md").write_text(synthesized.instruction_md, encoding="utf-8")
-    (env_dir / "Dockerfile").write_text(dockerfile, encoding="utf-8")
+    write_lf(task_dir / "task.toml", task_toml)
+    write_lf(task_dir / "instruction.md", synthesized.instruction_md)
+    write_lf(env_dir / "Dockerfile", dockerfile)
 
     solve_path = sol_dir / "solve.sh"
-    solve_path.write_text(solve_sh, encoding="utf-8")
+    write_lf(solve_path, solve_sh)
     os.chmod(solve_path, os.stat(solve_path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
-    (sol_dir / "fix.patch").write_text(synthesized.fix_patch, encoding="utf-8")
+    write_lf(sol_dir / "fix.patch", synthesized.fix_patch)
 
     test_sh_path = tests_dir / "test.sh"
-    test_sh_path.write_text(test_sh, encoding="utf-8")
+    write_lf(test_sh_path, test_sh)
     os.chmod(
         test_sh_path,
         os.stat(test_sh_path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH,
@@ -76,14 +78,14 @@ def package_task(synthesized: SynthesizedTask, config: FactoryConfig) -> Path:
     # Remove stale test_*.py files from prior generations before writing current test file
     for stale in tests_dir.glob("test_*.py"):
         stale.unlink()
-    (tests_dir / synthesized.test_filename).write_text(synthesized.test_code, encoding="utf-8")
-    (tests_dir / "fail_to_pass.json").write_text(
+    write_lf(tests_dir / synthesized.test_filename, synthesized.test_code)
+    write_lf(
+        tests_dir / "fail_to_pass.json",
         json.dumps(synthesized.fail_to_pass, indent=2) + "\n",
-        encoding="utf-8",
     )
-    (tests_dir / "pass_to_pass.json").write_text(
+    write_lf(
+        tests_dir / "pass_to_pass.json",
         json.dumps(synthesized.pass_to_pass, indent=2) + "\n",
-        encoding="utf-8",
     )
 
     return task_dir
@@ -98,21 +100,7 @@ def _extract_patch_paths(patch_text: str) -> list[str]:
 
 
 def _check_test_ast_and_network(test_file: Path) -> None:
-    tree = ast.parse(test_file.read_text(encoding="utf-8"), filename=str(test_file))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                root_mod = alias.name.split(".")[0]
-                if root_mod in FORBIDDEN_TEST_IMPORTS:
-                    raise ValueError(
-                        f"Forbidden network import {root_mod!r} in {test_file.name}"
-                    )
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            root_mod = node.module.split(".")[0]
-            if root_mod in FORBIDDEN_TEST_IMPORTS:
-                raise ValueError(
-                    f"Forbidden network import {root_mod!r} in {test_file.name}"
-                )
+    validate_feature_test_code(test_file.read_text(encoding="utf-8"), test_file.name)
 
 
 def validate_package_static(
@@ -146,6 +134,14 @@ def validate_package_static(
         errors.append(f"Invalid metadata.base_commit SHA: {sha!r}")
     if meta.get("license") != config.repo_license:
         errors.append(f"Unexpected metadata.license: {meta.get('license')!r}")
+    if meta.get("harbor", {}).get("lint"):
+        errors.append("task.toml must not define metadata.harbor.lint ignores under hardened lint.")
+    if toml_data.get("verifier", {}).get("environment_mode") != "separate":
+        errors.append("task.toml [verifier].environment_mode must be 'separate'.")
+    if not toml_data.get("agent", {}).get("user"):
+        errors.append("task.toml [agent].user must specify a non-root user.")
+    if "/workspace/click/src/click" not in toml_data.get("artifacts", []):
+        errors.append("task.toml artifacts must export '/workspace/click/src/click'.")
 
     patch_path = task_dir / "solution" / "fix.patch"
     patch_text = patch_path.read_text(encoding="utf-8")
@@ -201,14 +197,22 @@ def validate_package_static(
 
     if run_harbor_lint:
         lint_proc = subprocess.run(
-            [config.resolve_harbor_bin(), "lint", str(task_dir), "--json"],
+            [config.resolve_harbor_bin(), "lint", "--select", "ALL", str(task_dir), "--json"],
             capture_output=True,
             text=True,
         )
         if lint_proc.returncode != 0:
             errors.append(
-                f"harbor lint failed (exit {lint_proc.returncode}): "
+                f"harbor lint --select ALL failed (exit {lint_proc.returncode}): "
                 f"{lint_proc.stdout.strip()} {lint_proc.stderr.strip()}"
             )
+        else:
+            try:
+                findings = json.loads(lint_proc.stdout or "[]")
+            except json.JSONDecodeError as exc:
+                errors.append(f"harbor lint --select ALL returned invalid JSON: {exc}")
+            else:
+                if findings:
+                    errors.append(f"harbor lint --select ALL reported findings: {findings}")
 
     return errors

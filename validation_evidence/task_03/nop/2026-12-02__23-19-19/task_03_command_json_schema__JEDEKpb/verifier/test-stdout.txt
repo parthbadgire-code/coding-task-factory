@@ -1,0 +1,26 @@
+
+==================================== ERRORS ====================================
+______________ ERROR collecting tests/test_command_json_schema.py ______________
+ImportError while importing test module '/workspace/click/tests/test_command_json_schema.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_command_json_schema.py:5: in <module>
+    from click import format_json_schema
+E   ImportError: cannot import name 'format_json_schema' from 'click' (/workspace/click/src/click/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/test_command_json_schema.py
+1 error in 0.04s
+
+ERROR: found no collectors for /workspace/click/tests/test_command_json_schema.py::test_exports_and_type_error
+
+ERROR: found no collectors for /workspace/click/tests/test_command_json_schema.py::test_basic_scalar_and_range_and_choice_types
+
+ERROR: found no collectors for /workspace/click/tests/test_command_json_schema.py::test_tuple_multiple_and_nargs_arrays_and_callable_default
+
+ERROR: found no collectors for /workspace/click/tests/test_command_json_schema.py::test_hidden_filtering_and_group_subcommands
+
+
+FINAL: regression=PASS (51), feature=0/4, reward=0.0

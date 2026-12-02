@@ -12,23 +12,64 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 import httpx
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 from pydantic import BaseModel, ValidationError
 
 from factory.config import LLMConfig, ProviderChoice
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
-_FENCE_RE = re.compile(r"^\s*```(?:json|python|diff|markdown|md)?\s*\n(.*?)\n\s*```\s*$", re.DOTALL)
+_FENCE_EXACT_RE = re.compile(
+    r"^\s*```(?:json|python|diff|markdown|md)?\s*[\r\n]?(.*?)\s*```\s*$",
+    re.DOTALL | re.IGNORECASE,
+)
+_FENCE_SEARCH_RE = re.compile(
+    r"```(?:json|python|diff|markdown|md)?\s*[\r\n]?(.*?)\s*```",
+    re.DOTALL | re.IGNORECASE,
+)
 
 
-def strip_code_fences(raw: str) -> str:
+def strip_code_fences(raw: str, *, search_fallback: bool = True) -> str:
     """Unwrap markdown triple-backtick fences around JSON or code responses."""
     cleaned = raw.strip()
-    match = _FENCE_RE.match(cleaned)
+    match = _FENCE_EXACT_RE.match(cleaned)
     if match:
         return match.group(1).strip()
+    if search_fallback:
+        search = _FENCE_SEARCH_RE.search(cleaned)
+        if search:
+            return search.group(1).strip()
     return cleaned
+
+
+def _inline_json_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Resolve local $defs/$ref pointers so Gemini response_format accepts nested models."""
+    defs = schema.get("$defs", {})
+
+    def _resolve(node: Any, seen_refs: frozenset[str]) -> Any:
+        if isinstance(node, list):
+            return [_resolve(item, seen_refs) for item in node]
+        if not isinstance(node, dict):
+            return node
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#/$defs/"):
+            def_name = ref.removeprefix("#/$defs/")
+            if def_name in defs and def_name not in seen_refs:
+                target = dict(defs[def_name])
+                merged = {k: v for k, v in node.items() if k != "$ref"}
+                resolved_target = _resolve(target, seen_refs | {def_name})
+                if isinstance(resolved_target, dict):
+                    return {**resolved_target, **merged}
+        out: dict[str, Any] = {}
+        for k, v in node.items():
+            if k == "$defs":
+                continue
+            out[k] = _resolve(v, seen_refs)
+        return out
+
+    resolved = _resolve(schema, frozenset())
+    assert isinstance(resolved, dict)
+    return resolved
 
 
 class TelemetryRecord(BaseModel):
@@ -47,6 +88,147 @@ class TelemetryRecord(BaseModel):
 
 
 CustomResponder = Callable[[str, str, str], str]
+_TRANSIENT_RETRY_DELAYS: tuple[float, ...] = (2.0, 6.0)
+
+
+def load_project_env(
+    project_root: Path | None = None,
+    *,
+    dotenv_path: Path | None = None,
+) -> None:
+    """Populate os.environ from project .env/.env.local files without overriding non-empty keys."""
+    candidates: list[Path] = []
+    if dotenv_path is not None:
+        candidates.append(dotenv_path)
+    else:
+        search_roots: list[Path] = [Path.cwd()]
+        if project_root is not None:
+            search_roots.extend([project_root, project_root.parent])
+        seen_roots: set[Path] = set()
+        for root in search_roots:
+            resolved = root.resolve()
+            if resolved in seen_roots:
+                continue
+            seen_roots.add(resolved)
+            candidates.append(resolved / ".env.local")
+            candidates.append(resolved / ".env")
+
+    for env_file in candidates:
+        if not env_file.is_file():
+            continue
+        for key, value in dotenv_values(env_file).items():
+            if not key or not value:
+                continue
+            if not os.environ.get(key):
+                os.environ[key] = value
+
+
+def _parse_tpm_limit_overflow(text: str) -> tuple[int, int] | None:
+    match = re.search(r"Limit\s+(\d+),\s*Requested\s+(\d+)", text, re.IGNORECASE)
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def _parse_retry_after_seconds(exc: Exception) -> float | None:
+    text = (
+        f"{exc}\n{exc.response.text}"
+        if isinstance(exc, httpx.HTTPStatusError)
+        else str(exc)
+    )
+    if isinstance(exc, httpx.HTTPStatusError):
+        header_val = exc.response.headers.get("retry-after")
+        if header_val:
+            try:
+                return min(70.0, max(1.0, float(header_val)))
+            except ValueError:
+                pass
+    match = re.search(
+        r"try again in\s+(?:(\d+)m)?([\d.]+)(ms|s)\b",
+        text,
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    minutes = float(match.group(1) or 0.0)
+    val = float(match.group(2))
+    unit = match.group(3).lower()
+    secs = minutes * 60.0 + (val / 1000.0 if unit == "ms" else val)
+    return min(70.0, max(1.0, secs + 0.5))
+
+
+def _is_transient_api_error(exc: Exception) -> bool:
+    if isinstance(exc, (httpx.TimeoutException, httpx.TransportError)):
+        return True
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        body_lower = exc.response.text.lower()
+        overflow = _parse_tpm_limit_overflow(exc.response.text)
+        if overflow is not None and overflow[1] > overflow[0]:
+            return False
+        if code == 413 and overflow is None:
+            return False
+        if "request too large" in body_lower and overflow is None:
+            return False
+        if code == 413 and overflow is not None and overflow[1] <= overflow[0]:
+            return True
+        return code in {408, 429, 500, 502, 503, 504}
+    msg = str(exc).lower()
+    overflow = _parse_tpm_limit_overflow(str(exc))
+    if overflow is not None and overflow[1] > overflow[0]:
+        return False
+    if "request too large" in msg or "payload too large" in msg:
+        return False
+    return any(
+        needle in msg
+        for needle in (
+            "service_unavailable",
+            "high demand",
+            "try again later",
+            "server disconnected",
+            "connection reset",
+            "timed out",
+            "503",
+            "502",
+            "504",
+        )
+    )
+
+
+_MAX_RATELIMIT_RETRIES = 5
+
+
+def _run_with_transient_retries(call_fn: Callable[[], tuple[str, int | None, int | None]]) -> tuple[str, int | None, int | None]:
+    last_exc: Exception | None = None
+    transient_failures = 0
+    ratelimit_retries = 0
+    while True:
+        try:
+            return call_fn()
+        except Exception as exc:
+            last_exc = exc
+            if not _is_transient_api_error(exc):
+                raise
+            retry_after = _parse_retry_after_seconds(exc)
+            if retry_after is not None:
+                if ratelimit_retries >= _MAX_RATELIMIT_RETRIES:
+                    raise
+                ratelimit_retries += 1
+                delay = retry_after
+                print(
+                    f"[LLM] Rate limit reached; waiting {delay:.1f}s for TPM window "
+                    f"(retry {ratelimit_retries}/{_MAX_RATELIMIT_RETRIES})...",
+                    flush=True,
+                )
+            else:
+                if transient_failures >= len(_TRANSIENT_RETRY_DELAYS):
+                    raise
+                delay = _TRANSIENT_RETRY_DELAYS[transient_failures]
+                transient_failures += 1
+            if delay > 0:
+                time.sleep(delay)
+    assert last_exc is not None
+    raise last_exc
 
 
 class LLMClient:
@@ -60,7 +242,12 @@ class LLMClient:
         custom_responder: CustomResponder | None = None,
         dotenv_path: Path | None = None,
     ) -> None:
-        load_dotenv(dotenv_path=dotenv_path, override=False)
+        inferred_root = (
+            telemetry_path.parent.parent
+            if telemetry_path.parent.name == "artifacts"
+            else telemetry_path.parent
+        )
+        load_project_env(inferred_root, dotenv_path=dotenv_path)
         self.config = llm_config
         self.telemetry_path = telemetry_path
         self.custom_responder = custom_responder
@@ -70,6 +257,14 @@ class LLMClient:
         provider, _ = self.resolve_provider()
         return provider != "builtin"
 
+    def _effective_model(self, env_var: str, default_model: str) -> str:
+        if self.config.model_override and self.config.model_override.strip():
+            return self.config.model_override.strip()
+        env_model = os.environ.get(env_var)
+        if env_model and env_model.strip():
+            return env_model.strip()
+        return default_model
+
     def resolve_provider(self) -> tuple[str, str]:
         """Resolve active provider and model name based on config and environment keys."""
         if self.custom_responder is not None:
@@ -78,18 +273,26 @@ class LLMClient:
         choice: ProviderChoice = self.config.provider
         if choice == "auto":
             if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
-                return "gemini", self.config.gemini_model
+                return "gemini", self._effective_model("GEMINI_MODEL", self.config.gemini_model)
             if os.environ.get("OPENAI_API_KEY"):
-                return "openai", self.config.openai_model
+                return "openai", self._effective_model("OPENAI_MODEL", self.config.openai_model)
+            if os.environ.get("GROQ_API_KEY"):
+                return "groq", self._effective_model("GROQ_MODEL", self.config.groq_model)
             if os.environ.get("ANTHROPIC_API_KEY"):
-                return "anthropic", self.config.anthropic_model
+                return "anthropic", self._effective_model(
+                    "ANTHROPIC_MODEL", self.config.anthropic_model
+                )
             return "builtin", "deterministic-ast-synthesizer-v1"
         if choice == "gemini":
-            return "gemini", self.config.gemini_model
+            return "gemini", self._effective_model("GEMINI_MODEL", self.config.gemini_model)
+        if choice == "groq":
+            return "groq", self._effective_model("GROQ_MODEL", self.config.groq_model)
         if choice == "openai":
-            return "openai", self.config.openai_model
+            return "openai", self._effective_model("OPENAI_MODEL", self.config.openai_model)
         if choice == "anthropic":
-            return "anthropic", self.config.anthropic_model
+            return "anthropic", self._effective_model(
+                "ANTHROPIC_MODEL", self.config.anthropic_model
+            )
         return "builtin", "deterministic-ast-synthesizer-v1"
 
     def record_telemetry(
@@ -118,7 +321,7 @@ class LLMClient:
             output_tokens=output_tokens,
             note=note,
         )
-        with self.telemetry_path.open("a", encoding="utf-8") as fh:
+        with self.telemetry_path.open("a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps(entry.model_dump(mode="json")) + "\n")
 
     def generate_text(
@@ -151,6 +354,13 @@ class LLMClient:
                 text = self.custom_responder(stage, system_instruction, prompt)
             elif provider == "gemini":
                 text, in_tokens, out_tokens = self._call_gemini(
+                    model=model,
+                    system_instruction=system_instruction,
+                    prompt=prompt,
+                    json_schema=json_schema,
+                )
+            elif provider == "groq":
+                text, in_tokens, out_tokens = self._call_groq(
                     model=model,
                     system_instruction=system_instruction,
                     prompt=prompt,
@@ -216,11 +426,10 @@ class LLMClient:
             return None
 
         schema_dict = schema_model.model_json_schema()
-        schema_json = json.dumps(schema_dict, indent=2)
+        schema_json = json.dumps(schema_dict, separators=(",", ":"))
         augmented_prompt = (
             f"{prompt}\n\n"
-            "Respond ONLY with a single valid JSON object conforming strictly to this JSON Schema "
-            "(do not wrap in prose):\n"
+            "Respond ONLY with one valid JSON object matching this schema:\n"
             f"```json\n{schema_json}\n```"
         )
 
@@ -258,29 +467,139 @@ class LLMClient:
         model: str,
         system_instruction: str,
         prompt: str,
-        json_mode: bool = False,
+        json_schema: dict[str, Any] | None = None,
     ) -> tuple[str, int | None, int | None]:
         from google import genai
+        from google.genai import types
 
-        client = genai.Client()
+        if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
+            raise RuntimeError("GEMINI_API_KEY or GOOGLE_API_KEY must be set for Gemini provider.")
+
+        timeout_ms = max(1000, int(self.config.timeout_sec * 1000))
+        client = genai.Client(http_options=types.HttpOptions(timeout=timeout_ms))
+
+        gen_cfg: dict[str, Any] = {"temperature": self.config.temperature}
+        thinking = self.config.gemini_thinking_level or os.environ.get("GEMINI_THINKING_LEVEL")
+        if thinking and thinking.strip():
+            gen_cfg["thinking_level"] = thinking.strip().lower()
+        elif model.startswith("gemini-4"):
+            gen_cfg["thinking_level"] = "low"
+
         kwargs: dict[str, Any] = {
             "model": model,
             "input": prompt,
             "system_instruction": system_instruction,
+            "generation_config": gen_cfg,
             "store": False,
         }
-        if json_mode:
+        if json_schema is not None:
             kwargs["response_format"] = {
                 "type": "text",
                 "mime_type": "application/json",
+                "schema": _inline_json_schema(json_schema),
             }
-        interaction = client.interactions.create(**kwargs)
-        if not interaction.output_text:
-            raise RuntimeError("Gemini Interactions API returned empty output_text")
-        usage = getattr(interaction, "usage", None)
-        in_tok = getattr(usage, "input_tokens", None) if usage else None
-        out_tok = getattr(usage, "output_tokens", None) if usage else None
-        return interaction.output_text, in_tok, out_tok
+
+        def _invoke_once() -> tuple[str, int | None, int | None]:
+            req_kwargs = {
+                **kwargs,
+                "generation_config": dict(gen_cfg),
+            }
+            if json_schema is not None:
+                req_kwargs["response_format"] = dict(kwargs["response_format"])
+            try:
+                interaction = client.interactions.create(**req_kwargs)
+            except Exception as exc:
+                err_l = str(exc).lower()
+                if "thinking" in err_l and "thinking_level" in req_kwargs["generation_config"]:
+                    req_kwargs["generation_config"].pop("thinking_level", None)
+                    interaction = client.interactions.create(**req_kwargs)
+                elif json_schema is not None and (
+                    "schema" in err_l or "invalid_argument" in err_l
+                ):
+                    req_kwargs["response_format"] = {
+                        "type": "text",
+                        "mime_type": "application/json",
+                    }
+                    interaction = client.interactions.create(**req_kwargs)
+                else:
+                    raise
+            if not interaction.output_text:
+                raise RuntimeError("Gemini Interactions API returned empty output_text")
+            usage = getattr(interaction, "usage", None)
+            in_tok = (
+                getattr(usage, "total_input_tokens", None)
+                if usage is not None
+                else None
+            )
+            if in_tok is None and usage is not None:
+                in_tok = getattr(usage, "input_tokens", None)
+            out_tok = (
+                getattr(usage, "total_output_tokens", None)
+                if usage is not None
+                else None
+            )
+            if out_tok is None and usage is not None:
+                out_tok = getattr(usage, "output_tokens", None)
+            return interaction.output_text, in_tok, out_tok
+
+        return _run_with_transient_retries(_invoke_once)
+
+    def _call_openai_compat(
+        self,
+        *,
+        provider_label: str,
+        base_url: str,
+        api_key: str,
+        model: str,
+        system_instruction: str,
+        prompt: str,
+        json_mode: bool = False,
+    ) -> tuple[str, int | None, int | None]:
+        def _invoke_once() -> tuple[str, int | None, int | None]:
+            payload: dict[str, Any] = {
+                "model": model,
+                "temperature": self.config.temperature,
+                "messages": [
+                    {"role": "system", "content": system_instruction},
+                    {"role": "user", "content": prompt},
+                ],
+            }
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
+            resp = httpx.post(
+                f"{base_url.rstrip('/')}/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                json=payload,
+                timeout=self.config.timeout_sec,
+            )
+            if (
+                resp.status_code == 400
+                and json_mode
+                and ("response_format" in resp.text.lower() or "json" in resp.text.lower())
+            ):
+                payload.pop("response_format", None)
+                resp = httpx.post(
+                    f"{base_url.rstrip('/')}/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json=payload,
+                    timeout=self.config.timeout_sec,
+                )
+            resp.raise_for_status()
+            body = resp.json()
+            usage = body.get("usage") or {}
+            return (
+                body["choices"][0]["message"]["content"],
+                usage.get("prompt_tokens"),
+                usage.get("completion_tokens"),
+            )
+
+        try:
+            return _run_with_transient_retries(_invoke_once)
+        except httpx.HTTPStatusError as exc:
+            raise RuntimeError(
+                f"{provider_label} API HTTP {exc.response.status_code} ({model}): "
+                f"{exc.response.text[:600]}"
+            ) from exc
 
     def _call_openai(
         self,
@@ -290,31 +609,40 @@ class LLMClient:
         prompt: str,
         json_mode: bool = False,
     ) -> tuple[str, int | None, int | None]:
-        api_key = os.environ["OPENAI_API_KEY"]
-        base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-        payload: dict[str, Any] = {
-            "model": model,
-            "temperature": self.config.temperature,
-            "messages": [
-                {"role": "system", "content": system_instruction},
-                {"role": "user", "content": prompt},
-            ],
-        }
-        if json_mode:
-            payload["response_format"] = {"type": "json_object"}
-        resp = httpx.post(
-            f"{base_url}/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}"},
-            json=payload,
-            timeout=self.config.timeout_sec,
+        api_key = os.environ.get("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY must be set for OpenAI provider.")
+        base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+        return self._call_openai_compat(
+            provider_label="OpenAI",
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            system_instruction=system_instruction,
+            prompt=prompt,
+            json_mode=json_mode,
         )
-        resp.raise_for_status()
-        body = resp.json()
-        usage = body.get("usage") or {}
-        return (
-            body["choices"][0]["message"]["content"],
-            usage.get("prompt_tokens"),
-            usage.get("completion_tokens"),
+
+    def _call_groq(
+        self,
+        *,
+        model: str,
+        system_instruction: str,
+        prompt: str,
+        json_mode: bool = False,
+    ) -> tuple[str, int | None, int | None]:
+        api_key = os.environ.get("GROQ_API_KEY")
+        if not api_key:
+            raise RuntimeError("GROQ_API_KEY must be set for Groq provider.")
+        base_url = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+        return self._call_openai_compat(
+            provider_label="Groq",
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            system_instruction=system_instruction,
+            prompt=prompt,
+            json_mode=json_mode,
         )
 
     def _call_anthropic(
@@ -324,29 +652,41 @@ class LLMClient:
         system_instruction: str,
         prompt: str,
     ) -> tuple[str, int | None, int | None]:
-        api_key = os.environ["ANTHROPIC_API_KEY"]
-        resp = httpx.post(
-            "https://api.anthropic.com/v1/messages",
-            headers={
-                "x-api-key": api_key,
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json",
-            },
-            json={
-                "model": model,
-                "max_tokens": 8192,
-                "temperature": self.config.temperature,
-                "system": system_instruction,
-                "messages": [{"role": "user", "content": prompt}],
-            },
-            timeout=self.config.timeout_sec,
-        )
-        resp.raise_for_status()
-        body = resp.json()
-        blocks = body["content"]
-        usage = body.get("usage") or {}
-        return (
-            "".join(b["text"] for b in blocks if b.get("type") == "text"),
-            usage.get("input_tokens"),
-            usage.get("output_tokens"),
-        )
+        api_key = os.environ.get("ANTHROPIC_API_KEY")
+        if not api_key:
+            raise RuntimeError("ANTHROPIC_API_KEY must be set for Anthropic provider.")
+
+        def _invoke_once() -> tuple[str, int | None, int | None]:
+            resp = httpx.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={
+                    "x-api-key": api_key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json={
+                    "model": model,
+                    "max_tokens": 8192,
+                    "temperature": self.config.temperature,
+                    "system": system_instruction,
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+                timeout=self.config.timeout_sec,
+            )
+            resp.raise_for_status()
+            body = resp.json()
+            blocks = body["content"]
+            usage = body.get("usage") or {}
+            return (
+                "".join(b["text"] for b in blocks if b.get("type") == "text"),
+                usage.get("input_tokens"),
+                usage.get("output_tokens"),
+            )
+
+        try:
+            return _run_with_transient_retries(_invoke_once)
+        except httpx.HTTPStatusError as exc:
+            raise RuntimeError(
+                f"Anthropic API HTTP {exc.response.status_code} ({model}): "
+                f"{exc.response.text[:600]}"
+            ) from exc

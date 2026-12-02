@@ -1,5 +1,5 @@
 schema_version = "1.4"
-artifacts = []
+artifacts = ["/workspace/click/src/click"]
 
 [metadata]
 task_id = "click_group_command_aliases"
@@ -11,18 +11,17 @@ difficulty = "medium-hard"
 category = "feature-development"
 subsystem = "click.core.group"
 
-[metadata.harbor.lint]
-ignore = ["shared-verifier", "root-agent"]
-
 [verifier]
 timeout_sec = 300.0
-environment_mode = "shared"
+environment_mode = "separate"
+user = "root"
 collect = []
 
 [verifier.env]
 
 [agent]
 timeout_sec = 600.0
+user = "agent"
 
 [environment]
 network_mode = "public"

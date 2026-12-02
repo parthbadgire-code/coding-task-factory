@@ -1,7 +1,7 @@
 failure_kind: ORACLE_TEST_FAILURE
 nop_reward: 0.0
 oracle_reward: 0.625
-grading_details: {"regression_passed": true, "regression_total": 26, "feature_passed": 5, "feature_total": 8, "reward": 0.625}
+grading_details: {"anti_tamper_passed": true, "regression_passed": true, "regression_total": 26, "feature_passed": 5, "feature_total": 8, "reward": 0.625}
 
 --- verifier/test-stdout.txt ---
 .F...F.F                                                                 [100%]
@@ -32,7 +32,7 @@ E     Use -v to get more diff
 FAILED tests/test_shell_completion_policy.py::test_prefix_matching_case_sensitive_and_insensitive
 FAILED tests/test_shell_completion_policy.py::test_deduplicate_and_limit - As...
 FAILED tests/test_shell_completion_policy.py::test_shell_complete_policy_integration
-3 failed, 5 passed in 0.02s
+3 failed, 5 passed in 0.05s
 
 FINAL: regression=PASS (26), feature=5/8, reward=0.625
 

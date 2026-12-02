@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_02_option_constraints"
+    },
+    "trial_name": "task_02_option_constraints__disDvjk",
+    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\task_02\\nop\\2026-12-02__23-17-17",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "d21fdac8-6652-48b7-84be-b4d2575e32a9"
+}

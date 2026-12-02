@@ -1,0 +1,25 @@
+..F...F                                                                  [100%]
+=================================== FAILURES ===================================
+____________ test_mutually_exclusive_enforced_and_ignores_defaults _____________
+tests/test_option_constraints.py:40: in test_mutually_exclusive_enforced_and_ignores_defaults
+    @option_constraint("mutually_exclusive", "use_json", "use_yaml")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:645: in option_constraint
+    constraint = OptionConstraint(mode, param_names, message=message)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+___ test_direct_parse_args_raises_usage_error_and_respects_resilient_parsing ___
+tests/test_option_constraints.py:117: in test_direct_parse_args_raises_usage_error_and_respects_resilient_parsing
+    constraints=[OptionConstraint("mutually_exclusive", ["a", "b"])],
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+=========================== short test summary info ============================
+FAILED tests/test_option_constraints.py::test_mutually_exclusive_enforced_and_ignores_defaults
+FAILED tests/test_option_constraints.py::test_direct_parse_args_raises_usage_error_and_respects_resilient_parsing
+2 failed, 5 passed in 0.14s
+
+FINAL: regression=PASS (60), feature=5/7, reward=0.7143

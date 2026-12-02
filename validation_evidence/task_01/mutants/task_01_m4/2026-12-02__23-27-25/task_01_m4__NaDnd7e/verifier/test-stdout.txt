@@ -1,0 +1,30 @@
+..F.....F                                                                [100%]
+=================================== FAILURES ===================================
+____________________ test_shorthand_binary_vs_decimal_flag _____________________
+src/click/types.py:1021: in convert
+    byte_val = self._parse_raw_bytes(value)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:1010: in _parse_raw_bytes
+    raise ValueError(f'Unknown byte size unit {unit_raw!r}.')
+E   ValueError: Unknown byte size unit 'K'.
+
+During handling of the above exception, another exception occurred:
+tests/test_byte_size_param_type.py:29: in test_shorthand_binary_vs_decimal_flag
+    assert si.convert("2K", None, None) == 2000
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:1023: in convert
+    self.fail(str(exc), param, ctx)
+src/click/types.py:163: in fail
+    raise BadParameter(message, ctx=ctx, param=param)
+E   click.exceptions.BadParameter: Unknown byte size unit 'K'.
+_________________________ test_cli_runner_integration __________________________
+tests/test_byte_size_param_type.py:98: in test_cli_runner_integration
+    assert ok.exit_code == 0
+E   assert 2 == 0
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+=========================== short test summary info ============================
+FAILED tests/test_byte_size_param_type.py::test_shorthand_binary_vs_decimal_flag
+FAILED tests/test_byte_size_param_type.py::test_cli_runner_integration - asse...
+2 failed, 7 passed in 0.06s
+
+FINAL: regression=PASS (76), feature=7/9, reward=0.7778

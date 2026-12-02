@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\tasks\\task_01_byte_size_param_type"
+    },
+    "trial_name": "task_01_byte_size_param_type__Ma6wgys",
+    "trials_dir": "C:\\Users\\Smit Jain\\Desktop\\Innodata\\coding-task-factory\\validation_evidence\\blind_agent\\tier2\\task_01\\2026-12-03__00-13-30",
+    "agent": {
+        "name": "gemini-cli",
+        "model_name": "gemini/gemini-4-hydrogen"
+    },
+    "job_id": "f54c52f2-119c-45b4-94bf-022ee625e0eb"
+}
