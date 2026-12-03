@@ -18,7 +18,7 @@ Real-world CLIs frequently express dependencies across multiple options (e.g., `
     ```
     Attributes: `mode: str`, `params: tuple[str, ...]`, `message: str | None`.
   - `Command.__init__(..., constraints: Sequence[OptionConstraint] | None = None)`:
-    Stores `self.constraints: list[OptionConstraint]`.
+    Stores `self.constraints: list[OptionConstraint]` (an empty list when `constraints` is `None`).
 - **Module `click.decorators`**:
   - ```python
     def option_constraint(

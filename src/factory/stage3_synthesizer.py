@@ -112,7 +112,7 @@ Real-world CLIs frequently express dependencies across multiple options (e.g., `
     ```
     Attributes: `mode: str`, `params: tuple[str, ...]`, `message: str | None`.
   - `Command.__init__(..., constraints: Sequence[OptionConstraint] | None = None)`:
-    Stores `self.constraints: list[OptionConstraint]`.
+    Stores `self.constraints: list[OptionConstraint]` (an empty list when `constraints` is `None`).
 - **Module `click.decorators`**:
   - ```python
     def option_constraint(
@@ -1299,60 +1299,123 @@ from click.testing import CliRunner
 from click.types import ByteSize
 
 
-def test_top_level_export_and_metavar():
+def test_top_level_export_name_and_metavar():
     assert click.ByteSize is ByteSize
+    assert issubclass(ByteSize, click.ParamType)
+    assert ByteSize.name == "byte_size"
     param = click.Option(["--size"], type=ByteSize())
     ctx = click.Context(click.Command("app"))
     assert ByteSize().get_metavar(param, ctx) == "BYTES"
 
 
-def test_parse_si_and_iec_units_case_insensitive():
+def test_integer_and_plain_byte_inputs():
     bs = ByteSize()
     assert bs.convert(0, None, None) == 0
     assert bs.convert(4096, None, None) == 4096
+    assert bs.convert("512", None, None) == 512
     assert bs.convert("512B", None, None) == 512
+    assert bs.convert("512b", None, None) == 512
+
+
+def test_decimal_si_units_case_insensitive():
+    bs = ByteSize()
     assert bs.convert("2kb", None, None) == 2000
+    assert bs.convert("3MB", None, None) == 3 * 1000**2
+    assert bs.convert("4Gb", None, None) == 4 * 1000**3
+    assert bs.convert("1tB", None, None) == 1000**4
+    assert bs.convert("2PB", None, None) == 2 * 1000**5
+
+
+def test_binary_iec_units_case_insensitive():
+    bs = ByteSize()
+    assert bs.convert("1KiB", None, None) == 1024
+    assert bs.convert("3mib", None, None) == 3 * 1024**2
+    assert bs.convert("2GIB", None, None) == 2 * 1024**3
+    assert bs.convert("1TiB", None, None) == 1024**4
+    assert bs.convert("1pib", None, None) == 1024**5
+
+
+def test_whitespace_around_and_inside_expression_is_ignored():
+    bs = ByteSize()
     assert bs.convert(" 3 MB ", None, None) == 3_000_000
-    assert bs.convert("1.5MiB", None, None) == round(1.5 * 1024 * 1024)
-    assert bs.convert("2GiB", None, None) == 2 * 1024**3
+    assert bs.convert("  1.5 MiB", None, None) == round(1.5 * 1024**2)
+    assert bs.convert("7 KiB  ", None, None) == 7 * 1024
 
 
-def test_shorthand_binary_vs_decimal_flag():
+def test_shorthand_units_follow_binary_flag():
     si = ByteSize(binary=False)
     iec = ByteSize(binary=True)
     assert si.convert("2K", None, None) == 2000
     assert iec.convert("2K", None, None) == 2048
-    assert si.convert("1.5M", None, None) == 1_500_000
-    assert iec.convert("1.5M", None, None) == round(1.5 * 1024**2)
+    assert si.convert("1m", None, None) == 1000**2
+    assert iec.convert("1m", None, None) == 1024**2
+    assert si.convert("1G", None, None) == 1000**3
+    assert iec.convert("1g", None, None) == 1024**3
+    assert iec.convert("1T", None, None) == 1024**4
+    assert iec.convert("1P", None, None) == 1024**5
 
 
-def test_bounds_and_clamping_with_string_limits():
-    bounded = ByteSize(min="1KB", max="1MB", clamp=False)
+def test_fractional_magnitudes_are_rounded_to_int():
+    bs = ByteSize()
+    assert bs.convert("1.5MiB", None, None) == round(1.5 * 1024**2)
+    assert bs.convert("2.5KB", None, None) == 2500
+    assert bs.convert("0.5KiB", None, None) == 512
+    assert bs.convert("1.0004KB", None, None) == 1000
+    assert ByteSize(binary=True).convert("1.5K", None, None) == 1536
+    assert isinstance(bs.convert("2.5KB", None, None), int)
+
+
+def test_out_of_range_values_fail_without_clamp():
+    bounded = ByteSize(min="1KB", max="1MB")
+    assert bounded.clamp is False
     assert bounded.convert("1000", None, None) == 1000
     assert bounded.convert("1000000", None, None) == 1_000_000
-
     with pytest.raises(click.BadParameter):
         bounded.convert("999B", None, None)
     with pytest.raises(click.BadParameter):
         bounded.convert("1000001", None, None)
 
+
+def test_clamp_returns_nearest_bound():
     clamped = ByteSize(min="1KB", max="1MB", clamp=True)
     assert clamped.convert("500B", None, None) == 1000
     assert clamped.convert("5MB", None, None) == 1_000_000
+    assert clamped.convert("2KB", None, None) == 2000
+    only_max = ByteSize(max=2048, clamp=True)
+    assert only_max.convert("1GiB", None, None) == 2048
 
 
-def test_invalid_constructor_bounds_raise_value_error():
+def test_string_bounds_respect_binary_setting_and_attributes():
+    bs = ByteSize(min="1K", max="2M", binary=True)
+    assert bs.min == 1024
+    assert bs.max == 2 * 1024**2
+    assert bs.binary is True
+    assert ByteSize(min="1K").min == 1000
+    assert ByteSize().min is None
+    assert ByteSize().max is None
+
+
+def test_constructor_rejects_invalid_bounds():
     with pytest.raises(ValueError):
         ByteSize(min="2MB", max="1MB")
     with pytest.raises(ValueError):
         ByteSize(min="not-a-size")
     with pytest.raises(ValueError):
         ByteSize(max=-5)
+    with pytest.raises(ValueError):
+        ByteSize(min="-1KB")
 
 
-def test_invalid_inputs_raise_bad_parameter():
+def test_rejects_bool_and_negative_integers():
     bs = ByteSize()
-    for bad in ["", "   ", "-10MB", "abc", "10XB", "nan", "inf", True, -1]:
+    for bad in [True, False, -1, -4096]:
+        with pytest.raises(click.BadParameter):
+            bs.convert(bad, None, None)
+
+
+def test_rejects_malformed_unknown_and_non_finite_strings():
+    bs = ByteSize()
+    for bad in ["", "   ", "-10MB", "abc", "10XB", "10 K B", "1.2.3MB", "nan", "inf", "-inf"]:
         with pytest.raises(click.BadParameter):
             bs.convert(bad, None, None)
 
@@ -1360,6 +1423,7 @@ def test_invalid_inputs_raise_bad_parameter():
 def test_to_info_dict_fields():
     bs = ByteSize(min="1KiB", max="4MiB", binary=True, clamp=True)
     info = bs.to_info_dict()
+    assert info["param_type"] == "ByteSize"
     assert info["name"] == "byte_size"
     assert info["min"] == 1024
     assert info["max"] == 4 * 1024**2
@@ -1367,21 +1431,25 @@ def test_to_info_dict_fields():
     assert info["clamp"] is True
 
 
-def test_format_bytes_helper():
+def test_format_bytes_si_and_iec_output():
     assert ByteSize.format_bytes(0) == "0 B"
     assert ByteSize.format_bytes(500) == "500 B"
     assert ByteSize.format_bytes(1000) == "1 KB"
-    assert ByteSize.format_bytes(1024, binary=True) == "1 KiB"
     assert ByteSize.format_bytes(1_500_000) == "1.5 MB"
+    assert ByteSize.format_bytes(1_234_567) == "1.23 MB"
+    assert ByteSize.format_bytes(1024, binary=True) == "1 KiB"
     assert ByteSize.format_bytes(1536, binary=True) == "1.5 KiB"
-
-    with pytest.raises(ValueError):
-        ByteSize.format_bytes(-1)
-    with pytest.raises(ValueError):
-        ByteSize.format_bytes(True)  # type: ignore[arg-type]
+    assert ByteSize.format_bytes(3 * 1024**3, binary=True) == "3 GiB"
+    assert ByteSize.format_bytes(1000, binary=True) == "1000 B"
 
 
-def test_cli_runner_integration():
+def test_format_bytes_rejects_invalid_input():
+    for bad in [-1, True, 1.5, "10"]:
+        with pytest.raises(ValueError):
+            ByteSize.format_bytes(bad)  # type: ignore[arg-type]
+
+
+def test_cli_runner_option_integration():
     @click.command()
     @click.option("--limit", type=click.ByteSize(min="1KiB", max="10MiB", binary=True))
     def upload(limit):
@@ -1394,7 +1462,10 @@ def test_cli_runner_integration():
 
     bad = runner.invoke(upload, ["--limit", "512B"])
     assert bad.exit_code == 2
-    assert "BYTES" in runner.invoke(upload, ["--help"]).output
+    assert "--limit" in bad.output
+
+    help_out = runner.invoke(upload, ["--help"]).output
+    assert "--limit BYTES" in help_out
 ''',
     ),
     "task_02": (
@@ -1406,21 +1477,55 @@ from click import OptionConstraint, option_constraint
 from click.testing import CliRunner
 
 
-def test_exports_and_constructor_validation():
+def _mentions(output, *names):
+    """Default messages must reference the options by flag or by parameter name."""
+    return all(flag in output or flag.lstrip("-").replace("-", "_") in output for flag in names)
+
+
+def test_top_level_exports():
     assert click.OptionConstraint is OptionConstraint
     assert click.option_constraint is option_constraint
+    assert click.core.OptionConstraint is OptionConstraint
+    assert click.decorators.option_constraint is option_constraint
 
-    with pytest.raises(ValueError):
-        OptionConstraint("invalid_mode", ["a", "b"])
+
+def test_constraint_attributes_and_command_storage():
+    c = OptionConstraint("requires", ["tls", "cert"], message="need cert")
+    assert c.mode == "requires"
+    assert c.params == ("tls", "cert")
+    assert isinstance(c.params, tuple)
+    assert c.message == "need cert"
+    assert OptionConstraint("at_least_one", ["a", "b"]).message is None
+
+    assert click.Command("plain").constraints == []
+    cmd = click.Command(
+        "stored",
+        params=[click.Option(["--a"]), click.Option(["--b"])],
+        constraints=[OptionConstraint("mutually_exclusive", ["a", "b"])],
+    )
+    assert isinstance(cmd.constraints, list)
+    assert len(cmd.constraints) == 1
+    assert cmd.constraints[0].params == ("a", "b")
+
+
+def test_constructor_rejects_invalid_mode():
+    for bad_mode in ["invalid_mode", "MUTUALLY_EXCLUSIVE", "", "xor"]:
+        with pytest.raises(ValueError):
+            OptionConstraint(bad_mode, ["a", "b"])
+
+
+def test_constructor_rejects_bad_parameter_name_lists():
     with pytest.raises(ValueError):
         OptionConstraint("mutually_exclusive", ["only_one"])
     with pytest.raises(ValueError):
+        OptionConstraint("required_together", [])
+    with pytest.raises(ValueError):
         OptionConstraint("mutually_exclusive", ["a", "a"])
     with pytest.raises(ValueError):
-        OptionConstraint("mutually_exclusive", ["a", " "])
+        OptionConstraint("at_least_one", ["a", ""])
 
 
-def test_unknown_param_name_raises_value_error():
+def test_unknown_param_name_rejected_on_command_and_decorator():
     with pytest.raises(ValueError):
         click.Command(
             "bad",
@@ -1436,25 +1541,72 @@ def test_unknown_param_name_raises_value_error():
             pass
 
 
-def test_mutually_exclusive_enforced_and_ignores_defaults():
+def test_mutually_exclusive_rejects_two_explicit_options():
     @click.command()
     @option_constraint("mutually_exclusive", "use_json", "use_yaml")
-    @click.option("--use-json", is_flag=True, default=False)
-    @click.option("--use-yaml", is_flag=True, default=True)
+    @click.option("--use-json", is_flag=True)
+    @click.option("--use-yaml", is_flag=True)
     def fmt(use_json, use_yaml):
         click.echo(f"{use_json}:{use_yaml}")
 
     runner = CliRunner()
     assert runner.invoke(fmt, []).exit_code == 0
-    assert runner.invoke(fmt, ["--use-json"]).exit_code == 0
+    assert runner.invoke(fmt, ["--use-json"]).output.strip() == "True:False"
     assert runner.invoke(fmt, ["--use-yaml"]).exit_code == 0
 
     res = runner.invoke(fmt, ["--use-json", "--use-yaml"])
     assert res.exit_code == 2
-    assert "mutually exclusive" in res.output.lower()
+    assert _mentions(res.output, "--use-json", "--use-yaml")
 
 
-def test_required_together_with_envvars():
+def test_mutually_exclusive_ignores_default_values():
+    @click.command()
+    @option_constraint("mutually_exclusive", "level", "quiet")
+    @click.option("--level", type=int, default=3)
+    @click.option("--quiet", is_flag=True, default=True)
+    def log(level, quiet):
+        click.echo(f"{level}:{quiet}")
+
+    runner = CliRunner()
+    assert runner.invoke(log, []).output.strip() == "3:True"
+    assert runner.invoke(log, ["--level", "5"]).exit_code == 0
+    assert runner.invoke(log, ["--quiet"]).exit_code == 0
+    assert runner.invoke(log, ["--level", "5", "--quiet"]).exit_code == 2
+
+
+def test_default_map_values_do_not_count_as_supplied():
+    @click.command()
+    @option_constraint("mutually_exclusive", "src", "url")
+    @click.option("--src")
+    @click.option("--url")
+    def fetch(src, url):
+        click.echo(f"{src}:{url}")
+
+    runner = CliRunner()
+    res = runner.invoke(fetch, ["--url", "http://x"], default_map={"src": "local"})
+    assert res.exit_code == 0
+    assert res.output.strip() == "local:http://x"
+
+
+def test_required_together_on_command_line():
+    @click.command()
+    @option_constraint("required_together", "user", "token")
+    @click.option("--user")
+    @click.option("--token")
+    def auth(user, token):
+        click.echo(f"{user}:{token}")
+
+    runner = CliRunner()
+    assert runner.invoke(auth, []).exit_code == 0
+    assert runner.invoke(auth, ["--user", "alice", "--token", "sec"]).exit_code == 0
+
+    res = runner.invoke(auth, ["--user", "alice"])
+    assert res.exit_code == 2
+    assert _mentions(res.output, "--token")
+    assert runner.invoke(auth, ["--token", "sec"]).exit_code == 2
+
+
+def test_required_together_counts_environment_variables():
     @click.command()
     @option_constraint("required_together", "user", "token")
     @click.option("--user", envvar="APP_USER")
@@ -1463,18 +1615,14 @@ def test_required_together_with_envvars():
         click.echo(f"{user}:{token}")
 
     runner = CliRunner()
-    assert runner.invoke(auth, []).exit_code == 0
-    assert runner.invoke(auth, ["--user", "alice", "--token", "sec"]).exit_code == 0
-    assert runner.invoke(auth, ["--user", "alice"], env={"APP_TOKEN": "sec"}).exit_code == 0
-
-    fail_cli = runner.invoke(auth, ["--user", "alice"])
-    assert fail_cli.exit_code == 2
-
-    fail_env = runner.invoke(auth, [], env={"APP_TOKEN": "sec"})
-    assert fail_env.exit_code == 2
+    ok = runner.invoke(auth, ["--user", "alice"], env={"APP_TOKEN": "sec"})
+    assert ok.exit_code == 0
+    assert ok.output.strip() == "alice:sec"
+    assert runner.invoke(auth, [], env={"APP_USER": "a", "APP_TOKEN": "b"}).exit_code == 0
+    assert runner.invoke(auth, [], env={"APP_TOKEN": "sec"}).exit_code == 2
 
 
-def test_at_least_one_and_help_bypass():
+def test_at_least_one_uses_custom_message():
     @click.command()
     @option_constraint("at_least_one", "file_path", "stdin", message="Provide --file-path or --stdin.")
     @click.option("--file-path")
@@ -1483,22 +1631,36 @@ def test_at_least_one_and_help_bypass():
         click.echo("ok")
 
     runner = CliRunner()
-    help_res = runner.invoke(read_cmd, ["--help"])
-    assert help_res.exit_code == 0
-
     fail_res = runner.invoke(read_cmd, [])
     assert fail_res.exit_code == 2
     assert "Provide --file-path or --stdin." in fail_res.output
-
     assert runner.invoke(read_cmd, ["--stdin"]).exit_code == 0
+    assert runner.invoke(read_cmd, ["--file-path", "x.txt"]).exit_code == 0
 
 
-def test_requires_mode_and_decorator_ordering():
+def test_help_works_despite_unsatisfied_constraints():
     @click.command()
+    @option_constraint("at_least_one", "alpha", "beta")
+    @option_constraint("required_together", "alpha", "beta")
+    @click.option("--alpha")
+    @click.option("--beta")
+    def cmd(alpha, beta):
+        click.echo("ran")
+
+    runner = CliRunner()
+    help_res = runner.invoke(cmd, ["--help"])
+    assert help_res.exit_code == 0
+    assert "--alpha" in help_res.output
+    assert "ran" not in help_res.output
+    assert runner.invoke(cmd, []).exit_code == 2
+
+
+def test_requires_mode_is_one_directional():
+    @click.command()
+    @option_constraint("requires", "tls", "cert", "key")
     @click.option("--tls", is_flag=True)
     @click.option("--cert")
     @click.option("--key")
-    @option_constraint("requires", "tls", "cert", "key")
     def serve(tls, cert, key):
         click.echo(f"{tls}:{cert}:{key}")
 
@@ -1507,21 +1669,60 @@ def test_requires_mode_and_decorator_ordering():
     assert runner.invoke(serve, ["--cert", "c.pem"]).exit_code == 0
     assert runner.invoke(serve, ["--tls", "--cert", "c.pem", "--key", "k.pem"]).exit_code == 0
 
-    fail_res = runner.invoke(serve, ["--tls", "--cert", "c.pem"])
-    assert fail_res.exit_code == 2
+    res = runner.invoke(serve, ["--tls", "--cert", "c.pem"])
+    assert res.exit_code == 2
+    assert _mentions(res.output, "--key")
+    assert runner.invoke(serve, ["--tls"]).exit_code == 2
 
 
-def test_direct_parse_args_raises_usage_error_and_respects_resilient_parsing():
+def test_decorator_order_relative_to_command_and_options():
+    @option_constraint("mutually_exclusive", "fast", "safe")
+    @click.command()
+    @click.option("--fast", is_flag=True)
+    @click.option("--safe", is_flag=True)
+    def above(fast, safe):
+        pass
+
+    @click.command()
+    @click.option("--fast", is_flag=True)
+    @click.option("--safe", is_flag=True)
+    @option_constraint("mutually_exclusive", "fast", "safe")
+    def below(fast, safe):
+        pass
+
+    runner = CliRunner()
+    for cmd in (above, below):
+        assert len(cmd.constraints) == 1
+        assert runner.invoke(cmd, ["--fast"]).exit_code == 0
+        assert runner.invoke(cmd, ["--fast", "--safe"]).exit_code == 2
+
+
+def test_make_context_raises_usage_error_on_violation():
     cmd = click.Command(
         "direct",
         params=[click.Option(["--a"], is_flag=True), click.Option(["--b"], is_flag=True)],
-        constraints=[OptionConstraint("mutually_exclusive", ["a", "b"])],
+        constraints=[OptionConstraint("mutually_exclusive", ["a", "b"], message="pick one")],
     )
-    with pytest.raises(click.UsageError):
+    with pytest.raises(click.UsageError) as exc_info:
         cmd.make_context("direct", ["--a", "--b"])
+    assert exc_info.value.message == "pick one"
+    assert exc_info.value.ctx is not None
+    assert cmd.make_context("direct", ["--a"]).params == {"a": True, "b": False}
 
+
+def test_resilient_parsing_skips_constraint_validation():
+    cmd = click.Command(
+        "direct",
+        params=[click.Option(["--a"], is_flag=True), click.Option(["--b"], is_flag=True)],
+        constraints=[
+            OptionConstraint("mutually_exclusive", ["a", "b"]),
+            OptionConstraint("at_least_one", ["a", "b"]),
+        ],
+    )
     ctx = cmd.make_context("direct", ["--a", "--b"], resilient_parsing=True)
-    assert ctx.params["a"] is True
+    assert ctx.params == {"a": True, "b": True}
+    empty = cmd.make_context("direct", [], resilient_parsing=True)
+    assert empty.params == {"a": False, "b": False}
 ''',
     ),
     "task_03": (
