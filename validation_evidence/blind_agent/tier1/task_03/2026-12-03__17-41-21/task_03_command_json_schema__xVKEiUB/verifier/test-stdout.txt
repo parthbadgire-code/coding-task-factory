@@ -1,0 +1,27 @@
+.F............FF                                                         [100%]
+=================================== FAILURES ===================================
+___________________ test_rejects_non_command_with_type_error ___________________
+tests/test_command_json_schema.py:27: in test_rejects_non_command_with_type_error
+    format_json_schema(bad)  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^
+src/click/formatting.py:408: in format_json_schema
+    ctx = Context(cmd, info_name=cmd.name or "")
+                                 ^^^^^^^^
+E   AttributeError: 'str' object has no attribute 'name'
+___________ test_group_subcommands_are_recursive_and_respect_hidden ____________
+tests/test_command_json_schema.py:259: in test_group_subcommands_are_recursive_and_respect_hidden
+    subs = schema["x-click-subcommands"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'x-click-subcommands'
+____ test_required_params_do_not_trigger_parsing_and_output_is_serializable ____
+tests/test_command_json_schema.py:287: in test_required_params_do_not_trigger_parsing_and_output_is_serializable
+    assert schema["x-click-subcommands"]["run"]["required"] == ["job"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'x-click-subcommands'
+=========================== short test summary info ============================
+FAILED tests/test_command_json_schema.py::test_rejects_non_command_with_type_error
+FAILED tests/test_command_json_schema.py::test_group_subcommands_are_recursive_and_respect_hidden
+FAILED tests/test_command_json_schema.py::test_required_params_do_not_trigger_parsing_and_output_is_serializable
+3 failed, 13 passed in 0.06s
+
+FINAL: regression=PASS (51), feature=13/16, reward=0.8125

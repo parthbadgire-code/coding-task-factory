@@ -1,0 +1,35 @@
+........FF....F.F                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_track_filesystem_missing_or_non_directory_raises _____________
+tests/test_clirunner_fs_trace.py:127: in test_track_filesystem_missing_or_non_directory_raises
+    with pytest.raises(FileNotFoundError):
+E   Failed: DID NOT RAISE FileNotFoundError
+____________________ test_track_filesystem_defaults_to_cwd _____________________
+/workspace/click/tests/test_clirunner_fs_trace.py:137: in test_track_filesystem_defaults_to_cwd
+    assert diff.created == ("here.txt",)
+E   AssertionError: assert () == ('here.txt',)
+E     
+E     Right contains one more item: 'here.txt'
+E     Use -v to get more diff
+____________ test_invoke_defaults_fs_root_to_cwd_and_validates_root ____________
+/workspace/click/tests/test_clirunner_fs_trace.py:223: in test_invoke_defaults_fs_root_to_cwd_and_validates_root
+    assert res.fs_changes.created == ("cwd_file.txt",)
+E   AssertionError: assert () == ('cwd_file.txt',)
+E     
+E     Right contains one more item: 'cwd_file.txt'
+E     Use -v to get more diff
+_______________ test_history_records_results_in_order_and_clears _______________
+tests/test_clirunner_fs_trace.py:254: in test_history_records_results_in_order_and_clears
+    assert runner.history == [r1, r2, r3]
+E   assert [] == [<Result okay...<Result okay>]
+E     
+E     Right contains 3 more items, first extra item: <Result okay>
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_missing_or_non_directory_raises
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_defaults_to_cwd
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd_and_validates_root
+FAILED tests/test_clirunner_fs_trace.py::test_history_records_results_in_order_and_clears
+4 failed, 13 passed in 0.11s
+
+FINAL: regression=PASS (26), feature=13/17, reward=0.7647

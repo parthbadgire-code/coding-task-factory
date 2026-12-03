@@ -1,0 +1,62 @@
+.....FFFFFF...FF                                                         [100%]
+=================================== FAILURES ===================================
+________________________ test_scalar_param_type_mapping ________________________
+tests/test_command_json_schema.py:86: in test_scalar_param_type_mapping
+    assert props["i"]["type"] == "integer"
+E   AssertionError: assert 'string' == 'integer'
+E     
+E     - integer
+E     + string
+________________________ test_uuid_and_datetime_formats ________________________
+tests/test_command_json_schema.py:104: in test_uuid_and_datetime_formats
+    assert props["request_id"]["format"] == "uuid"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'format'
+______________________ test_choice_string_and_mixed_enums ______________________
+tests/test_command_json_schema.py:118: in test_choice_string_and_mixed_enums
+    assert props["env"]["enum"] == ["dev", "prod"]
+           ^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'enum'
+_______________________ test_int_and_float_range_bounds ________________________
+tests/test_command_json_schema.py:133: in test_int_and_float_range_bounds
+    assert props["replicas"]["type"] == "integer"
+E   AssertionError: assert 'string' == 'integer'
+E     
+E     - integer
+E     + string
+_______________ test_tuple_uses_prefix_items_without_outer_array _______________
+tests/test_command_json_schema.py:154: in test_tuple_uses_prefix_items_without_outer_array
+    assert props["coord"]["type"] == "array"
+E   AssertionError: assert 'string' == 'array'
+E     
+E     - array
+E     + string
+____________________ test_multiple_and_nargs_produce_arrays ____________________
+tests/test_command_json_schema.py:173: in test_multiple_and_nargs_produce_arrays
+    assert props["tag"]["type"] == "array"
+E   AssertionError: assert 'string' == 'array'
+E     
+E     - array
+E     + string
+___________ test_group_subcommands_are_recursive_and_respect_hidden ____________
+tests/test_command_json_schema.py:259: in test_group_subcommands_are_recursive_and_respect_hidden
+    subs = schema["x-click-subcommands"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'x-click-subcommands'
+____ test_required_params_do_not_trigger_parsing_and_output_is_serializable ____
+tests/test_command_json_schema.py:287: in test_required_params_do_not_trigger_parsing_and_output_is_serializable
+    assert schema["x-click-subcommands"]["run"]["required"] == ["job"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'x-click-subcommands'
+=========================== short test summary info ============================
+FAILED tests/test_command_json_schema.py::test_scalar_param_type_mapping - As...
+FAILED tests/test_command_json_schema.py::test_uuid_and_datetime_formats - Ke...
+FAILED tests/test_command_json_schema.py::test_choice_string_and_mixed_enums
+FAILED tests/test_command_json_schema.py::test_int_and_float_range_bounds - A...
+FAILED tests/test_command_json_schema.py::test_tuple_uses_prefix_items_without_outer_array
+FAILED tests/test_command_json_schema.py::test_multiple_and_nargs_produce_arrays
+FAILED tests/test_command_json_schema.py::test_group_subcommands_are_recursive_and_respect_hidden
+FAILED tests/test_command_json_schema.py::test_required_params_do_not_trigger_parsing_and_output_is_serializable
+8 failed, 8 passed in 0.06s
+
+FINAL: regression=PASS (51), feature=8/16, reward=0.5

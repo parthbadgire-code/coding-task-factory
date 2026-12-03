@@ -1,0 +1,50 @@
+
+==================================== ERRORS ====================================
+______________ ERROR collecting tests/test_option_constraints.py _______________
+ImportError while importing test module '/workspace/click/tests/test_option_constraints.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_option_constraints.py:4: in <module>
+    from click import OptionConstraint, option_constraint
+E   ImportError: cannot import name 'OptionConstraint' from 'click' (/workspace/click/src/click/__init__.py)
+=========================== short test summary info ============================
+ERROR tests/test_option_constraints.py
+1 error in 0.03s
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_top_level_exports
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_constraint_attributes_and_command_storage
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_constructor_rejects_invalid_mode
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_constructor_rejects_bad_parameter_name_lists
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_unknown_param_name_rejected_on_command_and_decorator
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_mutually_exclusive_rejects_two_explicit_options
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_mutually_exclusive_ignores_default_values
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_default_map_values_do_not_count_as_supplied
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_required_together_on_command_line
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_required_together_counts_environment_variables
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_at_least_one_uses_custom_message
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_help_works_despite_unsatisfied_constraints
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_requires_mode_is_one_directional
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_decorator_order_relative_to_command_and_options
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_make_context_raises_usage_error_on_violation
+
+ERROR: found no collectors for /workspace/click/tests/test_option_constraints.py::test_resilient_parsing_skips_constraint_validation
+
+
+FINAL: regression=PASS (60), feature=0/16, reward=0.0

@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_04_group_command_aliases"
+  },
+  "trial_name": "task_04_group_command_aliases__TgFpno6",
+  "trials_dir": "<repo>/validation_evidence/blind_agent/tier1/task_04/2026-12-03__17-41-55",
+  "agent": {
+    "name": "factory.blind_agent:FactoryBlindAgent",
+    "model_name": "reference/tier1-partial"
+  },
+  "job_id": "9fc519bd-b052-4b86-b6ae-83562f7afb7d"
+}

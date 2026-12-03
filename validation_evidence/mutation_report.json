@@ -1,8 +1,8 @@
 [
   {
     "task_id": "task_01",
-    "total_mutants": 4,
-    "killed_mutants": 4,
+    "total_mutants": 6,
+    "killed_mutants": 6,
     "kill_rate": 100.0,
     "mutants": [
       {
@@ -10,7 +10,7 @@
         "operator": "M1_boundary_flip",
         "target_file": "src/click/types.py",
         "description": "Flip Eq->NotEq at src/click/types.py:1564",
-        "reward": 0.8889,
+        "reward": 0.9412,
         "killed": true
       },
       {
@@ -18,7 +18,7 @@
         "operator": "M2_error_suppression",
         "target_file": "src/click/types.py",
         "description": "Suppress error raise/fail at src/click/types.py:1476",
-        "reward": 0.8889,
+        "reward": 0.9412,
         "killed": true
       },
       {
@@ -26,7 +26,7 @@
         "operator": "M3_constant_perturbation",
         "target_file": "src/click/types.py",
         "description": "Mutate constant 1->2 at src/click/types.py:1441",
-        "reward": 0.8889,
+        "reward": 0.8824,
         "killed": true
       },
       {
@@ -34,15 +34,31 @@
         "operator": "M4_branch_omission",
         "target_file": "src/click/types.py",
         "description": "Disable conditional branch at src/click/types.py:1514",
-        "reward": 0.7778,
+        "reward": 0.7647,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_01_m5",
+        "operator": "M5_return_none_or_empty",
+        "target_file": "src/click/types.py",
+        "description": "Return None instead of computed value at src/click/types.py:1520",
+        "reward": 0.2941,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_01_m6",
+        "operator": "M6_boolean_logic_flip",
+        "target_file": "src/click/types.py",
+        "description": "Flip Or->And at src/click/types.py:1506",
+        "reward": 0.8824,
         "killed": true
       }
     ]
   },
   {
     "task_id": "task_02",
-    "total_mutants": 4,
-    "killed_mutants": 4,
+    "total_mutants": 6,
+    "killed_mutants": 6,
     "kill_rate": 100.0,
     "mutants": [
       {
@@ -50,7 +66,7 @@
         "operator": "M1_boundary_flip",
         "target_file": "src/click/core.py",
         "description": "Flip Lt->LtE at src/click/core.py:980",
-        "reward": 0.4286,
+        "reward": 0.3125,
         "killed": true
       },
       {
@@ -58,7 +74,7 @@
         "operator": "M2_error_suppression",
         "target_file": "src/click/core.py",
         "description": "Suppress error raise/fail at src/click/core.py:976",
-        "reward": 0.8571,
+        "reward": 0.9375,
         "killed": true
       },
       {
@@ -66,7 +82,7 @@
         "operator": "M3_constant_perturbation",
         "target_file": "src/click/core.py",
         "description": "Mutate constant 'mutually_exclusive'->'noop_exclusive' at src/click/core.py:965",
-        "reward": 0.7143,
+        "reward": 0.5625,
         "killed": true
       },
       {
@@ -74,15 +90,31 @@
         "operator": "M4_branch_omission",
         "target_file": "src/click/core.py",
         "description": "Disable conditional branch at src/click/core.py:1033",
-        "reward": 0.8571,
+        "reward": 0.9375,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_02_m5",
+        "operator": "M5_return_none_or_empty",
+        "target_file": "src/click/core.py",
+        "description": "Return None instead of computed value at src/click/core.py:1174",
+        "reward": 0.4375,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_02_m6",
+        "operator": "M6_boolean_logic_flip",
+        "target_file": "src/click/core.py",
+        "description": "Flip Or->And at src/click/core.py:982",
+        "reward": 0.9375,
         "killed": true
       }
     ]
   },
   {
     "task_id": "task_03",
-    "total_mutants": 4,
-    "killed_mutants": 4,
+    "total_mutants": 6,
+    "killed_mutants": 6,
     "kill_rate": 100.0,
     "mutants": [
       {
@@ -90,39 +122,55 @@
         "operator": "M3_constant_perturbation",
         "target_file": "src/click/core.py",
         "description": "Flip boolean False->True at src/click/core.py:1080",
-        "reward": 0.75,
+        "reward": 0.9375,
         "killed": true
       },
       {
         "mutant_id": "task_03_m2",
-        "operator": "M1_boundary_flip",
-        "target_file": "src/click/formatting.py",
-        "description": "Flip Eq->NotEq at src/click/formatting.py:415",
-        "reward": 0.25,
+        "operator": "M5_return_none_or_empty",
+        "target_file": "src/click/core.py",
+        "description": "Return None instead of computed value at src/click/core.py:1084",
+        "reward": 0.875,
         "killed": true
       },
       {
         "mutant_id": "task_03_m3",
-        "operator": "M2_error_suppression",
+        "operator": "M1_boundary_flip",
         "target_file": "src/click/formatting.py",
-        "description": "Suppress error raise/fail at src/click/formatting.py:408",
-        "reward": 0.75,
+        "description": "Flip Eq->NotEq at src/click/formatting.py:415",
+        "reward": 0.1875,
         "killed": true
       },
       {
         "mutant_id": "task_03_m4",
+        "operator": "M2_error_suppression",
+        "target_file": "src/click/formatting.py",
+        "description": "Suppress error raise/fail at src/click/formatting.py:408",
+        "reward": 0.9375,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_03_m5",
         "operator": "M4_branch_omission",
         "target_file": "src/click/formatting.py",
         "description": "Disable conditional branch at src/click/formatting.py:469",
-        "reward": 0.75,
+        "reward": 0.9375,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_03_m6",
+        "operator": "M6_boolean_logic_flip",
+        "target_file": "src/click/formatting.py",
+        "description": "Flip And->Or at src/click/formatting.py:364",
+        "reward": 0.9375,
         "killed": true
       }
     ]
   },
   {
     "task_id": "task_04",
-    "total_mutants": 4,
-    "killed_mutants": 4,
+    "total_mutants": 6,
+    "killed_mutants": 6,
     "kill_rate": 100.0,
     "mutants": [
       {
@@ -130,7 +178,7 @@
         "operator": "M1_boundary_flip",
         "target_file": "src/click/core.py",
         "description": "Flip Eq->NotEq at src/click/core.py:1832",
-        "reward": 0.0,
+        "reward": 0.0667,
         "killed": true
       },
       {
@@ -138,7 +186,7 @@
         "operator": "M2_error_suppression",
         "target_file": "src/click/core.py",
         "description": "Suppress error raise/fail at src/click/core.py:1820",
-        "reward": 0.75,
+        "reward": 0.9333,
         "killed": true
       },
       {
@@ -154,15 +202,31 @@
         "operator": "M4_branch_omission",
         "target_file": "src/click/core.py",
         "description": "Disable conditional branch at src/click/core.py:1842",
-        "reward": 0.75,
+        "reward": 0.9333,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_04_m5",
+        "operator": "M5_return_none_or_empty",
+        "target_file": "src/click/core.py",
+        "description": "Return None instead of computed value at src/click/core.py:1858",
+        "reward": 0.6,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_04_m6",
+        "operator": "M6_boolean_logic_flip",
+        "target_file": "src/click/core.py",
+        "description": "Flip Or->And at src/click/core.py:1828",
+        "reward": 0.9333,
         "killed": true
       }
     ]
   },
   {
     "task_id": "task_05",
-    "total_mutants": 4,
-    "killed_mutants": 4,
+    "total_mutants": 6,
+    "killed_mutants": 6,
     "kill_rate": 100.0,
     "mutants": [
       {
@@ -170,7 +234,7 @@
         "operator": "M1_boundary_flip",
         "target_file": "src/click/testing.py",
         "description": "Flip NotEq->Eq at src/click/testing.py:449",
-        "reward": 0.6667,
+        "reward": 0.7647,
         "killed": true
       },
       {
@@ -178,7 +242,7 @@
         "operator": "M2_error_suppression",
         "target_file": "src/click/testing.py",
         "description": "Suppress error raise/fail at src/click/testing.py:439",
-        "reward": 0.8333,
+        "reward": 0.8824,
         "killed": true
       },
       {
@@ -186,7 +250,7 @@
         "operator": "M3_constant_perturbation",
         "target_file": "src/click/testing.py",
         "description": "Flip boolean False->True at src/click/testing.py:410",
-        "reward": 0.8333,
+        "reward": 0.9412,
         "killed": true
       },
       {
@@ -194,7 +258,23 @@
         "operator": "M4_branch_omission",
         "target_file": "src/click/testing.py",
         "description": "Disable conditional branch at src/click/testing.py:727",
-        "reward": 0.6667,
+        "reward": 0.8235,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_05_m5",
+        "operator": "M5_return_none_or_empty",
+        "target_file": "src/click/testing.py",
+        "description": "Return None instead of computed value at src/click/testing.py:264",
+        "reward": 0.4118,
+        "killed": true
+      },
+      {
+        "mutant_id": "task_05_m6",
+        "operator": "M6_boolean_logic_flip",
+        "target_file": "src/click/testing.py",
+        "description": "Flip Or->And at src/click/testing.py:259",
+        "reward": 0.8235,
         "killed": true
       }
     ]

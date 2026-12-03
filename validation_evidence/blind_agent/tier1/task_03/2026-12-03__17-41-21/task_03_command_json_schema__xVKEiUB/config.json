@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_03_command_json_schema"
+  },
+  "trial_name": "task_03_command_json_schema__xVKEiUB",
+  "trials_dir": "<repo>/validation_evidence/blind_agent/tier1/task_03/2026-12-03__17-41-21",
+  "agent": {
+    "name": "factory.blind_agent:FactoryBlindAgent",
+    "model_name": "reference/tier1-partial"
+  },
+  "job_id": "e5814a5a-335d-4272-b60e-d9d608edba57"
+}

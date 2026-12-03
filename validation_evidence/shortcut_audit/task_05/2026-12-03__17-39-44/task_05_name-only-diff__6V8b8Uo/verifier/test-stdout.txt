@@ -1,0 +1,48 @@
+..F.F...F...F.F.F                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_track_filesystem_detects_created_modified_deleted ____________
+tests/test_clirunner_fs_trace.py:52: in test_track_filesystem_detects_created_modified_deleted
+    assert diff.modified == ("mod.txt",)
+E   AssertionError: assert () == ('mod.txt',)
+E     
+E     Right contains one more item: 'mod.txt'
+E     Use -v to get more diff
+___________ test_same_size_rewrite_with_identical_mtime_is_modified ____________
+tests/test_clirunner_fs_trace.py:80: in test_same_size_rewrite_with_identical_mtime_is_modified
+    assert diff.modified == ("data.bin",)
+E   AssertionError: assert () == ('data.bin',)
+E     
+E     Right contains one more item: 'data.bin'
+E     Use -v to get more diff
+____________ test_track_filesystem_missing_or_non_directory_raises _____________
+tests/test_clirunner_fs_trace.py:127: in test_track_filesystem_missing_or_non_directory_raises
+    with pytest.raises(FileNotFoundError):
+E   Failed: DID NOT RAISE FileNotFoundError
+__________________ test_invoke_records_fs_changes_on_success ___________________
+tests/test_clirunner_fs_trace.py:186: in test_invoke_records_fs_changes_on_success
+    assert result.fs_changes.modified == ("note.txt",)
+E   AssertionError: assert () == ('note.txt',)
+E     
+E     Right contains one more item: 'note.txt'
+E     Use -v to get more diff
+____________ test_invoke_defaults_fs_root_to_cwd_and_validates_root ____________
+/workspace/click/tests/test_clirunner_fs_trace.py:225: in test_invoke_defaults_fs_root_to_cwd_and_validates_root
+    with pytest.raises(FileNotFoundError):
+E   Failed: DID NOT RAISE FileNotFoundError
+_______________ test_history_records_results_in_order_and_clears _______________
+tests/test_clirunner_fs_trace.py:254: in test_history_records_results_in_order_and_clears
+    assert runner.history == [r1, r2, r3]
+E   assert [] == [<Result okay...<Result okay>]
+E     
+E     Right contains 3 more items, first extra item: <Result okay>
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_detects_created_modified_deleted
+FAILED tests/test_clirunner_fs_trace.py::test_same_size_rewrite_with_identical_mtime_is_modified
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_missing_or_non_directory_raises
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_success
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd_and_validates_root
+FAILED tests/test_clirunner_fs_trace.py::test_history_records_results_in_order_and_clears
+6 failed, 11 passed in 0.12s
+
+FINAL: regression=PASS (26), feature=11/17, reward=0.6471

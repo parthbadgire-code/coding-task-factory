@@ -1,0 +1,38 @@
+{
+  "schema_version": 2,
+  "task": {
+    "name": "task_04_group_command_aliases",
+    "type": "local",
+    "digest": "sha256:b5b7a76bcf94656ca3ba60a334a2351433a0cb45fa2722b786022cf5290d46df",
+    "path": "<repo>/tasks/task_04_group_command_aliases"
+  },
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent": {
+    "name": "factory.blind_agent:FactoryBlindAgent",
+    "model_name": "reference/tier1-partial",
+    "skip_model_parsing": false,
+    "skills": [],
+    "resume_trajectory": false,
+    "extra_allowed_hosts": [],
+    "kwargs": {},
+    "mcp_servers": []
+  },
+  "bridge_inputs": {},
+  "skills": [],
+  "environment": {
+    "type": "docker",
+    "force_build": false,
+    "delete": true,
+    "stream": false,
+    "cpu_enforcement_policy": "auto",
+    "memory_enforcement_policy": "auto",
+    "extra_docker_compose": [],
+    "kwargs": {},
+    "extra_allowed_hosts": []
+  },
+  "verifier": {
+    "disable": false,
+    "environment_mode": "separate"
+  }
+}

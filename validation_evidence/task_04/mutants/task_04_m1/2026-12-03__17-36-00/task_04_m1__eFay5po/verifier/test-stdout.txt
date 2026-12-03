@@ -1,0 +1,147 @@
+FFFFFFFFFFFF.FF                                                          [100%]
+=================================== FAILURES ===================================
+___________________ test_command_decorator_aliases_dispatch ____________________
+tests/test_group_command_aliases.py:25: in test_command_decorator_aliases_dispatch
+    cli = _make_cli()
+          ^^^^^^^^^^^
+tests/test_group_command_aliases.py:12: in _make_cli
+    @cli.command(aliases=["co", "chk"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'co' cannot be identical to command name 'checkout'.
+_______________ test_get_aliases_registration_order_and_unknown ________________
+tests/test_group_command_aliases.py:34: in test_get_aliases_registration_order_and_unknown
+    cli = _make_cli()
+          ^^^^^^^^^^^
+tests/test_group_command_aliases.py:12: in _make_cli
+    @cli.command(aliases=["co", "chk"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'co' cannot be identical to command name 'checkout'.
+_________________ test_group_decorator_aliases_nested_dispatch _________________
+tests/test_group_command_aliases.py:47: in test_group_decorator_aliases_nested_dispatch
+    @cli.group(aliases=["cfg"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1425: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'cfg' cannot be identical to command name 'config'.
+_______________ test_add_command_with_aliases_and_explicit_name ________________
+tests/test_group_command_aliases.py:76: in test_add_command_with_aliases_and_explicit_name
+    cli.add_command(remove, aliases=["rm", "del"])
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'rm' cannot be identical to command name 'remove'.
+________________ test_get_command_resolves_alias_and_canonical _________________
+tests/test_group_command_aliases.py:88: in test_get_command_resolves_alias_and_canonical
+    cli = _make_cli()
+          ^^^^^^^^^^^
+tests/test_group_command_aliases.py:12: in _make_cli
+    @cli.command(aliases=["co", "chk"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'co' cannot be identical to command name 'checkout'.
+_________________ test_resolve_command_returns_canonical_name __________________
+tests/test_group_command_aliases.py:98: in test_resolve_command_returns_canonical_name
+    cli = _make_cli()
+          ^^^^^^^^^^^
+tests/test_group_command_aliases.py:12: in _make_cli
+    @cli.command(aliases=["co", "chk"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'co' cannot be identical to command name 'checkout'.
+_____________ test_info_name_and_invoked_subcommand_are_canonical ______________
+tests/test_group_command_aliases.py:112: in test_info_name_and_invoked_subcommand_are_canonical
+    @cli.command(aliases=["co"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'co' cannot be identical to command name 'checkout'.
+_______________ test_list_commands_returns_canonical_names_only ________________
+tests/test_group_command_aliases.py:127: in test_list_commands_returns_canonical_names_only
+    @cli.command(aliases=["ls", "dir"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'ls' cannot be identical to command name 'list-files'.
+________________ test_help_lists_aliases_next_to_canonical_name ________________
+tests/test_group_command_aliases.py:143: in test_help_lists_aliases_next_to_canonical_name
+    @cli.command(aliases=["ls", "dir"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'ls' cannot be identical to command name 'list-files'.
+________________ test_help_columns_align_using_full_alias_label ________________
+tests/test_group_command_aliases.py:165: in test_help_columns_align_using_full_alias_label
+    @cli.command(aliases=["ls", "dir"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'ls' cannot be identical to command name 'list-files'.
+____________________ test_chained_group_dispatches_aliases _____________________
+tests/test_group_command_aliases.py:194: in test_chained_group_dispatches_aliases
+    cli.add_command(build, aliases=["b"])
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'b' cannot be identical to command name 'build'.
+_________________ test_token_normalize_func_applies_to_aliases _________________
+tests/test_group_command_aliases.py:207: in test_token_normalize_func_applies_to_aliases
+    @cli.command(aliases=["co"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'co' cannot be identical to command name 'checkout'.
+___________________ test_rejects_duplicate_and_self_aliases ____________________
+tests/test_group_command_aliases.py:234: in test_rejects_duplicate_and_self_aliases
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+_______ test_rejects_alias_collisions_with_existing_commands_and_aliases _______
+tests/test_group_command_aliases.py:245: in test_rejects_alias_collisions_with_existing_commands_and_aliases
+    @cli.command(aliases=["rm"])
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1326: in add_command
+    raise ValueError(f'Alias {alias!r} cannot be identical to command name {name!r}.')
+E   ValueError: Alias 'rm' cannot be identical to command name 'remove'.
+=========================== short test summary info ============================
+FAILED tests/test_group_command_aliases.py::test_command_decorator_aliases_dispatch
+FAILED tests/test_group_command_aliases.py::test_get_aliases_registration_order_and_unknown
+FAILED tests/test_group_command_aliases.py::test_group_decorator_aliases_nested_dispatch
+FAILED tests/test_group_command_aliases.py::test_add_command_with_aliases_and_explicit_name
+FAILED tests/test_group_command_aliases.py::test_get_command_resolves_alias_and_canonical
+FAILED tests/test_group_command_aliases.py::test_resolve_command_returns_canonical_name
+FAILED tests/test_group_command_aliases.py::test_info_name_and_invoked_subcommand_are_canonical
+FAILED tests/test_group_command_aliases.py::test_list_commands_returns_canonical_names_only
+FAILED tests/test_group_command_aliases.py::test_help_lists_aliases_next_to_canonical_name
+FAILED tests/test_group_command_aliases.py::test_help_columns_align_using_full_alias_label
+FAILED tests/test_group_command_aliases.py::test_chained_group_dispatches_aliases
+FAILED tests/test_group_command_aliases.py::test_token_normalize_func_applies_to_aliases
+FAILED tests/test_group_command_aliases.py::test_rejects_duplicate_and_self_aliases
+FAILED tests/test_group_command_aliases.py::test_rejects_alias_collisions_with_existing_commands_and_aliases
+14 failed, 1 passed in 0.34s
+
+FINAL: regression=PASS (66), feature=1/15, reward=0.0667

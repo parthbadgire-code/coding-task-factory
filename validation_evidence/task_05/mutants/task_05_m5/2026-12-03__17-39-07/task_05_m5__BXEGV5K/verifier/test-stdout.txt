@@ -1,0 +1,135 @@
+..FFFFFF.F..FFF..                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_track_filesystem_detects_created_modified_deleted ____________
+tests/test_clirunner_fs_trace.py:44: in test_track_filesystem_detects_created_modified_deleted
+    with runner.track_filesystem(tmp_path) as diff:
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+___________ test_nested_paths_use_posix_separators_and_sorted_tuples ___________
+tests/test_clirunner_fs_trace.py:59: in test_nested_paths_use_posix_separators_and_sorted_tuples
+    with runner.track_filesystem(str(tmp_path)) as diff:
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+___________ test_same_size_rewrite_with_identical_mtime_is_modified ____________
+tests/test_clirunner_fs_trace.py:75: in test_same_size_rewrite_with_identical_mtime_is_modified
+    with runner.track_filesystem(tmp_path) as diff:
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+_________ test_identical_rewrite_and_empty_directories_are_not_changes _________
+tests/test_clirunner_fs_trace.py:89: in test_identical_rewrite_and_empty_directories_are_not_changes
+    with runner.track_filesystem(tmp_path) as diff:
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+__________________________ test_symlinks_are_excluded __________________________
+tests/test_clirunner_fs_trace.py:105: in test_symlinks_are_excluded
+    with runner.track_filesystem(root) as diff:
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+__________________ test_diff_populated_even_when_block_raises __________________
+tests/test_clirunner_fs_trace.py:117: in test_diff_populated_even_when_block_raises
+    raise RuntimeError("boom")
+E   RuntimeError: boom
+
+During handling of the above exception, another exception occurred:
+tests/test_clirunner_fs_trace.py:115: in test_diff_populated_even_when_block_raises
+    with runner.track_filesystem(tmp_path) as diff:
+/usr/local/lib/python3.11/contextlib.py:158: in __exit__
+    self.gen.throw(typ, value, traceback)
+src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+____________________ test_track_filesystem_defaults_to_cwd _____________________
+/workspace/click/tests/test_clirunner_fs_trace.py:135: in test_track_filesystem_defaults_to_cwd
+    with runner.track_filesystem() as diff:
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+/workspace/click/src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+__________________ test_invoke_records_fs_changes_on_success ___________________
+tests/test_clirunner_fs_trace.py:182: in test_invoke_records_fs_changes_on_success
+    result = CliRunner().invoke(mutate, [], record_fs_changes=True, fs_root=tmp_path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/testing.py:591: in invoke
+    with contextlib.ExitStack() as stack:
+/usr/local/lib/python3.11/contextlib.py:601: in __exit__
+    raise exc_details[1]
+/usr/local/lib/python3.11/contextlib.py:586: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+______________ test_invoke_records_fs_changes_on_caught_exception ______________
+tests/test_clirunner_fs_trace.py:202: in test_invoke_records_fs_changes_on_caught_exception
+    handled = runner.invoke(mutate, [], record_fs_changes=True, fs_root=tmp_path)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/testing.py:591: in invoke
+    with contextlib.ExitStack() as stack:
+/usr/local/lib/python3.11/contextlib.py:601: in __exit__
+    raise exc_details[1]
+/usr/local/lib/python3.11/contextlib.py:586: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+____________ test_invoke_defaults_fs_root_to_cwd_and_validates_root ____________
+/workspace/click/tests/test_clirunner_fs_trace.py:221: in test_invoke_defaults_fs_root_to_cwd_and_validates_root
+    res = runner.invoke(touch, [], record_fs_changes=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/workspace/click/src/click/testing.py:591: in invoke
+    with contextlib.ExitStack() as stack:
+/usr/local/lib/python3.11/contextlib.py:601: in __exit__
+    raise exc_details[1]
+/usr/local/lib/python3.11/contextlib.py:586: in __exit__
+    if cb(*exc_details):
+       ^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+/workspace/click/src/click/testing.py:372: in track_filesystem
+    diff.created = tuple(sorted((k for k in after if k not in before)))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not iterable
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_detects_created_modified_deleted
+FAILED tests/test_clirunner_fs_trace.py::test_nested_paths_use_posix_separators_and_sorted_tuples
+FAILED tests/test_clirunner_fs_trace.py::test_same_size_rewrite_with_identical_mtime_is_modified
+FAILED tests/test_clirunner_fs_trace.py::test_identical_rewrite_and_empty_directories_are_not_changes
+FAILED tests/test_clirunner_fs_trace.py::test_symlinks_are_excluded - TypeErr...
+FAILED tests/test_clirunner_fs_trace.py::test_diff_populated_even_when_block_raises
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_defaults_to_cwd
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_success
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_caught_exception
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd_and_validates_root
+10 failed, 7 passed in 0.20s
+
+FINAL: regression=PASS (26), feature=7/17, reward=0.4118

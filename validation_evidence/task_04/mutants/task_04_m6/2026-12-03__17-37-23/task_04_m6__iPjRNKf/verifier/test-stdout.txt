@@ -1,0 +1,11 @@
+............F..                                                          [100%]
+=================================== FAILURES ===================================
+_____________________ test_rejects_blank_or_padded_aliases _____________________
+tests/test_group_command_aliases.py:223: in test_rejects_blank_or_padded_aliases
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+=========================== short test summary info ============================
+FAILED tests/test_group_command_aliases.py::test_rejects_blank_or_padded_aliases
+1 failed, 14 passed in 0.03s
+
+FINAL: regression=PASS (66), feature=14/15, reward=0.9333

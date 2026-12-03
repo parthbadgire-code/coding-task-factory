@@ -1,0 +1,56 @@
+.....FF.FF...F.FF                                                        [100%]
+=================================== FAILURES ===================================
+___________________ test_shorthand_units_follow_binary_flag ____________________
+tests/test_byte_size_param_type.py:55: in test_shorthand_units_follow_binary_flag
+    assert iec.convert("2K", None, None) == 2048
+E   AssertionError: assert 2000 == 2048
+E    +  where 2000 = convert('2K', None, None)
+E    +    where convert = <click.types.ByteSize object at 0xffff9deaa390>.convert
+________________ test_fractional_magnitudes_are_rounded_to_int _________________
+tests/test_byte_size_param_type.py:70: in test_fractional_magnitudes_are_rounded_to_int
+    assert ByteSize(binary=True).convert("1.5K", None, None) == 1536
+E   AssertionError: assert 1500 == 1536
+E    +  where 1500 = convert('1.5K', None, None)
+E    +    where convert = <click.types.ByteSize object at 0xffff9db03c50>.convert
+E    +      where <click.types.ByteSize object at 0xffff9db03c50> = ByteSize(binary=True)
+_______________________ test_clamp_returns_nearest_bound _______________________
+tests/test_byte_size_param_type.py:87: in test_clamp_returns_nearest_bound
+    assert clamped.convert("500B", None, None) == 1000
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:1542: in convert
+    self.fail(
+src/click/types.py:223: in fail
+    raise BadParameter(message, ctx=ctx, param=param)
+E   click.exceptions.BadParameter: 500 bytes is smaller than minimum 1000 bytes.
+___________ test_string_bounds_respect_binary_setting_and_attributes ___________
+tests/test_byte_size_param_type.py:96: in test_string_bounds_respect_binary_setting_and_attributes
+    assert bs.min == 1024
+E   assert 1000 == 1024
+E    +  where 1000 = <click.types.ByteSize object at 0xffff9dcbd310>.min
+___________________________ test_to_info_dict_fields ___________________________
+tests/test_byte_size_param_type.py:137: in test_to_info_dict_fields
+    assert info["clamp"] is True
+           ^^^^^^^^^^^^^
+E   KeyError: 'clamp'
+___________________ test_format_bytes_rejects_invalid_input ____________________
+tests/test_byte_size_param_type.py:154: in test_format_bytes_rejects_invalid_input
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+______________________ test_cli_runner_option_integration ______________________
+tests/test_byte_size_param_type.py:167: in test_cli_runner_option_integration
+    assert ok.output.strip() == f"bytes={2 * 1024**2}"
+E   AssertionError: assert 'bytes=2000000' == 'bytes=2097152'
+E     
+E     - bytes=2097152
+E     + bytes=2000000
+=========================== short test summary info ============================
+FAILED tests/test_byte_size_param_type.py::test_shorthand_units_follow_binary_flag
+FAILED tests/test_byte_size_param_type.py::test_fractional_magnitudes_are_rounded_to_int
+FAILED tests/test_byte_size_param_type.py::test_clamp_returns_nearest_bound
+FAILED tests/test_byte_size_param_type.py::test_string_bounds_respect_binary_setting_and_attributes
+FAILED tests/test_byte_size_param_type.py::test_to_info_dict_fields - KeyErro...
+FAILED tests/test_byte_size_param_type.py::test_format_bytes_rejects_invalid_input
+FAILED tests/test_byte_size_param_type.py::test_cli_runner_option_integration
+7 failed, 10 passed in 0.08s
+
+FINAL: regression=PASS (76), feature=10/17, reward=0.5882

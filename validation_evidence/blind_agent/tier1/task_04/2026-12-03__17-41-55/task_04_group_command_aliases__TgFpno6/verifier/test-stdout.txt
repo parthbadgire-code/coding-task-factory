@@ -1,0 +1,27 @@
+........FF..F.F                                                          [100%]
+=================================== FAILURES ===================================
+________________ test_help_lists_aliases_next_to_canonical_name ________________
+tests/test_group_command_aliases.py:152: in test_help_lists_aliases_next_to_canonical_name
+    assert "list-files (ls, dir)" in help_text
+E   AssertionError: assert 'list-files (ls, dir)' in 'Usage: cli [OPTIONS] COMMAND [ARGS]...\n\nOptions:\n  --help  Show this message and exit.\n\nCommands:\n  list-files  List workspace files.\n  status      Show status.\n'
+________________ test_help_columns_align_using_full_alias_label ________________
+tests/test_group_command_aliases.py:178: in test_help_columns_align_using_full_alias_label
+    assert list_line.index("List workspace files.") > list_line.index("(ls, dir)")
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: substring not found
+_____________________ test_rejects_blank_or_padded_aliases _____________________
+tests/test_group_command_aliases.py:223: in test_rejects_blank_or_padded_aliases
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+_______ test_rejects_alias_collisions_with_existing_commands_and_aliases _______
+tests/test_group_command_aliases.py:257: in test_rejects_alias_collisions_with_existing_commands_and_aliases
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+=========================== short test summary info ============================
+FAILED tests/test_group_command_aliases.py::test_help_lists_aliases_next_to_canonical_name
+FAILED tests/test_group_command_aliases.py::test_help_columns_align_using_full_alias_label
+FAILED tests/test_group_command_aliases.py::test_rejects_blank_or_padded_aliases
+FAILED tests/test_group_command_aliases.py::test_rejects_alias_collisions_with_existing_commands_and_aliases
+4 failed, 11 passed in 0.05s
+
+FINAL: regression=PASS (66), feature=11/15, reward=0.7333

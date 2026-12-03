@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "task": {
+    "name": "task_05_m4",
+    "type": "local",
+    "digest": "sha256:1aeee486934de6ad55ba90dc54dc9229060bfd33b18a9ad15ff9df3bc3ebce7e",
+    "path": "<repo>/.cache/mutants/task_05/task_05_m4"
+  },
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent": {
+    "name": "oracle",
+    "skip_model_parsing": false,
+    "skills": [],
+    "resume_trajectory": false,
+    "extra_allowed_hosts": [],
+    "kwargs": {},
+    "mcp_servers": []
+  },
+  "bridge_inputs": {},
+  "skills": [],
+  "environment": {
+    "type": "docker",
+    "force_build": false,
+    "delete": true,
+    "stream": false,
+    "cpu_enforcement_policy": "auto",
+    "memory_enforcement_policy": "auto",
+    "extra_docker_compose": [],
+    "kwargs": {},
+    "extra_allowed_hosts": []
+  },
+  "verifier": {
+    "disable": false,
+    "environment_mode": "separate"
+  }
+}

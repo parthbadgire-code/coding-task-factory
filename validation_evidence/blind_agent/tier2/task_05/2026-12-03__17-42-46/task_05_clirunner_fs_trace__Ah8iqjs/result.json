@@ -1,0 +1,123 @@
+{
+  "id": "463db761-7ce8-4b4c-a5fe-6093c963f174",
+  "task_name": "task_05_clirunner_fs_trace",
+  "trial_name": "task_05_clirunner_fs_trace__Ah8iqjs",
+  "trial_uri": "file:///workspace/coding-task-factory/validation_evidence/blind_agent/tier2/task_05/2026-12-03__17-42-46/task_05_clirunner_fs_trace__Ah8iqjs",
+  "task_id": {
+    "path": "<repo>/tasks/task_05_clirunner_fs_trace"
+  },
+  "source": null,
+  "task_checksum": "fa2c3f83990d08e60c44442cf5abac0b1ff7f3c1e0ae7d6273e028e5f954a63b",
+  "config": {
+    "task": {
+      "path": "<repo>/tasks/task_05_clirunner_fs_trace",
+      "git_url": null,
+      "git_commit_id": null,
+      "name": null,
+      "ref": null,
+      "overwrite": false,
+      "download_dir": null,
+      "source": null
+    },
+    "trial_name": "task_05_clirunner_fs_trace__Ah8iqjs",
+    "trials_dir": "<repo>/validation_evidence/blind_agent/tier2/task_05/2026-12-03__17-42-46",
+    "install_only": false,
+    "timeout_multiplier": 1.0,
+    "agent_timeout_multiplier": null,
+    "verifier_timeout_multiplier": null,
+    "agent_setup_timeout_multiplier": null,
+    "environment_build_timeout_multiplier": null,
+    "agent": {
+      "name": "factory.blind_agent:FactoryBlindAgent",
+      "import_path": null,
+      "model_name": "reference/tier2-near-complete",
+      "base_url": null,
+      "model_api_key_name": null,
+      "model_api_format": null,
+      "skip_model_parsing": false,
+      "n_concurrent": null,
+      "concurrency_group": null,
+      "skills": [],
+      "override_timeout_sec": null,
+      "override_setup_timeout_sec": null,
+      "max_timeout_sec": null,
+      "resume_trajectory": false,
+      "load_trajectory": null,
+      "extra_allowed_hosts": [],
+      "kwargs": {},
+      "mcp_servers": []
+    },
+    "user_agent": null,
+    "environment": {
+      "type": "docker",
+      "import_path": null,
+      "force_build": false,
+      "delete": true,
+      "stream": false,
+      "cpu_enforcement_policy": "auto",
+      "memory_enforcement_policy": "auto",
+      "override_cpus": null,
+      "override_memory_mb": null,
+      "override_storage_mb": null,
+      "override_gpus": null,
+      "override_tpu": null,
+      "mounts": null,
+      "extra_docker_compose": [],
+      "kwargs": {},
+      "extra_allowed_hosts": []
+    },
+    "verifier": {
+      "override_timeout_sec": null,
+      "max_timeout_sec": null,
+      "disable": false
+    },
+    "artifacts": [],
+    "extra_instruction_paths": [],
+    "extra_instructions": [],
+    "job_id": "8890b5b3-72e2-44c6-ace5-8112717a23fa",
+    "source_trial": null
+  },
+  "agent_info": {
+    "name": "factory-blind-agent",
+    "version": "1.0.0",
+    "model_info": {
+      "name": "reference/tier2-near-complete",
+      "provider": null
+    }
+  },
+  "agent_result": {
+    "n_input_tokens": null,
+    "n_cache_tokens": null,
+    "n_output_tokens": null,
+    "cost_usd": null,
+    "model_usage": null,
+    "rollout_details": null,
+    "metadata": null
+  },
+  "verifier_result": {
+    "rewards": {
+      "reward": 0.8824
+    }
+  },
+  "verifier_environment_mode": "separate",
+  "exception_info": null,
+  "started_at": "2026-12-03T12:12:48.673086Z",
+  "finished_at": "2026-12-03T12:13:02.228373Z",
+  "environment_setup": {
+    "started_at": "2026-12-03T12:12:48.769390Z",
+    "finished_at": "2026-12-03T12:12:50.736462Z"
+  },
+  "agent_setup": {
+    "started_at": "2026-12-03T12:12:50.736565Z",
+    "finished_at": "2026-12-03T12:12:50.736628Z"
+  },
+  "agent_execution": {
+    "started_at": "2026-12-03T12:12:50.736715Z",
+    "finished_at": "2026-12-03T12:12:51.162047Z"
+  },
+  "verifier": {
+    "started_at": "2026-12-03T12:12:54.970364Z",
+    "finished_at": "2026-12-03T12:13:02.228346Z"
+  },
+  "step_results": null
+}

@@ -121,14 +121,14 @@ def build_reference_tier_files(
         if task_id == "task_01":
             p = wt / "src" / "click" / "types.py"
             src = p.read_text(encoding="utf-8")
-            # Tier 2 misses bool guard inside format_bytes (8/9 = 0.8889)
+            # Tier 2 misses bool guard inside format_bytes (16/17 = 0.9412)
             src = src.replace(
                 "if isinstance(num_bytes, bool) or not isinstance(num_bytes, int) or num_bytes < 0:",
                 "if not isinstance(num_bytes, int) or num_bytes < 0:",
                 1,
             )
             if tier == "tier1":
-                # Tier 1 also omits ByteSize clamping, binary shorthand, and clamp info field (5/9 = 0.5556)
+                # Tier 1 also omits ByteSize clamping, binary shorthand, and clamp info field (10/17 = 0.5882)
                 src = src.replace(
                     "        if self.min is not None and byte_val < self.min:\n"
                     "            if self.clamp:\n"
@@ -151,14 +151,14 @@ def build_reference_tier_files(
         elif task_id == "task_02":
             p = wt / "src" / "click" / "core.py"
             src = p.read_text(encoding="utf-8")
-            # Tier 2 misses resilient_parsing bypass (6/7 = 0.8571)
+            # Tier 2 misses resilient_parsing bypass (15/16 = 0.9375)
             src = src.replace(
                 "        if ctx.resilient_parsing:\n            return\n",
                 "",
                 1,
             )
             if tier == "tier1":
-                # Tier 1 also omits 'requires' mode & eager unknown-param validation (4/7 = 0.5714)
+                # Tier 1 also omits 'requires' mode & eager unknown-param validation (13/16 = 0.8125)
                 src = src.replace(
                     '        elif self.mode == "requires":\n            anchor = self.params[0]',
                     '        elif self.mode == "requires" and False:\n            anchor = self.params[0]',
@@ -174,7 +174,7 @@ def build_reference_tier_files(
         elif task_id == "task_03":
             p = wt / "src" / "click" / "formatting.py"
             src = p.read_text(encoding="utf-8")
-            # Tier 2 misses non-Command TypeError guard (3/4 = 0.7500)
+            # Tier 2 misses non-Command TypeError guard (15/16 = 0.9375)
             src = src.replace(
                 "    if not isinstance(cmd, Command):\n"
                 '        raise TypeError(f"Expected a click.Command instance, got {type(cmd).__name__}.")\n',
@@ -182,7 +182,7 @@ def build_reference_tier_files(
                 1,
             )
             if tier == "tier1":
-                # Tier 1 also omits recursive Group subcommands (2/4 = 0.5000)
+                # Tier 1 also omits recursive Group subcommands (13/16 = 0.8125)
                 src = src.replace(
                     "    if isinstance(cmd, Group):",
                     "    if False and isinstance(cmd, Group):",
@@ -193,7 +193,7 @@ def build_reference_tier_files(
         elif task_id == "task_04":
             p = wt / "src" / "click" / "core.py"
             src = p.read_text(encoding="utf-8")
-            # Tier 2 misses collision / whitespace alias validation (3/4 = 0.7500)
+            # Tier 2 misses collision / whitespace alias validation (13/15 = 0.8667)
             src = src.replace(
                 "        if name in self._aliases:\n"
                 "            raise ValueError(\n"
@@ -208,7 +208,7 @@ def build_reference_tier_files(
                 1,
             )
             if tier == "tier1":
-                # Tier 1 also omits alias display in Group.format_commands help (2/4 = 0.5000)
+                # Tier 1 also omits alias display in Group.format_commands help (11/15 = 0.7333)
                 src = src.replace(
                     'label = f"{subcommand} ({\', \'.join(aliases)})" if aliases else subcommand',
                     "label = subcommand",
@@ -219,7 +219,7 @@ def build_reference_tier_files(
         elif task_id == "task_05":
             p = wt / "src" / "click" / "testing.py"
             src = p.read_text(encoding="utf-8")
-            # Tier 2 misses FileNotFoundError check on missing root (5/6 = 0.8333)
+            # Tier 2 misses FileNotFoundError check on missing root (15/17 = 0.8824)
             src = src.replace(
                 "        if not root.exists() or not root.is_dir():\n"
                 '            raise FileNotFoundError(f"Directory does not exist: {root}")\n',
@@ -229,7 +229,7 @@ def build_reference_tier_files(
                 1,
             )
             if tier == "tier1":
-                # Tier 1 also omits record_history append & default CWD fs_root fallback (3/6 = 0.5000)
+                # Tier 1 also omits record_history append & default CWD fs_root fallback (13/17 = 0.7647)
                 src = src.replace(
                     "        if self.record_history:\n            self.history.append(result)\n",
                     "",

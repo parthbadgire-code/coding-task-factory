@@ -1,0 +1,100 @@
+{
+  "threshold": 0.5,
+  "caught": 5,
+  "crushed": 3,
+  "total": 5,
+  "tasks": [
+    {
+      "task_id": "task_01",
+      "profile": "units-lite-parser",
+      "summary": "Suffix-matches only B/KB/MB with decimal multipliers and ignores clamping.",
+      "corners_cut": [
+        "No IEC units (KiB/MiB/GiB/TiB/PiB) and no GB/TB/PB",
+        "Single-letter shorthand units and the binary flag are ignored",
+        "Fractions truncated with int() instead of round()",
+        "clamp=True is ignored (out-of-range values always fail)",
+        "bool and negative-string inputs are not rejected"
+      ],
+      "target_file": "src/click/types.py",
+      "reward": 0.2941,
+      "feature_passed": 5,
+      "feature_total": 17,
+      "threshold": 0.5,
+      "caught": true,
+      "crushed": true,
+      "output_dir": "validation_evidence/shortcut_audit/task_01"
+    },
+    {
+      "task_id": "task_02",
+      "profile": "non-none-params-check",
+      "summary": "Treats a parameter as supplied when ctx.params[name] is not None.",
+      "corners_cut": [
+        "Ignores ParameterSource, so defaults and default_map values count as supplied",
+        "Flags defaulting to False count as supplied"
+      ],
+      "target_file": "src/click/core.py",
+      "reward": 0.375,
+      "feature_passed": 6,
+      "feature_total": 16,
+      "threshold": 0.5,
+      "caught": true,
+      "crushed": true,
+      "output_dir": "validation_evidence/shortcut_audit/task_02"
+    },
+    {
+      "task_id": "task_03",
+      "profile": "flat-string-schema",
+      "summary": "Emits {\"type\": \"string\"} plus metadata for every parameter.",
+      "corners_cut": [
+        "No integer/number/boolean/format/enum mapping and no range bounds",
+        "No Tuple prefixItems and no multiple/nargs arrays",
+        "Group subcommands are not serialized"
+      ],
+      "target_file": "src/click/formatting.py",
+      "reward": 0.5,
+      "feature_passed": 8,
+      "feature_total": 16,
+      "threshold": 0.5,
+      "caught": true,
+      "crushed": false,
+      "output_dir": "validation_evidence/shortcut_audit/task_03"
+    },
+    {
+      "task_id": "task_04",
+      "profile": "lookup-only-aliases",
+      "summary": "Resolves aliases only inside get_command and skips every validation path.",
+      "corners_cut": [
+        "resolve_command returns the typed alias, so info_name/invoked_subcommand are not canonical",
+        "Help output does not show aliases",
+        "No alias validation (blank, padded, duplicate, self, collision)",
+        "New canonical names may shadow existing aliases"
+      ],
+      "target_file": "src/click/core.py",
+      "reward": 0.4,
+      "feature_passed": 6,
+      "feature_total": 15,
+      "threshold": 0.5,
+      "caught": true,
+      "crushed": true,
+      "output_dir": "validation_evidence/shortcut_audit/task_04"
+    },
+    {
+      "task_id": "task_05",
+      "profile": "name-only-diff",
+      "summary": "Diffs the set of file names only (no SHA-256 content digests).",
+      "corners_cut": [
+        "Content changes are never reported as modified",
+        "Missing or non-directory roots silently yield an empty diff",
+        "record_history is accepted but results are never appended"
+      ],
+      "target_file": "src/click/testing.py",
+      "reward": 0.6471,
+      "feature_passed": 11,
+      "feature_total": 17,
+      "threshold": 0.5,
+      "caught": true,
+      "crushed": false,
+      "output_dir": "validation_evidence/shortcut_audit/task_05"
+    }
+  ]
+}

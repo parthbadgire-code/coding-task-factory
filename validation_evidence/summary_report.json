@@ -14,8 +14,8 @@
       "repair_attempts": 0,
       "contract_lint_passed": true,
       "leaked_private_symbols": 0,
-      "mutants_killed": 4,
-      "mutants_total": 4,
+      "mutants_killed": 6,
+      "mutants_total": 6,
       "mutation_kill_rate_pct": 100.0
     },
     {
@@ -29,8 +29,8 @@
       "repair_attempts": 0,
       "contract_lint_passed": true,
       "leaked_private_symbols": 0,
-      "mutants_killed": 4,
-      "mutants_total": 4,
+      "mutants_killed": 6,
+      "mutants_total": 6,
       "mutation_kill_rate_pct": 100.0
     },
     {
@@ -44,8 +44,8 @@
       "repair_attempts": 0,
       "contract_lint_passed": true,
       "leaked_private_symbols": 0,
-      "mutants_killed": 4,
-      "mutants_total": 4,
+      "mutants_killed": 6,
+      "mutants_total": 6,
       "mutation_kill_rate_pct": 100.0
     },
     {
@@ -59,8 +59,8 @@
       "repair_attempts": 0,
       "contract_lint_passed": true,
       "leaked_private_symbols": 0,
-      "mutants_killed": 4,
-      "mutants_total": 4,
+      "mutants_killed": 6,
+      "mutants_total": 6,
       "mutation_kill_rate_pct": 100.0
     },
     {
@@ -74,8 +74,8 @@
       "repair_attempts": 0,
       "contract_lint_passed": true,
       "leaked_private_symbols": 0,
-      "mutants_killed": 4,
-      "mutants_total": 4,
+      "mutants_killed": 6,
+      "mutants_total": 6,
       "mutation_kill_rate_pct": 100.0
     }
   ]
