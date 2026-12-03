@@ -37,6 +37,7 @@ from factory.stage6_redteam import (
     run_shortcut_audit,
     write_shortcut_report,
 )
+from factory.stage7_reporter import run_report
 
 console = Console()
 
@@ -219,6 +220,21 @@ def _cmd_audit(
     return contract_lints, mutation_audits
 
 
+def _cmd_report(config: FactoryConfig) -> None:
+    md_path, html_path, reports = run_report(config)
+    failed = [r.task_id for r in reports if not r.check.passed]
+    for r in reports:
+        status = "[green]PASS[/green]" if r.check.passed else "[red]FAIL[/red]"
+        n_reqs = sum(1 for q in r.requirements if q.req_id[0] in "BE")
+        console.print(f"Traceability {status} {r.task_id}: {n_reqs} requirements, {len(r.tests)} tests")
+        if not r.check.passed:
+            console.print(f"  {r.check}")
+    console.print(f"[green]Wrote[/green] {md_path.relative_to(config.project_root)}")
+    console.print(f"[green]Wrote[/green] {html_path.relative_to(config.project_root)}")
+    if failed:
+        raise RuntimeError(f"Traceability check failed for: {failed}")
+
+
 def _load_existing_validations(
     config: FactoryConfig,
     bps: list[TaskBlueprint],
@@ -341,6 +357,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     aud_p.add_argument("--skip-shortcuts", action="store_true", help="Skip the shortcut red-team only.")
 
+    sub.add_parser(
+        "report",
+        help="Stage 7: Build the spec-to-test-to-mutant traceability matrix and HTML dashboard.",
+    )
+
     pipe_p = sub.add_parser("pipeline", help="Run Stages 1 through 6 end-to-end.")
     pipe_p.add_argument("--task", default="all")
     pipe_p.add_argument("--provider", default="auto", choices=provider_choices)
@@ -366,6 +387,8 @@ def main(argv: list[str] | None = None) -> int:
         _cmd_validate(config, llm, args.task, args.determinism)
     elif args.command == "audit":
         _cmd_audit(config, args.task, args.skip_mutations, skip_shortcuts=args.skip_shortcuts)
+    elif args.command == "report":
+        _cmd_report(config)
     elif args.command == "pipeline":
         _cmd_profile(config)
         _cmd_plan(config, llm)
