@@ -45,6 +45,7 @@ Tooling, agent frameworks, and documentation pipelines often need a machine-read
 4. **Multiplicity (`multiple` / `nargs`)**:
    - When `param.multiple` is `True` or `param.nargs > 1` or `param.nargs == -1`, wrap the item schema as `{"type": "array", "items": item_schema}`.
    - If `not param.multiple` and `param.nargs > 1`, also include `"minItems": param.nargs` and `"maxItems": param.nargs`.
+   - **`Tuple` exception**: a `Tuple` type already sets `param.nargs` to its arity, and its schema already describes that arity via `prefixItems`. A non-`multiple` `Tuple` parameter is therefore **not** wrapped (its property is the `Tuple` schema itself). A `Tuple` parameter with `multiple=True` is wrapped as `{"type": "array", "items": <tuple schema>}` without `minItems`/`maxItems`.
 5. **Parameter metadata extensions**:
    - Include `"description": param.help` if `param.help` is set.
    - Include `"default"` when `param.default` is not `UNSET`, not callable, and JSON-compatible (converting `tuple` defaults to `list`).
@@ -53,6 +54,7 @@ Tooling, agent frameworks, and documentation pipelines often need a machine-read
    - Include `"x-click-envvar"`: `param.envvar` (string or list of strings) if `param.envvar is not None`.
 6. **Subcommands (`Group`)**:
    - When `cmd` is a `Group`, include `"x-click-subcommands"`: a mapping from subcommand name (ordered via `list_commands(ctx)`) to its recursively generated `format_json_schema(sub_cmd, include_hidden=include_hidden)` schema.
+   - Commands that are not a `Group` do not include the `"x-click-subcommands"` key.
 
 ## 4. Error Handling & Edge Cases
 - `format_json_schema(cmd)` must raise `TypeError` if `cmd` is not an instance of `click.Command`.
