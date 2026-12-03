@@ -1,0 +1,15 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_01_byte_size_param_type"
+  },
+  "trial_name": "task_01_byte_size_param_type__edXRnFR",
+  "trials_dir": "<repo>/validation_evidence/task_01/nop/2026-12-03__02-31-54",
+  "agent": {
+    "name": "nop"
+  },
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "d74b0f16-b4bb-45c7-995d-5dbc08f5b562"
+}

@@ -1,0 +1,13 @@
+{
+  "agent": "factory-blind-agent",
+  "model_name": "reference/tier2-near-complete",
+  "provider": "reference",
+  "model_id": "tier2-near-complete",
+  "blindness_verified": true,
+  "modified_files": [
+    "src/click/core.py"
+  ],
+  "mode": "offline_reference",
+  "tier": "tier2",
+  "inferred_task_id": "task_04"
+}

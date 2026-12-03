@@ -1,0 +1,67 @@
+{
+  "schema_version": 3,
+  "created_at": "2026-12-02T21:14:29.974050Z",
+  "harbor": {
+    "version": "0.25.0",
+    "is_editable": false
+  },
+  "n_concurrent_trials": 4,
+  "retry": {
+    "max_retries": 0,
+    "exclude_exceptions": [
+      "ModelNotFoundError",
+      "UnsupportedModelParametersError",
+      "VerifierOutputParseError",
+      "ApiUsageLimitError",
+      "RewardFileEmptyError",
+      "VerifierTimeoutError",
+      "AgentSafetyRefusalError",
+      "AgentTimeoutError",
+      "RewardFileNotFoundError",
+      "AgentAuthenticationError"
+    ],
+    "wait_multiplier": 1.0,
+    "min_wait_sec": 1.0,
+    "max_wait_sec": 60.0
+  },
+  "trials": [
+    {
+      "schema_version": 2,
+      "task": {
+        "name": "task_03_command_json_schema",
+        "type": "local",
+        "digest": "sha256:d9572a511377760e0f472dac5413273c1328c8917ab28d4f5c433aac4fb94ebc",
+        "path": "<repo>/tasks/task_03_command_json_schema"
+      },
+      "install_only": false,
+      "timeout_multiplier": 1.0,
+      "agent": {
+        "name": "factory.blind_agent:FactoryBlindAgent",
+        "model_name": "reference/tier1-partial",
+        "skip_model_parsing": false,
+        "skills": [],
+        "resume_trajectory": false,
+        "extra_allowed_hosts": [],
+        "kwargs": {},
+        "mcp_servers": []
+      },
+      "bridge_inputs": {},
+      "skills": [],
+      "environment": {
+        "type": "docker",
+        "force_build": false,
+        "delete": true,
+        "stream": false,
+        "cpu_enforcement_policy": "auto",
+        "memory_enforcement_policy": "auto",
+        "extra_docker_compose": [],
+        "kwargs": {},
+        "extra_allowed_hosts": []
+      },
+      "verifier": {
+        "disable": false,
+        "environment_mode": "separate"
+      }
+    }
+  ]
+}

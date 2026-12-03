@@ -1,0 +1,25 @@
+.FFF                                                                     [100%]
+=================================== FAILURES ===================================
+_________________ test_basic_scalar_and_range_and_choice_types _________________
+tests/test_command_json_schema.py:33: in test_basic_scalar_and_range_and_choice_types
+    assert schema["required"] == ["name", "artifact"]
+E   AssertionError: assert [] == ['name', 'artifact']
+E     
+E     Right contains 2 more items, first extra item: 'name'
+E     Use -v to get more diff
+__________ test_tuple_multiple_and_nargs_arrays_and_callable_default ___________
+tests/test_command_json_schema.py:73: in test_tuple_multiple_and_nargs_arrays_and_callable_default
+    assert props["coord"]["type"] == "array"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'coord'
+_________________ test_hidden_filtering_and_group_subcommands __________________
+tests/test_command_json_schema.py:111: in test_hidden_filtering_and_group_subcommands
+    assert "shown" in default_schema["x-click-subcommands"]["visible"]["properties"]
+E   AssertionError: assert 'shown' in {'_click_default_help': {'type': 'boolean', 'description': 'Show this message and exit.', 'x-click-kind': 'option', 'x-click-opts': ['--help']}}
+=========================== short test summary info ============================
+FAILED tests/test_command_json_schema.py::test_basic_scalar_and_range_and_choice_types
+FAILED tests/test_command_json_schema.py::test_tuple_multiple_and_nargs_arrays_and_callable_default
+FAILED tests/test_command_json_schema.py::test_hidden_filtering_and_group_subcommands
+3 failed, 1 passed in 0.02s
+
+FINAL: regression=PASS (51), feature=1/4, reward=0.25

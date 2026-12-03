@@ -1,0 +1,13 @@
+{
+  "agent": "factory-blind-agent",
+  "model_name": "reference/tier1-partial",
+  "provider": "reference",
+  "model_id": "tier1-partial",
+  "blindness_verified": true,
+  "modified_files": [
+    "src/click/testing.py"
+  ],
+  "mode": "offline_reference",
+  "tier": "tier1",
+  "inferred_task_id": "task_05"
+}

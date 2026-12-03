@@ -1,0 +1,13 @@
+{
+  "jobs_dir": "<repo>/validation_evidence/task_04/oracle",
+  "quiet": true,
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "tasks": [
+    {
+      "path": "<repo>/tasks/task_04_group_command_aliases"
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "calibration_mode": "offline_reference",
+  "tier1_label": "factory.blind_agent:FactoryBlindAgent:reference/tier1-partial",
+  "tier2_label": "factory.blind_agent:FactoryBlindAgent:reference/tier2-near-complete",
+  "tasks": [
+    {
+      "task_id": "task_01",
+      "nop_reward": 0.0,
+      "tier1": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier1-partial",
+        "reward": 0.4444,
+        "output_dir": "validation_evidence/blind_agent/tier1/task_01",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 76,
+          "feature_passed": 4,
+          "feature_total": 9,
+          "reward": 0.4444
+        }
+      },
+      "tier2": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier2-near-complete",
+        "reward": 0.8889,
+        "output_dir": "validation_evidence/blind_agent/tier2/task_01",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 76,
+          "feature_passed": 8,
+          "feature_total": 9,
+          "reward": 0.8889
+        }
+      },
+      "oracle_reward": 1.0
+    },
+    {
+      "task_id": "task_02",
+      "nop_reward": 0.0,
+      "tier1": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier1-partial",
+        "reward": 0.5714,
+        "output_dir": "validation_evidence/blind_agent/tier1/task_02",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 60,
+          "feature_passed": 4,
+          "feature_total": 7,
+          "reward": 0.5714
+        }
+      },
+      "tier2": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier2-near-complete",
+        "reward": 0.8571,
+        "output_dir": "validation_evidence/blind_agent/tier2/task_02",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 60,
+          "feature_passed": 6,
+          "feature_total": 7,
+          "reward": 0.8571
+        }
+      },
+      "oracle_reward": 1.0
+    },
+    {
+      "task_id": "task_03",
+      "nop_reward": 0.0,
+      "tier1": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier1-partial",
+        "reward": 0.5,
+        "output_dir": "validation_evidence/blind_agent/tier1/task_03",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 51,
+          "feature_passed": 2,
+          "feature_total": 4,
+          "reward": 0.5
+        }
+      },
+      "tier2": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier2-near-complete",
+        "reward": 0.75,
+        "output_dir": "validation_evidence/blind_agent/tier2/task_03",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 51,
+          "feature_passed": 3,
+          "feature_total": 4,
+          "reward": 0.75
+        }
+      },
+      "oracle_reward": 1.0
+    },
+    {
+      "task_id": "task_04",
+      "nop_reward": 0.0,
+      "tier1": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier1-partial",
+        "reward": 0.5,
+        "output_dir": "validation_evidence/blind_agent/tier1/task_04",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 66,
+          "feature_passed": 2,
+          "feature_total": 4,
+          "reward": 0.5
+        }
+      },
+      "tier2": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier2-near-complete",
+        "reward": 0.75,
+        "output_dir": "validation_evidence/blind_agent/tier2/task_04",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 66,
+          "feature_passed": 3,
+          "feature_total": 4,
+          "reward": 0.75
+        }
+      },
+      "oracle_reward": 1.0
+    },
+    {
+      "task_id": "task_05",
+      "nop_reward": 0.0,
+      "tier1": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier1-partial",
+        "reward": 0.5,
+        "output_dir": "validation_evidence/blind_agent/tier1/task_05",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 26,
+          "feature_passed": 3,
+          "feature_total": 6,
+          "reward": 0.5
+        }
+      },
+      "tier2": {
+        "agent": "factory.blind_agent:FactoryBlindAgent",
+        "model": "reference/tier2-near-complete",
+        "reward": 0.8333,
+        "output_dir": "validation_evidence/blind_agent/tier2/task_05",
+        "details": {
+          "anti_tamper_passed": true,
+          "regression_passed": true,
+          "regression_total": 26,
+          "feature_passed": 5,
+          "feature_total": 6,
+          "reward": 0.8333
+        }
+      },
+      "oracle_reward": 1.0
+    }
+  ],
+  "mean_nop": 0.0,
+  "mean_tier1": 0.5032,
+  "mean_tier2": 0.8159,
+  "mean_oracle": 1.0,
+  "strictly_monotonic": true
+}

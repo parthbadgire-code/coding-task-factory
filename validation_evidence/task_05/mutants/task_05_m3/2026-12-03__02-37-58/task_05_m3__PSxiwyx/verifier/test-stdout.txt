@@ -1,0 +1,14 @@
+.....F                                                                   [100%]
+=================================== FAILURES ===================================
+_____________________ test_runner_history_opt_in_and_clear _____________________
+tests/test_clirunner_fs_trace.py:103: in test_runner_history_opt_in_and_clear
+    assert default_runner.history == []
+E   assert [<Result okay>] == []
+E     
+E     Left contains one more item: <Result okay>
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_runner_history_opt_in_and_clear
+1 failed, 5 passed in 0.02s
+
+FINAL: regression=PASS (26), feature=5/6, reward=0.8333
