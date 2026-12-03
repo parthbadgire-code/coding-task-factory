@@ -17,7 +17,7 @@ from factory.stage2_planner import (
     verify_non_existence,
 )
 from factory.stage4_packager import validate_package_static
-from factory.stage6_auditor import build_task_mutants, lint_spec_contract
+from factory.stage6_auditor import MUTANTS_PER_TASK, build_task_mutants, lint_spec_contract
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -140,8 +140,8 @@ def test_stage6_ast_mutant_generation_syntactic_validity() -> None:
     blueprints = _load_blueprints()
     for bp in blueprints:
         task_dir = cfg.tasks_dir / f"{bp.task_id}_{bp.slug}"
-        mutants = build_task_mutants(task_dir, cfg, cfg.cache_repo_dir, limit=4)
-        assert len(mutants) == 4, f"Expected 4 mutants for {bp.task_id}, got {len(mutants)}"
+        mutants = build_task_mutants(task_dir, cfg, cfg.cache_repo_dir, limit=MUTANTS_PER_TASK)
+        assert len(mutants) == MUTANTS_PER_TASK, f"Expected {MUTANTS_PER_TASK} mutants for {bp.task_id}, got {len(mutants)}"
         for operator, rel_path, desc, diff_text in mutants:
             assert operator
             assert rel_path.startswith("src/click/")

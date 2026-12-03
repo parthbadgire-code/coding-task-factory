@@ -175,7 +175,7 @@ def _cmd_audit(
             f"{len(lint_res.checked_symbols)} symbols, {len(lint_res.checked_exceptions)} exceptions, 0 leaks"
         )
         if not skip_mutations:
-            mut_res = run_mutation_audit(bp, task_dir, config, repo_path, limit=4)
+            mut_res = run_mutation_audit(bp, task_dir, config, repo_path)
             mutation_audits.append(mut_res)
             console.print(
                 f"[cyan]Mutation Audit[/cyan] {bp.task_id}: "

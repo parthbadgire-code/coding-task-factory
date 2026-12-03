@@ -57,6 +57,8 @@ class TaskMutationAudit(BaseModel):
     mutants: list[MutantResult] = Field(default_factory=list)
 
 
+MUTANTS_PER_TASK = 6  # one per operator, M1-M6
+
 _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -389,6 +391,79 @@ def _generate_ast_mutants_for_file(
                 )
                 break
 
+    # 5. M5_return_none_or_empty: return None / {} / [] / () instead of the real value.
+    #    Skip lines another operator already mutated.
+    used_lines = {
+        int(desc.rsplit(":", 1)[1])
+        for _, desc, _ in candidates
+        if ":" in desc and desc.rsplit(":", 1)[1].isdigit()
+    }
+    for idx, node in enumerate(ast.walk(tree)):
+        if not (
+            isinstance(node, ast.Return)
+            and node.value is not None
+            and _node_in_lines(node, changed_lines)
+            and node.lineno not in used_lines
+        ):
+            continue
+        if isinstance(node.value, ast.Constant) and node.value.value is None:
+            continue
+        mut_tree = copy.deepcopy(tree)
+        target = list(ast.walk(mut_tree))[idx]
+        assert isinstance(target, ast.Return) and target.value is not None
+        replacement: ast.expr
+        if isinstance(target.value, (ast.Dict, ast.DictComp)):
+            replacement, label = ast.Dict(keys=[], values=[]), "{}"
+        elif isinstance(target.value, (ast.List, ast.ListComp)):
+            replacement, label = ast.List(elts=[], ctx=ast.Load()), "[]"
+        elif isinstance(target.value, ast.Tuple):
+            replacement, label = ast.Tuple(elts=[], ctx=ast.Load()), "()"
+        else:
+            replacement, label = ast.Constant(value=None), "None"
+        target.value = replacement
+        mut_src = ast.unparse(mut_tree) + "\n"
+        ast.parse(mut_src)
+        candidates.append(
+            (
+                "M5_return_none_or_empty",
+                f"Return {label} instead of computed value at {rel_path}:{node.lineno}",
+                mut_src,
+            )
+        )
+        break
+
+    # 6. M6_boolean_logic_flip: swap and/or. Skip `x is not None and ...` guards, flipping
+    #    those usually gives an equivalent mutant (x is never None there anyway).
+    def _is_null_guard(expr: ast.expr) -> bool:
+        return (
+            isinstance(expr, ast.Compare)
+            and len(expr.ops) == 1
+            and isinstance(expr.ops[0], (ast.Is, ast.IsNot))
+            and isinstance(expr.comparators[0], ast.Constant)
+            and expr.comparators[0].value is None
+        )
+
+    for idx, node in enumerate(ast.walk(tree)):
+        if not (isinstance(node, ast.BoolOp) and _node_in_lines(node, changed_lines)):
+            continue
+        if any(_is_null_guard(operand) for operand in node.values):
+            continue
+        mut_tree = copy.deepcopy(tree)
+        target = list(ast.walk(mut_tree))[idx]
+        assert isinstance(target, ast.BoolOp)
+        old_name = type(target.op).__name__
+        target.op = ast.Or() if isinstance(target.op, ast.And) else ast.And()
+        mut_src = ast.unparse(mut_tree) + "\n"
+        ast.parse(mut_src)
+        candidates.append(
+            (
+                "M6_boolean_logic_flip",
+                f"Flip {old_name}->{type(target.op).__name__} at {rel_path}:{node.lineno}",
+                mut_src,
+            )
+        )
+        break
+
     return candidates
 
 
@@ -396,7 +471,7 @@ def build_task_mutants(
     task_dir: Path,
     config: FactoryConfig,
     repo_path: Path,
-    limit: int = 4,
+    limit: int = MUTANTS_PER_TASK,
 ) -> list[tuple[str, str, str, str]]:
     """Generate up to `limit` valid unified-diff mutant patches for a task."""
     patch_path = task_dir / "solution" / "fix.patch"
@@ -472,7 +547,7 @@ def run_mutation_audit(
     task_dir: Path,
     config: FactoryConfig,
     repo_path: Path,
-    limit: int = 4,
+    limit: int = MUTANTS_PER_TASK,
 ) -> TaskMutationAudit:
     """Run Harbor oracle against each AST mutant and measure kill rate."""
     ensure_docker_running()
