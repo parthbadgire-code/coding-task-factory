@@ -47,3 +47,23 @@ This log documents real failures encountered during development and verification
   2. Harbor writes absolute host checkout paths into trial `config.json`, `lock.json`, `result.json`, and `exception.txt`, and `artifacts = ["/workspace/click/src/click"]` copies all 16 Click `.py` files (`~550 KB` per trial) into host evidence directories.
 - **Root Cause**: Missing pre-flight credential verification before `harbor run`, silent exit-code handling when `exception.txt` was present, and raw host path serialization by Harbor's trial logger.
 - **Safeguard Added**: Added `verify_agent_credentials()` and `check_trial_agent_crash()` in `src/factory/blind_calibration.py`, built `FactoryBlindAgent` (`src/factory/blind_agent.py`) with runtime container blindness checks (`test ! -e /solution && test ! -e /tests`), and added `sanitize_trial_artifacts()` in `src/factory/stage5_verifier.py` (backed by unit tests in `tests/test_hardened_sandbox.py`) to prune duplicated `artifacts/workspace` trees and rewrite host paths to portable `<repo>/...` POSIX paths.
+
+## 9. `task_03` spec said `nargs > 1` is always an array, tests said otherwise for `Tuple`
+- **Symptom**: The new `test_tuple_uses_prefix_items_without_outer_array` passed on the oracle, but `instruction.md` still said every parameter with `nargs > 1` gets wrapped in an array. Someone following the spec literally would wrap `Tuple` and fail the test.
+- **Root Cause**: The oracle was fixed for `Tuple` back in §6, the spec text never was.
+- **Safeguard Added**: Spec now calls out the `Tuple` exception, and also says non-`Group` commands have no `"x-click-subcommands"` key. `factory report` now fails if a test isn't mapped to a requirement or a requirement has no test, which should catch this kind of drift earlier.
+
+## 10. M6 produced an equivalent mutant on `task_02`
+- **Symptom**: The first M6 mutant on `task_02` survived with reward 1.0. It changed `param is not None and param.opts` to `param is not None or param.opts`.
+- **Root Cause**: `param` is never `None` on that path, so `and` and `or` give the same result. No test could kill it.
+- **Safeguard Added**: M6 skips bool expressions that contain an `is None` / `is not None` check and uses the next one instead (`_is_null_guard` in `stage6_auditor.py`). Covered in `tests/test_audit_operators.py`. All 30 mutants are killed now.
+
+## 11. Shortcut patches: caught vs. crushed
+- **Symptom**: All 5 shortcut patches scored below 1.0, but `task_03` (`flat-string-schema`, 0.5) and `task_05` (`name-only-diff`, 0.6471) didn't go below 0.5.
+- **Root Cause**: Both shortcuts still do most of the work. `flat-string-schema` gets the schema structure and parameter list right and only skips type mapping. `name-only-diff` handles created/deleted files and history, and only misses content changes. Partial credit is the expected result.
+- **Safeguard Added**: The audit only requires reward < 1.0. We decided not to add duplicate assertions just to push these two under 0.5, since that would also lower the score of honest partial solutions. Per-test failures for each shortcut are in `validation_evidence/shortcut_audit/`.
+
+## 12. Unit tests fail on a fresh clone
+- **Symptom**: 11 tests failed the first time `pytest tests/` ran on a fresh clone, and passed after `factory profile`.
+- **Root Cause**: The mutation, shortcut and synthesis tests create `git worktree`s from the Click checkout in `.cache/`, which is git-ignored and only created by `factory profile`.
+- **Safeguard Added**: README now says to run `factory profile` once before the tests.

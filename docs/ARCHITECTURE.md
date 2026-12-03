@@ -36,8 +36,14 @@ The Coding Task Factory is a deterministic, closed-loop 6-stage pipeline that ma
 [Stage 6: AST Spec-to-Test Contract Linter & Mutation Audit]
    Contract Linter: 100% tested public symbols & exceptions documented in instruction.md;
                     0% private _helper leaks from solution/fix.patch
-   Mutation Harness: Generate 4 AST semantic mutants per task in isolated git worktree
-                     and run Harbor oracle -> verify 100% mutant kill rate (reward < 1.0)
+   Mutation Harness: 6 AST mutants per task (M1-M6), each run through Harbor oracle;
+                     every mutant must score < 1.0
+   Shortcut Patches: 1 incomplete solution per task, run the same way; must score < 1.0
+        |
+        v
+[Stage 7: Report]
+   Requirement IDs from instruction.md -> tests -> mutants/shortcuts each test caught
+   Writes docs/TRACEABILITY_MATRIX.md and validation_evidence/audit_dashboard.html
 ```
 
 ## Key Design Guarantees
@@ -58,4 +64,14 @@ The Coding Task Factory is a deterministic, closed-loop 6-stage pipeline that ma
 - Stage 6's `lint_spec_contract` parses `tests/test_*.py` and `solution/fix.patch` with Python's `ast` and regex analyzers to guarantee every tested symbol, argument, and `pytest.raises(...)` exception appears in `instruction.md` while private `_helper` symbols added by `fix.patch` never leak into `instruction.md`.
 
 ### 4. Worktree-Based AST Semantic Mutation Testing
-- Rather than editing unified diffs via brittle string replacement, Stage 6 applies `fix.patch` to a temporary `git worktree`, parses modified files into Python ASTs, applies 4 semantic operators (`M1_boundary_flip`, `M2_error_suppression`, `M3_constant_perturbation`, `M4_branch_omission`), validates syntax via `ast.parse()`, and exports valid `git diff` patches executed via live `harbor run -a oracle`.
+- Rather than editing unified diffs via brittle string replacement, Stage 6 applies `fix.patch` to a temporary `git worktree`, parses modified files into Python ASTs, applies 6 semantic operators (`M1_boundary_flip`, `M2_error_suppression`, `M3_constant_perturbation`, `M4_branch_omission`, `M5_return_none_or_empty`, `M6_boolean_logic_flip`), validates syntax via `ast.parse()`, and exports valid `git diff` patches executed via live `harbor run -a oracle`.
+- `M5_return_none_or_empty` swaps a returned value for `None` (or `{}` / `[]` / `()` when the original was a literal of that kind). `M6_boolean_logic_flip` swaps `and`/`or`, but skips `x is not None and ...` guards because flipping those mostly produced equivalent mutants (FAILURE_LOG §10).
+
+### 5. Shortcut patches
+- `src/factory/stage6_redteam.py` has one profile per task. Each one starts from the oracle and removes part of the feature, e.g. `units-lite-parser` only understands B/KB/MB, `name-only-diff` never reports modified files.
+- Profiles are lists of exact-match source edits. Every anchor must appear exactly once, so a change to `fix.patch` breaks the build of the shortcut instead of quietly testing something different.
+- The audit fails if a shortcut scores 1.0. Scores under 0.5 are reported as "crushed" in `shortcut_audit_report.json` but that isn't enforced.
+
+### 6. Traceability
+- `src/factory/traceability.py` parses requirement IDs out of `instruction.md` and holds the test-to-requirement mapping. `factory report` fails on unmapped tests, stale mappings, unknown IDs, or any B/E requirement with no test.
+- `src/factory/stage7_reporter.py` reads the archived `verifier/test-stdout.txt` files to see which tests failed for each mutant, shortcut and calibration tier, and writes the Markdown matrix and the HTML dashboard.
