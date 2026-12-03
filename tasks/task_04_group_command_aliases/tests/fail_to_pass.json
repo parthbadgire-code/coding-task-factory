@@ -1,6 +1,17 @@
 [
-  "tests/test_group_command_aliases.py::test_command_and_group_aliases_dispatch_and_canonical_info_name",
-  "tests/test_group_command_aliases.py::test_list_commands_canonical_and_help_formatting",
-  "tests/test_group_command_aliases.py::test_add_command_aliases_and_chained_group",
-  "tests/test_group_command_aliases.py::test_alias_validation_and_collision_errors"
+  "tests/test_group_command_aliases.py::test_command_decorator_aliases_dispatch",
+  "tests/test_group_command_aliases.py::test_get_aliases_registration_order_and_unknown",
+  "tests/test_group_command_aliases.py::test_group_decorator_aliases_nested_dispatch",
+  "tests/test_group_command_aliases.py::test_add_command_with_aliases_and_explicit_name",
+  "tests/test_group_command_aliases.py::test_get_command_resolves_alias_and_canonical",
+  "tests/test_group_command_aliases.py::test_resolve_command_returns_canonical_name",
+  "tests/test_group_command_aliases.py::test_info_name_and_invoked_subcommand_are_canonical",
+  "tests/test_group_command_aliases.py::test_list_commands_returns_canonical_names_only",
+  "tests/test_group_command_aliases.py::test_help_lists_aliases_next_to_canonical_name",
+  "tests/test_group_command_aliases.py::test_help_columns_align_using_full_alias_label",
+  "tests/test_group_command_aliases.py::test_chained_group_dispatches_aliases",
+  "tests/test_group_command_aliases.py::test_token_normalize_func_applies_to_aliases",
+  "tests/test_group_command_aliases.py::test_rejects_blank_or_padded_aliases",
+  "tests/test_group_command_aliases.py::test_rejects_duplicate_and_self_aliases",
+  "tests/test_group_command_aliases.py::test_rejects_alias_collisions_with_existing_commands_and_aliases"
 ]
