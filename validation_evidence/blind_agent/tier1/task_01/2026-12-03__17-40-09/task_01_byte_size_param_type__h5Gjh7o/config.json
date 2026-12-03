@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_01_byte_size_param_type"
+  },
+  "trial_name": "task_01_byte_size_param_type__h5Gjh7o",
+  "trials_dir": "<repo>/validation_evidence/blind_agent/tier1/task_01/2026-12-03__17-40-09",
+  "agent": {
+    "name": "factory.blind_agent:FactoryBlindAgent",
+    "model_name": "reference/tier1-partial"
+  },
+  "job_id": "03db214b-4d26-4ba6-9f8b-03fc813aaea5"
+}

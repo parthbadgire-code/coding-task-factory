@@ -112,7 +112,7 @@ Real-world CLIs frequently express dependencies across multiple options (e.g., `
     ```
     Attributes: `mode: str`, `params: tuple[str, ...]`, `message: str | None`.
   - `Command.__init__(..., constraints: Sequence[OptionConstraint] | None = None)`:
-    Stores `self.constraints: list[OptionConstraint]`.
+    Stores `self.constraints: list[OptionConstraint]` (an empty list when `constraints` is `None`).
 - **Module `click.decorators`**:
   - ```python
     def option_constraint(
@@ -202,6 +202,7 @@ Tooling, agent frameworks, and documentation pipelines often need a machine-read
 4. **Multiplicity (`multiple` / `nargs`)**:
    - When `param.multiple` is `True` or `param.nargs > 1` or `param.nargs == -1`, wrap the item schema as `{"type": "array", "items": item_schema}`.
    - If `not param.multiple` and `param.nargs > 1`, also include `"minItems": param.nargs` and `"maxItems": param.nargs`.
+   - **`Tuple` exception**: a `Tuple` type already sets `param.nargs` to its arity, and its schema already describes that arity via `prefixItems`. A non-`multiple` `Tuple` parameter is therefore **not** wrapped (its property is the `Tuple` schema itself). A `Tuple` parameter with `multiple=True` is wrapped as `{"type": "array", "items": <tuple schema>}` without `minItems`/`maxItems`.
 5. **Parameter metadata extensions**:
    - Include `"description": param.help` if `param.help` is set.
    - Include `"default"` when `param.default` is not `UNSET`, not callable, and JSON-compatible (converting `tuple` defaults to `list`).
@@ -210,6 +211,7 @@ Tooling, agent frameworks, and documentation pipelines often need a machine-read
    - Include `"x-click-envvar"`: `param.envvar` (string or list of strings) if `param.envvar is not None`.
 6. **Subcommands (`Group`)**:
    - When `cmd` is a `Group`, include `"x-click-subcommands"`: a mapping from subcommand name (ordered via `list_commands(ctx)`) to its recursively generated `format_json_schema(sub_cmd, include_hidden=include_hidden)` schema.
+   - Commands that are not a `Group` do not include the `"x-click-subcommands"` key.
 
 ## 4. Error Handling & Edge Cases
 - `format_json_schema(cmd)` must raise `TypeError` if `cmd` is not an instance of `click.Command`.
@@ -344,7 +346,8 @@ When testing CLI applications that create, update, or remove files on disk, test
 1. **Deterministic SHA-256 directory diffing**:
    - `track_filesystem(path=None)` defaults `path` to the current working directory (`Path.cwd()`).
    - Snapshots regular files recursively (excluding symlinks) using POSIX-normalized relative paths (`/` separators) and SHA-256 content digests so in-place rewrites within the same filesystem timestamp tick are detected as `modified`.
-   - On context exit (even if an exception occurs inside the `with` block), populates `created`, `modified`, and `deleted` on the yielded `FilesystemDiff` as sorted `tuple[str, ...]`.
+   - On context exit (even if an exception such as a `RuntimeError` occurs inside the `with` block, in which case the exception still propagates), populates `created`, `modified`, and `deleted` on the yielded `FilesystemDiff` as sorted `tuple[str, ...]`.
+   - A file whose bytes are rewritten with identical content is not reported as `modified`.
    - `FilesystemDiff.has_changes` returns `True` if any of `created`, `modified`, or `deleted` is non-empty, else `False`.
    - `FilesystemDiff.to_dict()` returns `{"created": list(self.created), "modified": list(self.modified), "deleted": list(self.deleted)}`.
 2. **`CliRunner.invoke` integration**:
@@ -1299,60 +1302,123 @@ from click.testing import CliRunner
 from click.types import ByteSize
 
 
-def test_top_level_export_and_metavar():
+def test_top_level_export_name_and_metavar():
     assert click.ByteSize is ByteSize
+    assert issubclass(ByteSize, click.ParamType)
+    assert ByteSize.name == "byte_size"
     param = click.Option(["--size"], type=ByteSize())
     ctx = click.Context(click.Command("app"))
     assert ByteSize().get_metavar(param, ctx) == "BYTES"
 
 
-def test_parse_si_and_iec_units_case_insensitive():
+def test_integer_and_plain_byte_inputs():
     bs = ByteSize()
     assert bs.convert(0, None, None) == 0
     assert bs.convert(4096, None, None) == 4096
+    assert bs.convert("512", None, None) == 512
     assert bs.convert("512B", None, None) == 512
+    assert bs.convert("512b", None, None) == 512
+
+
+def test_decimal_si_units_case_insensitive():
+    bs = ByteSize()
     assert bs.convert("2kb", None, None) == 2000
+    assert bs.convert("3MB", None, None) == 3 * 1000**2
+    assert bs.convert("4Gb", None, None) == 4 * 1000**3
+    assert bs.convert("1tB", None, None) == 1000**4
+    assert bs.convert("2PB", None, None) == 2 * 1000**5
+
+
+def test_binary_iec_units_case_insensitive():
+    bs = ByteSize()
+    assert bs.convert("1KiB", None, None) == 1024
+    assert bs.convert("3mib", None, None) == 3 * 1024**2
+    assert bs.convert("2GIB", None, None) == 2 * 1024**3
+    assert bs.convert("1TiB", None, None) == 1024**4
+    assert bs.convert("1pib", None, None) == 1024**5
+
+
+def test_whitespace_around_and_inside_expression_is_ignored():
+    bs = ByteSize()
     assert bs.convert(" 3 MB ", None, None) == 3_000_000
-    assert bs.convert("1.5MiB", None, None) == round(1.5 * 1024 * 1024)
-    assert bs.convert("2GiB", None, None) == 2 * 1024**3
+    assert bs.convert("  1.5 MiB", None, None) == round(1.5 * 1024**2)
+    assert bs.convert("7 KiB  ", None, None) == 7 * 1024
 
 
-def test_shorthand_binary_vs_decimal_flag():
+def test_shorthand_units_follow_binary_flag():
     si = ByteSize(binary=False)
     iec = ByteSize(binary=True)
     assert si.convert("2K", None, None) == 2000
     assert iec.convert("2K", None, None) == 2048
-    assert si.convert("1.5M", None, None) == 1_500_000
-    assert iec.convert("1.5M", None, None) == round(1.5 * 1024**2)
+    assert si.convert("1m", None, None) == 1000**2
+    assert iec.convert("1m", None, None) == 1024**2
+    assert si.convert("1G", None, None) == 1000**3
+    assert iec.convert("1g", None, None) == 1024**3
+    assert iec.convert("1T", None, None) == 1024**4
+    assert iec.convert("1P", None, None) == 1024**5
 
 
-def test_bounds_and_clamping_with_string_limits():
-    bounded = ByteSize(min="1KB", max="1MB", clamp=False)
+def test_fractional_magnitudes_are_rounded_to_int():
+    bs = ByteSize()
+    assert bs.convert("1.5MiB", None, None) == round(1.5 * 1024**2)
+    assert bs.convert("2.5KB", None, None) == 2500
+    assert bs.convert("0.5KiB", None, None) == 512
+    assert bs.convert("1.0004KB", None, None) == 1000
+    assert ByteSize(binary=True).convert("1.5K", None, None) == 1536
+    assert isinstance(bs.convert("2.5KB", None, None), int)
+
+
+def test_out_of_range_values_fail_without_clamp():
+    bounded = ByteSize(min="1KB", max="1MB")
+    assert bounded.clamp is False
     assert bounded.convert("1000", None, None) == 1000
     assert bounded.convert("1000000", None, None) == 1_000_000
-
     with pytest.raises(click.BadParameter):
         bounded.convert("999B", None, None)
     with pytest.raises(click.BadParameter):
         bounded.convert("1000001", None, None)
 
+
+def test_clamp_returns_nearest_bound():
     clamped = ByteSize(min="1KB", max="1MB", clamp=True)
     assert clamped.convert("500B", None, None) == 1000
     assert clamped.convert("5MB", None, None) == 1_000_000
+    assert clamped.convert("2KB", None, None) == 2000
+    only_max = ByteSize(max=2048, clamp=True)
+    assert only_max.convert("1GiB", None, None) == 2048
 
 
-def test_invalid_constructor_bounds_raise_value_error():
+def test_string_bounds_respect_binary_setting_and_attributes():
+    bs = ByteSize(min="1K", max="2M", binary=True)
+    assert bs.min == 1024
+    assert bs.max == 2 * 1024**2
+    assert bs.binary is True
+    assert ByteSize(min="1K").min == 1000
+    assert ByteSize().min is None
+    assert ByteSize().max is None
+
+
+def test_constructor_rejects_invalid_bounds():
     with pytest.raises(ValueError):
         ByteSize(min="2MB", max="1MB")
     with pytest.raises(ValueError):
         ByteSize(min="not-a-size")
     with pytest.raises(ValueError):
         ByteSize(max=-5)
+    with pytest.raises(ValueError):
+        ByteSize(min="-1KB")
 
 
-def test_invalid_inputs_raise_bad_parameter():
+def test_rejects_bool_and_negative_integers():
     bs = ByteSize()
-    for bad in ["", "   ", "-10MB", "abc", "10XB", "nan", "inf", True, -1]:
+    for bad in [True, False, -1, -4096]:
+        with pytest.raises(click.BadParameter):
+            bs.convert(bad, None, None)
+
+
+def test_rejects_malformed_unknown_and_non_finite_strings():
+    bs = ByteSize()
+    for bad in ["", "   ", "-10MB", "abc", "10XB", "10 K B", "1.2.3MB", "nan", "inf", "-inf"]:
         with pytest.raises(click.BadParameter):
             bs.convert(bad, None, None)
 
@@ -1360,6 +1426,7 @@ def test_invalid_inputs_raise_bad_parameter():
 def test_to_info_dict_fields():
     bs = ByteSize(min="1KiB", max="4MiB", binary=True, clamp=True)
     info = bs.to_info_dict()
+    assert info["param_type"] == "ByteSize"
     assert info["name"] == "byte_size"
     assert info["min"] == 1024
     assert info["max"] == 4 * 1024**2
@@ -1367,21 +1434,25 @@ def test_to_info_dict_fields():
     assert info["clamp"] is True
 
 
-def test_format_bytes_helper():
+def test_format_bytes_si_and_iec_output():
     assert ByteSize.format_bytes(0) == "0 B"
     assert ByteSize.format_bytes(500) == "500 B"
     assert ByteSize.format_bytes(1000) == "1 KB"
-    assert ByteSize.format_bytes(1024, binary=True) == "1 KiB"
     assert ByteSize.format_bytes(1_500_000) == "1.5 MB"
+    assert ByteSize.format_bytes(1_234_567) == "1.23 MB"
+    assert ByteSize.format_bytes(1024, binary=True) == "1 KiB"
     assert ByteSize.format_bytes(1536, binary=True) == "1.5 KiB"
-
-    with pytest.raises(ValueError):
-        ByteSize.format_bytes(-1)
-    with pytest.raises(ValueError):
-        ByteSize.format_bytes(True)  # type: ignore[arg-type]
+    assert ByteSize.format_bytes(3 * 1024**3, binary=True) == "3 GiB"
+    assert ByteSize.format_bytes(1000, binary=True) == "1000 B"
 
 
-def test_cli_runner_integration():
+def test_format_bytes_rejects_invalid_input():
+    for bad in [-1, True, 1.5, "10"]:
+        with pytest.raises(ValueError):
+            ByteSize.format_bytes(bad)  # type: ignore[arg-type]
+
+
+def test_cli_runner_option_integration():
     @click.command()
     @click.option("--limit", type=click.ByteSize(min="1KiB", max="10MiB", binary=True))
     def upload(limit):
@@ -1394,7 +1465,10 @@ def test_cli_runner_integration():
 
     bad = runner.invoke(upload, ["--limit", "512B"])
     assert bad.exit_code == 2
-    assert "BYTES" in runner.invoke(upload, ["--help"]).output
+    assert "--limit" in bad.output
+
+    help_out = runner.invoke(upload, ["--help"]).output
+    assert "--limit BYTES" in help_out
 ''',
     ),
     "task_02": (
@@ -1406,21 +1480,55 @@ from click import OptionConstraint, option_constraint
 from click.testing import CliRunner
 
 
-def test_exports_and_constructor_validation():
+def _mentions(output, *names):
+    """Default messages must reference the options by flag or by parameter name."""
+    return all(flag in output or flag.lstrip("-").replace("-", "_") in output for flag in names)
+
+
+def test_top_level_exports():
     assert click.OptionConstraint is OptionConstraint
     assert click.option_constraint is option_constraint
+    assert click.core.OptionConstraint is OptionConstraint
+    assert click.decorators.option_constraint is option_constraint
 
-    with pytest.raises(ValueError):
-        OptionConstraint("invalid_mode", ["a", "b"])
+
+def test_constraint_attributes_and_command_storage():
+    c = OptionConstraint("requires", ["tls", "cert"], message="need cert")
+    assert c.mode == "requires"
+    assert c.params == ("tls", "cert")
+    assert isinstance(c.params, tuple)
+    assert c.message == "need cert"
+    assert OptionConstraint("at_least_one", ["a", "b"]).message is None
+
+    assert click.Command("plain").constraints == []
+    cmd = click.Command(
+        "stored",
+        params=[click.Option(["--a"]), click.Option(["--b"])],
+        constraints=[OptionConstraint("mutually_exclusive", ["a", "b"])],
+    )
+    assert isinstance(cmd.constraints, list)
+    assert len(cmd.constraints) == 1
+    assert cmd.constraints[0].params == ("a", "b")
+
+
+def test_constructor_rejects_invalid_mode():
+    for bad_mode in ["invalid_mode", "MUTUALLY_EXCLUSIVE", "", "xor"]:
+        with pytest.raises(ValueError):
+            OptionConstraint(bad_mode, ["a", "b"])
+
+
+def test_constructor_rejects_bad_parameter_name_lists():
     with pytest.raises(ValueError):
         OptionConstraint("mutually_exclusive", ["only_one"])
     with pytest.raises(ValueError):
+        OptionConstraint("required_together", [])
+    with pytest.raises(ValueError):
         OptionConstraint("mutually_exclusive", ["a", "a"])
     with pytest.raises(ValueError):
-        OptionConstraint("mutually_exclusive", ["a", " "])
+        OptionConstraint("at_least_one", ["a", ""])
 
 
-def test_unknown_param_name_raises_value_error():
+def test_unknown_param_name_rejected_on_command_and_decorator():
     with pytest.raises(ValueError):
         click.Command(
             "bad",
@@ -1436,25 +1544,72 @@ def test_unknown_param_name_raises_value_error():
             pass
 
 
-def test_mutually_exclusive_enforced_and_ignores_defaults():
+def test_mutually_exclusive_rejects_two_explicit_options():
     @click.command()
     @option_constraint("mutually_exclusive", "use_json", "use_yaml")
-    @click.option("--use-json", is_flag=True, default=False)
-    @click.option("--use-yaml", is_flag=True, default=True)
+    @click.option("--use-json", is_flag=True)
+    @click.option("--use-yaml", is_flag=True)
     def fmt(use_json, use_yaml):
         click.echo(f"{use_json}:{use_yaml}")
 
     runner = CliRunner()
     assert runner.invoke(fmt, []).exit_code == 0
-    assert runner.invoke(fmt, ["--use-json"]).exit_code == 0
+    assert runner.invoke(fmt, ["--use-json"]).output.strip() == "True:False"
     assert runner.invoke(fmt, ["--use-yaml"]).exit_code == 0
 
     res = runner.invoke(fmt, ["--use-json", "--use-yaml"])
     assert res.exit_code == 2
-    assert "mutually exclusive" in res.output.lower()
+    assert _mentions(res.output, "--use-json", "--use-yaml")
 
 
-def test_required_together_with_envvars():
+def test_mutually_exclusive_ignores_default_values():
+    @click.command()
+    @option_constraint("mutually_exclusive", "level", "quiet")
+    @click.option("--level", type=int, default=3)
+    @click.option("--quiet", is_flag=True, default=True)
+    def log(level, quiet):
+        click.echo(f"{level}:{quiet}")
+
+    runner = CliRunner()
+    assert runner.invoke(log, []).output.strip() == "3:True"
+    assert runner.invoke(log, ["--level", "5"]).exit_code == 0
+    assert runner.invoke(log, ["--quiet"]).exit_code == 0
+    assert runner.invoke(log, ["--level", "5", "--quiet"]).exit_code == 2
+
+
+def test_default_map_values_do_not_count_as_supplied():
+    @click.command()
+    @option_constraint("mutually_exclusive", "src", "url")
+    @click.option("--src")
+    @click.option("--url")
+    def fetch(src, url):
+        click.echo(f"{src}:{url}")
+
+    runner = CliRunner()
+    res = runner.invoke(fetch, ["--url", "http://x"], default_map={"src": "local"})
+    assert res.exit_code == 0
+    assert res.output.strip() == "local:http://x"
+
+
+def test_required_together_on_command_line():
+    @click.command()
+    @option_constraint("required_together", "user", "token")
+    @click.option("--user")
+    @click.option("--token")
+    def auth(user, token):
+        click.echo(f"{user}:{token}")
+
+    runner = CliRunner()
+    assert runner.invoke(auth, []).exit_code == 0
+    assert runner.invoke(auth, ["--user", "alice", "--token", "sec"]).exit_code == 0
+
+    res = runner.invoke(auth, ["--user", "alice"])
+    assert res.exit_code == 2
+    assert _mentions(res.output, "--token")
+    assert runner.invoke(auth, ["--token", "sec"]).exit_code == 2
+
+
+def test_required_together_counts_environment_variables():
     @click.command()
     @option_constraint("required_together", "user", "token")
     @click.option("--user", envvar="APP_USER")
@@ -1463,18 +1618,14 @@ def test_required_together_with_envvars():
         click.echo(f"{user}:{token}")
 
     runner = CliRunner()
-    assert runner.invoke(auth, []).exit_code == 0
-    assert runner.invoke(auth, ["--user", "alice", "--token", "sec"]).exit_code == 0
-    assert runner.invoke(auth, ["--user", "alice"], env={"APP_TOKEN": "sec"}).exit_code == 0
-
-    fail_cli = runner.invoke(auth, ["--user", "alice"])
-    assert fail_cli.exit_code == 2
-
-    fail_env = runner.invoke(auth, [], env={"APP_TOKEN": "sec"})
-    assert fail_env.exit_code == 2
+    ok = runner.invoke(auth, ["--user", "alice"], env={"APP_TOKEN": "sec"})
+    assert ok.exit_code == 0
+    assert ok.output.strip() == "alice:sec"
+    assert runner.invoke(auth, [], env={"APP_USER": "a", "APP_TOKEN": "b"}).exit_code == 0
+    assert runner.invoke(auth, [], env={"APP_TOKEN": "sec"}).exit_code == 2
 
 
-def test_at_least_one_and_help_bypass():
+def test_at_least_one_uses_custom_message():
     @click.command()
     @option_constraint("at_least_one", "file_path", "stdin", message="Provide --file-path or --stdin.")
     @click.option("--file-path")
@@ -1483,22 +1634,36 @@ def test_at_least_one_and_help_bypass():
         click.echo("ok")
 
     runner = CliRunner()
-    help_res = runner.invoke(read_cmd, ["--help"])
-    assert help_res.exit_code == 0
-
     fail_res = runner.invoke(read_cmd, [])
     assert fail_res.exit_code == 2
     assert "Provide --file-path or --stdin." in fail_res.output
-
     assert runner.invoke(read_cmd, ["--stdin"]).exit_code == 0
+    assert runner.invoke(read_cmd, ["--file-path", "x.txt"]).exit_code == 0
 
 
-def test_requires_mode_and_decorator_ordering():
+def test_help_works_despite_unsatisfied_constraints():
     @click.command()
+    @option_constraint("at_least_one", "alpha", "beta")
+    @option_constraint("required_together", "alpha", "beta")
+    @click.option("--alpha")
+    @click.option("--beta")
+    def cmd(alpha, beta):
+        click.echo("ran")
+
+    runner = CliRunner()
+    help_res = runner.invoke(cmd, ["--help"])
+    assert help_res.exit_code == 0
+    assert "--alpha" in help_res.output
+    assert "ran" not in help_res.output
+    assert runner.invoke(cmd, []).exit_code == 2
+
+
+def test_requires_mode_is_one_directional():
+    @click.command()
+    @option_constraint("requires", "tls", "cert", "key")
     @click.option("--tls", is_flag=True)
     @click.option("--cert")
     @click.option("--key")
-    @option_constraint("requires", "tls", "cert", "key")
     def serve(tls, cert, key):
         click.echo(f"{tls}:{cert}:{key}")
 
@@ -1507,119 +1672,299 @@ def test_requires_mode_and_decorator_ordering():
     assert runner.invoke(serve, ["--cert", "c.pem"]).exit_code == 0
     assert runner.invoke(serve, ["--tls", "--cert", "c.pem", "--key", "k.pem"]).exit_code == 0
 
-    fail_res = runner.invoke(serve, ["--tls", "--cert", "c.pem"])
-    assert fail_res.exit_code == 2
+    res = runner.invoke(serve, ["--tls", "--cert", "c.pem"])
+    assert res.exit_code == 2
+    assert _mentions(res.output, "--key")
+    assert runner.invoke(serve, ["--tls"]).exit_code == 2
 
 
-def test_direct_parse_args_raises_usage_error_and_respects_resilient_parsing():
+def test_decorator_order_relative_to_command_and_options():
+    @option_constraint("mutually_exclusive", "fast", "safe")
+    @click.command()
+    @click.option("--fast", is_flag=True)
+    @click.option("--safe", is_flag=True)
+    def above(fast, safe):
+        pass
+
+    @click.command()
+    @click.option("--fast", is_flag=True)
+    @click.option("--safe", is_flag=True)
+    @option_constraint("mutually_exclusive", "fast", "safe")
+    def below(fast, safe):
+        pass
+
+    runner = CliRunner()
+    for cmd in (above, below):
+        assert len(cmd.constraints) == 1
+        assert runner.invoke(cmd, ["--fast"]).exit_code == 0
+        assert runner.invoke(cmd, ["--fast", "--safe"]).exit_code == 2
+
+
+def test_make_context_raises_usage_error_on_violation():
     cmd = click.Command(
         "direct",
         params=[click.Option(["--a"], is_flag=True), click.Option(["--b"], is_flag=True)],
-        constraints=[OptionConstraint("mutually_exclusive", ["a", "b"])],
+        constraints=[OptionConstraint("mutually_exclusive", ["a", "b"], message="pick one")],
     )
-    with pytest.raises(click.UsageError):
+    with pytest.raises(click.UsageError) as exc_info:
         cmd.make_context("direct", ["--a", "--b"])
+    assert exc_info.value.message == "pick one"
+    assert exc_info.value.ctx is not None
+    assert cmd.make_context("direct", ["--a"]).params == {"a": True, "b": False}
 
+
+def test_resilient_parsing_skips_constraint_validation():
+    cmd = click.Command(
+        "direct",
+        params=[click.Option(["--a"], is_flag=True), click.Option(["--b"], is_flag=True)],
+        constraints=[
+            OptionConstraint("mutually_exclusive", ["a", "b"]),
+            OptionConstraint("at_least_one", ["a", "b"]),
+        ],
+    )
     ctx = cmd.make_context("direct", ["--a", "--b"], resilient_parsing=True)
-    assert ctx.params["a"] is True
+    assert ctx.params == {"a": True, "b": True}
+    empty = cmd.make_context("direct", [], resilient_parsing=True)
+    assert empty.params == {"a": False, "b": False}
 ''',
     ),
     "task_03": (
         "test_command_json_schema.py",
         '''import json
+
 import pytest
 
 import click
 from click import format_json_schema
 
+DRAFT = "https://json-schema.org/draft/2020-12/schema"
 
-def test_exports_and_type_error():
+
+def test_exports_and_method_delegation():
     assert click.format_json_schema is format_json_schema
-    with pytest.raises(TypeError):
-        format_json_schema("not-a-command")  # type: ignore[arg-type]
+    assert click.formatting.format_json_schema is format_json_schema
 
-
-def test_basic_scalar_and_range_and_choice_types():
-    @click.command(name="deploy", help="Deploy a service.")
-    @click.option("--name", type=str, required=True, help="Service name.", envvar="SVC_NAME")
-    @click.option("--replicas", type=click.IntRange(1, 10, max_open=True), default=2)
-    @click.option("--ratio", type=click.FloatRange(0.0, 1.0, min_open=True))
-    @click.option("--env", type=click.Choice(["dev", "prod"]), default="dev")
-    @click.option("--dry-run", is_flag=True, default=False)
-    @click.option("--request-id", type=click.UUID)
-    @click.option("--at", type=click.DateTime())
-    @click.argument("artifact", type=click.Path())
-    def deploy(name, replicas, ratio, env, dry_run, request_id, at, artifact):
+    @click.command(name="tool")
+    @click.option("--level", type=int, default=1)
+    def tool(level):
         pass
 
-    schema = deploy.to_json_schema()
-    assert schema == format_json_schema(deploy)
-    assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
+    assert tool.to_json_schema() == format_json_schema(tool)
+    assert tool.to_json_schema(include_hidden=True) == format_json_schema(tool, include_hidden=True)
+
+
+def test_rejects_non_command_with_type_error():
+    for bad in ["not-a-command", None, 42, click.Option(["--x"])]:
+        with pytest.raises(TypeError):
+            format_json_schema(bad)  # type: ignore[arg-type]
+
+
+def test_top_level_schema_structure_and_required_order():
+    @click.command(name="deploy")
+    @click.option("--name", required=True)
+    @click.option("--region")
+    @click.argument("artifact")
+    def deploy(name, region, artifact):
+        pass
+
+    schema = format_json_schema(deploy)
+    assert schema["$schema"] == DRAFT
     assert schema["title"] == "deploy"
-    assert schema["description"] == "Deploy a service."
     assert schema["type"] == "object"
+    assert list(schema["properties"]) == ["name", "region", "artifact"]
     assert schema["required"] == ["name", "artifact"]
+    assert "x-click-subcommands" not in schema
+    assert format_json_schema(click.Command(None))["title"] == ""
 
-    props = schema["properties"]
+
+def test_description_is_cleaned_help_and_omitted_without_help():
+    @click.command(name="doc")
+    def doc():
+        """First line.
+
+        Indented details.
+        """
+
+    assert format_json_schema(doc)["description"] == "First line.\\n\\nIndented details."
+    assert "description" not in format_json_schema(click.Command("bare"))
+
+
+def test_synthetic_help_option_excluded():
+    @click.command(name="h")
+    @click.option("--verbose", is_flag=True)
+    def h(verbose):
+        pass
+
+    props = format_json_schema(h)["properties"]
+    assert list(props) == ["verbose"]
     assert "_click_default_help" not in props
-    assert props["name"]["type"] == "string"
-    assert props["name"]["x-click-kind"] == "option"
-    assert props["name"]["x-click-opts"] == ["--name"]
-    assert props["name"]["x-click-envvar"] == "SVC_NAME"
-    assert props["name"]["description"] == "Service name."
+    assert "help" not in props
 
-    assert props["replicas"] == {
-        "type": "integer",
-        "minimum": 1,
-        "exclusiveMaximum": 10,
-        "default": 2,
-        "x-click-kind": "option",
-        "x-click-opts": ["--replicas"],
-    }
+
+def test_scalar_param_type_mapping():
+    @click.command(name="scalars")
+    @click.option("--s", type=str)
+    @click.option("--i", type=int)
+    @click.option("--f", type=float)
+    @click.option("--b", type=bool)
+    @click.option("--flag", is_flag=True)
+    @click.option("--p", type=click.Path())
+    @click.option("--fh", type=click.File())
+    def scalars(s, i, f, b, flag, p, fh):
+        pass
+
+    props = format_json_schema(scalars)["properties"]
+    assert props["s"]["type"] == "string"
+    assert props["i"]["type"] == "integer"
+    assert props["f"]["type"] == "number"
+    assert props["b"]["type"] == "boolean"
+    assert props["flag"]["type"] == "boolean"
+    assert props["p"]["type"] == "string"
+    assert props["fh"]["type"] == "string"
+    assert "format" not in props["s"]
+
+
+def test_uuid_and_datetime_formats():
+    @click.command(name="fmt")
+    @click.option("--request-id", type=click.UUID)
+    @click.option("--at", type=click.DateTime())
+    def fmt(request_id, at):
+        pass
+
+    props = format_json_schema(fmt)["properties"]
+    assert props["request_id"]["type"] == "string"
+    assert props["request_id"]["format"] == "uuid"
+    assert props["at"]["type"] == "string"
+    assert props["at"]["format"] == "date-time"
+
+
+def test_choice_string_and_mixed_enums():
+    @click.command(name="choices")
+    @click.option("--env", type=click.Choice(["dev", "prod"]))
+    @click.option("--level", type=click.Choice([1, 2, 3]))
+    def choices(env, level):
+        pass
+
+    props = format_json_schema(choices)["properties"]
+    assert props["env"]["type"] == "string"
+    assert props["env"]["enum"] == ["dev", "prod"]
+    assert props["level"]["enum"] == [1, 2, 3]
+    assert "type" not in props["level"]
+
+
+def test_int_and_float_range_bounds():
+    @click.command(name="ranges")
+    @click.option("--replicas", type=click.IntRange(1, 10, max_open=True))
+    @click.option("--ratio", type=click.FloatRange(0.0, 1.0, min_open=True))
+    @click.option("--port", type=click.IntRange(min=1024))
+    @click.option("--cap", type=click.FloatRange(max=5.5))
+    def ranges(replicas, ratio, port, cap):
+        pass
+
+    props = format_json_schema(ranges)["properties"]
+    assert props["replicas"]["type"] == "integer"
+    assert props["replicas"]["minimum"] == 1
+    assert props["replicas"]["exclusiveMaximum"] == 10
+    assert "maximum" not in props["replicas"]
     assert props["ratio"]["type"] == "number"
     assert props["ratio"]["exclusiveMinimum"] == 0.0
     assert props["ratio"]["maximum"] == 1.0
-    assert props["env"]["enum"] == ["dev", "prod"]
-    assert props["dry_run"]["type"] == "boolean"
-    assert props["request_id"]["format"] == "uuid"
-    assert props["at"]["format"] == "date-time"
-    assert props["artifact"]["x-click-kind"] == "argument"
-
-    json.dumps(schema)
+    assert props["port"]["minimum"] == 1024
+    assert "maximum" not in props["port"] and "exclusiveMaximum" not in props["port"]
+    assert props["cap"]["maximum"] == 5.5
+    assert "minimum" not in props["cap"] and "exclusiveMinimum" not in props["cap"]
 
 
-def test_tuple_multiple_and_nargs_arrays_and_callable_default():
-    @click.command(name="batch")
+def test_tuple_uses_prefix_items_without_outer_array():
+    @click.command(name="geo")
     @click.option("--coord", type=click.Tuple([float, float]))
-    @click.option("--tag", multiple=True, default=("a", "b"))
-    @click.option("--pair", nargs=2, type=int)
-    @click.option("--token", default=lambda: "dynamic")
-    def batch(coord, tag, pair, token):
+    @click.option("--entry", type=(str, int), multiple=True)
+    def geo(coord, entry):
         pass
 
-    props = batch.to_json_schema()["properties"]
+    props = format_json_schema(geo)["properties"]
     assert props["coord"]["type"] == "array"
     assert props["coord"]["prefixItems"] == [{"type": "number"}, {"type": "number"}]
     assert props["coord"]["minItems"] == 2
     assert props["coord"]["maxItems"] == 2
+    assert "items" not in props["coord"]
 
+    assert props["entry"]["type"] == "array"
+    assert props["entry"]["items"]["prefixItems"] == [{"type": "string"}, {"type": "integer"}]
+
+
+def test_multiple_and_nargs_produce_arrays():
+    @click.command(name="batch")
+    @click.option("--tag", multiple=True)
+    @click.option("--pair", nargs=2, type=int)
+    @click.argument("files", nargs=-1)
+    def batch(tag, pair, files):
+        pass
+
+    props = format_json_schema(batch)["properties"]
     assert props["tag"]["type"] == "array"
     assert props["tag"]["items"] == {"type": "string"}
+    assert "minItems" not in props["tag"]
+    assert props["pair"]["type"] == "array"
+    assert props["pair"]["items"] == {"type": "integer"}
+    assert props["pair"]["minItems"] == 2
+    assert props["pair"]["maxItems"] == 2
+    assert props["files"]["type"] == "array"
+    assert props["files"]["items"] == {"type": "string"}
+    assert "minItems" not in props["files"]
+
+
+def test_default_values_included_only_when_json_safe():
+    @click.command(name="defaults")
+    @click.option("--count", type=int, default=3)
+    @click.option("--tag", multiple=True, default=("a", "b"))
+    @click.option("--token", default=lambda: "dynamic")
+    @click.option("--dry-run", is_flag=True, default=False)
+    @click.argument("target")
+    def defaults(count, tag, token, dry_run, target):
+        pass
+
+    props = format_json_schema(defaults)["properties"]
+    assert props["count"]["default"] == 3
     assert props["tag"]["default"] == ["a", "b"]
-
-    assert props["pair"] == {
-        "type": "array",
-        "items": {"type": "integer"},
-        "minItems": 2,
-        "maxItems": 2,
-        "x-click-kind": "option",
-        "x-click-opts": ["--pair"],
-    }
     assert "default" not in props["token"]
+    assert props["dry_run"]["default"] is False
+    assert "default" not in props["target"]
 
 
-def test_hidden_filtering_and_group_subcommands():
-    @click.group(name="root")
+def test_click_metadata_extensions():
+    @click.command(name="meta")
+    @click.option("-n", "--name", help="Service name.", envvar="SVC_NAME")
+    @click.option("--token", envvar=["TOKEN", "API_TOKEN"])
+    @click.argument("artifact")
+    def meta(name, token, artifact):
+        pass
+
+    props = format_json_schema(meta)["properties"]
+    assert props["name"]["x-click-kind"] == "option"
+    assert props["name"]["x-click-opts"] == ["-n", "--name"]
+    assert props["name"]["x-click-envvar"] == "SVC_NAME"
+    assert props["name"]["description"] == "Service name."
+    assert props["token"]["x-click-envvar"] == ["TOKEN", "API_TOKEN"]
+    assert "description" not in props["token"]
+    assert props["artifact"]["x-click-kind"] == "argument"
+    assert props["artifact"]["x-click-opts"] == ["artifact"]
+    assert "x-click-envvar" not in props["artifact"]
+
+
+def test_hidden_options_filtered_unless_include_hidden():
+    @click.command(name="h")
+    @click.option("--secret", hidden=True)
+    @click.option("--shown")
+    def h(secret, shown):
+        pass
+
+    assert list(format_json_schema(h)["properties"]) == ["shown"]
+    assert list(format_json_schema(h, include_hidden=True)["properties"]) == ["secret", "shown"]
+
+
+def test_group_subcommands_are_recursive_and_respect_hidden():
+    @click.group(name="root", help="Root tool.")
     def root():
         pass
 
@@ -1633,14 +1978,47 @@ def test_hidden_filtering_and_group_subcommands():
     def internal():
         pass
 
-    default_schema = root.to_json_schema()
-    assert list(default_schema["x-click-subcommands"].keys()) == ["visible"]
-    assert "secret" not in default_schema["x-click-subcommands"]["visible"]["properties"]
-    assert "shown" in default_schema["x-click-subcommands"]["visible"]["properties"]
+    @root.group(name="db")
+    def db():
+        pass
 
-    full_schema = root.to_json_schema(include_hidden=True)
-    assert sorted(full_schema["x-click-subcommands"].keys()) == ["internal", "visible"]
-    assert "secret" in full_schema["x-click-subcommands"]["visible"]["properties"]
+    @db.command(name="migrate")
+    @click.option("--steps", type=int, default=1)
+    def migrate(steps):
+        pass
+
+    schema = root.to_json_schema()
+    subs = schema["x-click-subcommands"]
+    assert list(subs) == ["db", "visible"]
+    assert subs["visible"]["title"] == "visible"
+    assert "secret" not in subs["visible"]["properties"]
+    nested = subs["db"]["x-click-subcommands"]["migrate"]
+    assert nested["$schema"] == DRAFT
+    assert nested["properties"]["steps"]["default"] == 1
+    assert "x-click-subcommands" not in nested
+
+    full = root.to_json_schema(include_hidden=True)
+    assert list(full["x-click-subcommands"]) == ["db", "internal", "visible"]
+    assert "secret" in full["x-click-subcommands"]["visible"]["properties"]
+
+
+def test_required_params_do_not_trigger_parsing_and_output_is_serializable():
+    @click.group(name="cli")
+    @click.option("--profile", required=True)
+    def cli(profile):
+        pass
+
+    @cli.command(name="run")
+    @click.argument("job", required=True)
+    @click.option("--when", default=lambda: "now")
+    def run(job, when):
+        pass
+
+    schema = format_json_schema(cli)
+    assert schema["required"] == ["profile"]
+    assert schema["x-click-subcommands"]["run"]["required"] == ["job"]
+    round_trip = json.loads(json.dumps(schema))
+    assert round_trip == schema
 ''',
     ),
     "task_04": (
@@ -1651,20 +2029,48 @@ import click
 from click.testing import CliRunner
 
 
-def test_command_and_group_aliases_dispatch_and_canonical_info_name():
+def _make_cli():
     @click.group()
     def cli():
         pass
 
     @cli.command(aliases=["co", "chk"])
     @click.argument("branch")
-    @click.pass_context
-    def checkout(ctx, branch):
-        click.echo(f"{ctx.info_name}:{ctx.parent.invoked_subcommand}:{branch}")
+    def checkout(branch):
+        click.echo(f"checkout:{branch}")
+
+    @cli.command()
+    def status():
+        click.echo("status")
+
+    return cli
+
+
+def test_command_decorator_aliases_dispatch():
+    cli = _make_cli()
+    runner = CliRunner()
+    assert runner.invoke(cli, ["checkout", "main"]).output.strip() == "checkout:main"
+    assert runner.invoke(cli, ["co", "main"]).output.strip() == "checkout:main"
+    assert runner.invoke(cli, ["chk", "dev"]).output.strip() == "checkout:dev"
+    assert runner.invoke(cli, ["status"]).output.strip() == "status"
+
+
+def test_get_aliases_registration_order_and_unknown():
+    cli = _make_cli()
+    assert cli.get_aliases("checkout") == ("co", "chk")
+    assert isinstance(cli.get_aliases("checkout"), tuple)
+    assert cli.get_aliases("status") == ()
+    assert cli.get_aliases("unknown") == ()
+    assert cli.get_aliases("co") == ()
+
+
+def test_group_decorator_aliases_nested_dispatch():
+    @click.group()
+    def cli():
+        pass
 
     @cli.group(aliases=["cfg"])
-    @click.pass_context
-    def config(ctx):
+    def config():
         pass
 
     @config.command(aliases=["ls"])
@@ -1672,17 +2078,89 @@ def test_command_and_group_aliases_dispatch_and_canonical_info_name():
     def list_items(ctx):
         click.echo(f"{ctx.parent.info_name}/{ctx.info_name}")
 
-    assert cli.get_aliases("checkout") == ("co", "chk")
+    assert isinstance(cli.get_command(click.Context(cli), "cfg"), click.Group)
     assert cli.get_aliases("config") == ("cfg",)
-    assert cli.get_aliases("unknown") == ()
-
     runner = CliRunner()
-    assert runner.invoke(cli, ["co", "main"]).output.strip() == "checkout:checkout:main"
-    assert runner.invoke(cli, ["chk", "dev"]).output.strip() == "checkout:checkout:dev"
     assert runner.invoke(cli, ["cfg", "ls"]).output.strip() == "config/list-items"
+    assert runner.invoke(cli, ["config", "list-items"]).output.strip() == "config/list-items"
 
 
-def test_list_commands_canonical_and_help_formatting():
+def test_add_command_with_aliases_and_explicit_name():
+    @click.group()
+    def cli():
+        pass
+
+    @click.command()
+    def remove():
+        click.echo("removed")
+
+    @click.command()
+    def list_files():
+        click.echo("listed")
+
+    cli.add_command(remove, aliases=["rm", "del"])
+    cli.add_command(list_files, name="lsf", aliases=["lf"])
+
+    assert cli.get_aliases("remove") == ("rm", "del")
+    assert cli.get_aliases("lsf") == ("lf",)
+    runner = CliRunner()
+    assert runner.invoke(cli, ["del"]).output.strip() == "removed"
+    assert runner.invoke(cli, ["lf"]).output.strip() == "listed"
+    assert runner.invoke(cli, ["lsf"]).output.strip() == "listed"
+
+
+def test_get_command_resolves_alias_and_canonical():
+    cli = _make_cli()
+    ctx = click.Context(cli)
+    checkout = cli.get_command(ctx, "checkout")
+    assert checkout is not None
+    assert cli.get_command(ctx, "co") is checkout
+    assert cli.get_command(ctx, "chk") is checkout
+    assert cli.get_command(ctx, "nope") is None
+
+
+def test_resolve_command_returns_canonical_name():
+    cli = _make_cli()
+    ctx = click.Context(cli)
+    name, cmd, rest = cli.resolve_command(ctx, ["co", "feature", "--x"])
+    assert name == "checkout"
+    assert cmd is cli.get_command(ctx, "checkout")
+    assert rest == ["feature", "--x"]
+
+
+def test_info_name_and_invoked_subcommand_are_canonical():
+    @click.group()
+    @click.pass_context
+    def cli(ctx):
+        click.echo(f"parent-sees:{ctx.invoked_subcommand}")
+
+    @cli.command(aliases=["co"])
+    @click.pass_context
+    def checkout(ctx):
+        click.echo(f"child:{ctx.info_name}:{ctx.command_path}")
+
+    result = CliRunner().invoke(cli, ["co"], prog_name="git")
+    assert result.exit_code == 0
+    assert result.output.splitlines() == ["parent-sees:checkout", "child:checkout:git checkout"]
+
+
+def test_list_commands_returns_canonical_names_only():
+    @click.group()
+    def cli():
+        pass
+
+    @cli.command(aliases=["ls", "dir"])
+    def list_files():
+        pass
+
+    @cli.command(aliases=["st"])
+    def status():
+        pass
+
+    assert cli.list_commands(click.Context(cli)) == ["list-files", "status"]
+
+
+def test_help_lists_aliases_next_to_canonical_name():
     @click.group()
     def cli():
         pass
@@ -1695,16 +2173,37 @@ def test_list_commands_canonical_and_help_formatting():
     def status():
         """Show status."""
 
-    ctx = click.Context(cli)
-    assert cli.list_commands(ctx) == ["list-files", "status"]
-
     help_text = CliRunner().invoke(cli, ["--help"]).output
     assert "list-files (ls, dir)" in help_text
     assert "List workspace files." in help_text
     assert "\\n  ls " not in help_text
+    assert "\\n  dir " not in help_text
+    status_line = next(line for line in help_text.splitlines() if "Show status." in line)
+    assert status_line.split()[0] == "status"
 
 
-def test_add_command_aliases_and_chained_group():
+def test_help_columns_align_using_full_alias_label():
+    @click.group()
+    def cli():
+        pass
+
+    @cli.command(aliases=["ls", "dir"])
+    def list_files():
+        """List workspace files."""
+
+    @cli.command()
+    def st():
+        """Show status."""
+
+    help_text = CliRunner().invoke(cli, ["--help"]).output
+    lines = help_text.splitlines()
+    list_line = next(line for line in lines if "List workspace files." in line)
+    st_line = next(line for line in lines if "Show status." in line)
+    assert list_line.index("List workspace files.") == st_line.index("Show status.")
+    assert list_line.index("List workspace files.") > list_line.index("(ls, dir)")
+
+
+def test_chained_group_dispatches_aliases():
     @click.group(chain=True)
     def cli():
         pass
@@ -1720,12 +2219,50 @@ def test_add_command_aliases_and_chained_group():
     cli.add_command(build, aliases=["b"])
     cli.add_command(test, aliases=["t"])
 
-    res = CliRunner().invoke(cli, ["b", "t"])
+    res = CliRunner().invoke(cli, ["b", "t", "build"])
     assert res.exit_code == 0
-    assert res.output.splitlines() == ["build", "test"]
+    assert res.output.splitlines() == ["build", "test", "build"]
 
 
-def test_alias_validation_and_collision_errors():
+def test_token_normalize_func_applies_to_aliases():
+    @click.group(context_settings={"token_normalize_func": str.lower})
+    def cli():
+        pass
+
+    @cli.command(aliases=["co"])
+    @click.pass_context
+    def checkout(ctx):
+        click.echo(ctx.info_name)
+
+    runner = CliRunner()
+    assert runner.invoke(cli, ["CO"]).output.strip() == "checkout"
+    assert runner.invoke(cli, ["Co"]).output.strip() == "checkout"
+
+
+def test_rejects_blank_or_padded_aliases():
+    @click.group()
+    def cli():
+        pass
+
+    for bad_aliases in [[""], ["  "], [" pad"], ["pad "], [" pad "]]:
+        with pytest.raises(ValueError):
+            cli.add_command(click.Command("sample"), aliases=bad_aliases)
+
+
+def test_rejects_duplicate_and_self_aliases():
+    @click.group()
+    def cli():
+        pass
+
+    with pytest.raises(ValueError):
+        cli.add_command(click.Command("sample"), aliases=["dup", "dup"])
+    with pytest.raises(ValueError):
+        cli.add_command(click.Command("sample"), aliases=["sample"])
+    with pytest.raises(ValueError):
+        cli.add_command(click.Command("sample"), name="renamed", aliases=["renamed"])
+
+
+def test_rejects_alias_collisions_with_existing_commands_and_aliases():
     @click.group()
     def cli():
         pass
@@ -1738,113 +2275,230 @@ def test_alias_validation_and_collision_errors():
     def info():
         pass
 
-    for bad_aliases in [
-        [""],
-        ["  "],
-        [" pad "],
-        ["dup", "dup"],
-        ["sample"],
-        ["info"],
-        ["rm"],
-    ]:
-        with pytest.raises(ValueError):
-            @click.command()
-            def sample():
-                pass
-
-            cli.add_command(sample, aliases=bad_aliases)
-
     with pytest.raises(ValueError):
-        @click.command(name="rm")
-        def conflicting_canonical():
-            pass
-
-        cli.add_command(conflicting_canonical)
+        cli.add_command(click.Command("sample"), aliases=["info"])
+    with pytest.raises(ValueError):
+        cli.add_command(click.Command("other"), aliases=["rm"])
+    with pytest.raises(ValueError):
+        cli.add_command(click.Command("rm"))
+    assert cli.get_aliases("remove") == ("rm",)
 ''',
     ),
     "task_05": (
         "test_clirunner_fs_trace.py",
-        '''from pathlib import Path
+        '''import os
+import time
+from pathlib import Path
+
 import pytest
 
 import click
-from click.testing import CliRunner, FilesystemDiff
+from click.testing import CliRunner, FilesystemDiff, Result
 
 
-def test_filesystem_diff_dataclass_defaults_and_methods():
+def test_filesystem_diff_defaults_and_fields():
     empty = FilesystemDiff()
+    assert empty.created == ()
+    assert empty.modified == ()
+    assert empty.deleted == ()
     assert empty.has_changes is False
-    assert empty.to_dict() == {"created": [], "modified": [], "deleted": []}
+    assert FilesystemDiff(created=("a",)) == FilesystemDiff(created=("a",))
 
-    changed = FilesystemDiff(created=("a.txt",), modified=("b.txt",), deleted=("c.txt",))
-    assert changed.has_changes is True
-    assert changed.to_dict() == {
+
+def test_filesystem_diff_has_changes_and_to_dict():
+    for kwargs in ({"created": ("a.txt",)}, {"modified": ("b.txt",)}, {"deleted": ("c.txt",)}):
+        assert FilesystemDiff(**kwargs).has_changes is True
+
+    changed = FilesystemDiff(created=("a.txt",), modified=("b.txt", "d.txt"), deleted=("c.txt",))
+    as_dict = changed.to_dict()
+    assert as_dict == {
         "created": ["a.txt"],
-        "modified": ["b.txt"],
+        "modified": ["b.txt", "d.txt"],
         "deleted": ["c.txt"],
     }
+    assert all(isinstance(v, list) for v in as_dict.values())
+    assert FilesystemDiff().to_dict() == {"created": [], "modified": [], "deleted": []}
 
 
 def test_track_filesystem_detects_created_modified_deleted(tmp_path):
     keep = tmp_path / "keep.txt"
-    modify = tmp_path / "sub" / "mod.txt"
+    modify = tmp_path / "mod.txt"
     delete = tmp_path / "old.txt"
-    modify.parent.mkdir()
     keep.write_text("same", encoding="utf-8")
     modify.write_text("v1", encoding="utf-8")
     delete.write_text("bye", encoding="utf-8")
 
     runner = CliRunner()
     with runner.track_filesystem(tmp_path) as diff:
+        assert isinstance(diff, FilesystemDiff)
         assert diff.has_changes is False
         (tmp_path / "new.txt").write_text("hello", encoding="utf-8")
         modify.write_text("v2", encoding="utf-8")
         delete.unlink()
 
-    assert diff.has_changes is True
     assert diff.created == ("new.txt",)
-    assert diff.modified == ("sub/mod.txt",)
+    assert diff.modified == ("mod.txt",)
     assert diff.deleted == ("old.txt",)
+    assert diff.has_changes is True
 
 
-def test_track_filesystem_missing_dir_raises(tmp_path):
+def test_nested_paths_use_posix_separators_and_sorted_tuples(tmp_path):
     runner = CliRunner()
-    missing = tmp_path / "does_not_exist"
-    with pytest.raises(FileNotFoundError):
-        with runner.track_filesystem(missing):
-            pass
+    with runner.track_filesystem(str(tmp_path)) as diff:
+        (tmp_path / "pkg" / "sub").mkdir(parents=True)
+        (tmp_path / "pkg" / "sub" / "z.txt").write_text("z", encoding="utf-8")
+        (tmp_path / "pkg" / "b.txt").write_text("b", encoding="utf-8")
+        (tmp_path / "a.txt").write_text("a", encoding="utf-8")
+
+    assert diff.created == ("a.txt", "pkg/b.txt", "pkg/sub/z.txt")
+    assert isinstance(diff.created, tuple)
 
 
-def test_invoke_record_fs_changes_and_elapsed_seconds(tmp_path):
-    target = tmp_path / "note.txt"
-    target.write_text("initial", encoding="utf-8")
+def test_same_size_rewrite_with_identical_mtime_is_modified(tmp_path):
+    target = tmp_path / "data.bin"
+    target.write_bytes(b"AAAA")
+    stat = target.stat()
+
+    runner = CliRunner()
+    with runner.track_filesystem(tmp_path) as diff:
+        target.write_bytes(b"BBBB")
+        os.utime(target, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+
+    assert target.stat().st_mtime_ns == stat.st_mtime_ns
+    assert diff.modified == ("data.bin",)
+    assert diff.created == ()
+
+
+def test_identical_rewrite_and_empty_directories_are_not_changes(tmp_path):
+    same = tmp_path / "same.txt"
+    same.write_text("unchanged", encoding="utf-8")
+
+    runner = CliRunner()
+    with runner.track_filesystem(tmp_path) as diff:
+        same.write_text("unchanged", encoding="utf-8")
+        (tmp_path / "empty_dir").mkdir()
+
+    assert diff.has_changes is False
+    assert diff.to_dict() == {"created": [], "modified": [], "deleted": []}
+
+
+def test_symlinks_are_excluded(tmp_path):
+    outside = tmp_path / "outside"
+    root = tmp_path / "root"
+    outside.mkdir()
+    root.mkdir()
+    (outside / "target.txt").write_text("t", encoding="utf-8")
+
+    runner = CliRunner()
+    with runner.track_filesystem(root) as diff:
+        (root / "link.txt").symlink_to(outside / "target.txt")
+        (root / "real.txt").write_text("r", encoding="utf-8")
+
+    assert diff.created == ("real.txt",)
+
+
+def test_diff_populated_even_when_block_raises(tmp_path):
+    runner = CliRunner()
+    with pytest.raises(RuntimeError):
+        with runner.track_filesystem(tmp_path) as diff:
+            (tmp_path / "partial.txt").write_text("p", encoding="utf-8")
+            raise RuntimeError("boom")
+
+    assert diff.created == ("partial.txt",)
+
+
+def test_track_filesystem_missing_or_non_directory_raises(tmp_path):
+    runner = CliRunner()
+    a_file = tmp_path / "file.txt"
+    a_file.write_text("x", encoding="utf-8")
+    for bad in (tmp_path / "does_not_exist", a_file):
+        with pytest.raises(FileNotFoundError):
+            with runner.track_filesystem(bad):
+                pass
+
+
+def test_track_filesystem_defaults_to_cwd(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    runner = CliRunner()
+    with runner.track_filesystem() as diff:
+        Path("here.txt").write_text("h", encoding="utf-8")
+    assert diff.created == ("here.txt",)
+
+
+def test_result_defaults_and_untracked_invoke():
+    @click.command()
+    def noop():
+        click.echo("ok")
+
+    runner = CliRunner()
+    direct = Result(
+        runner=runner,
+        stdout_bytes=b"",
+        stderr_bytes=b"",
+        output_bytes=b"",
+        return_value=None,
+        exit_code=0,
+        exception=None,
+    )
+    assert direct.fs_changes is None
+    assert direct.elapsed_seconds == 0.0
+
+    plain = runner.invoke(noop, [])
+    assert plain.exit_code == 0
+    assert plain.fs_changes is None
+
+
+def test_elapsed_seconds_measures_invocation_time():
+    @click.command()
+    def slow():
+        time.sleep(0.05)
+
+    result = CliRunner().invoke(slow, [])
+    assert isinstance(result.elapsed_seconds, float)
+    assert result.elapsed_seconds >= 0.05
+    assert result.elapsed_seconds < 30
+
+
+def test_invoke_records_fs_changes_on_success(tmp_path):
+    (tmp_path / "note.txt").write_text("initial", encoding="utf-8")
 
     @click.command()
-    @click.option("--fail", is_flag=True)
-    def mutate(fail):
-        target.write_text("updated", encoding="utf-8")
+    def mutate():
+        (tmp_path / "note.txt").write_text("updated", encoding="utf-8")
         (tmp_path / "extra.log").write_text("log", encoding="utf-8")
-        if fail:
-            raise click.ClickException("boom")
+
+    result = CliRunner().invoke(mutate, [], record_fs_changes=True, fs_root=tmp_path)
+    assert result.exit_code == 0
+    assert isinstance(result.fs_changes, FilesystemDiff)
+    assert result.fs_changes.created == ("extra.log",)
+    assert result.fs_changes.modified == ("note.txt",)
+    assert result.fs_changes.deleted == ()
+
+
+def test_invoke_records_fs_changes_on_caught_exception(tmp_path):
+    (tmp_path / "victim.txt").write_text("v", encoding="utf-8")
+
+    @click.command()
+    @click.option("--crash", is_flag=True)
+    def mutate(crash):
+        (tmp_path / "victim.txt").unlink()
+        if crash:
+            raise ValueError("unexpected")
+        raise click.ClickException("boom")
 
     runner = CliRunner()
-    plain = runner.invoke(mutate, [])
-    assert plain.fs_changes is None
-    assert isinstance(plain.elapsed_seconds, float)
-    assert plain.elapsed_seconds >= 0.0
+    handled = runner.invoke(mutate, [], record_fs_changes=True, fs_root=tmp_path)
+    assert handled.exit_code == 1
+    assert handled.fs_changes.deleted == ("victim.txt",)
 
-    target.write_text("initial", encoding="utf-8")
-    (tmp_path / "extra.log").unlink()
-
-    tracked = runner.invoke(mutate, ["--fail"], record_fs_changes=True, fs_root=tmp_path)
-    assert tracked.exit_code == 1
-    assert tracked.fs_changes is not None
-    assert tracked.fs_changes.created == ("extra.log",)
-    assert tracked.fs_changes.modified == ("note.txt",)
-    assert tracked.fs_changes.deleted == ()
+    (tmp_path / "victim.txt").write_text("v", encoding="utf-8")
+    crashed = runner.invoke(mutate, ["--crash"], record_fs_changes=True, fs_root=tmp_path)
+    assert crashed.exit_code == 1
+    assert isinstance(crashed.exception, ValueError)
+    assert crashed.fs_changes.deleted == ("victim.txt",)
 
 
-def test_invoke_defaults_fs_root_to_cwd(tmp_path, monkeypatch):
+def test_invoke_defaults_fs_root_to_cwd_and_validates_root(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     @click.command()
@@ -1854,26 +2508,43 @@ def test_invoke_defaults_fs_root_to_cwd(tmp_path, monkeypatch):
     runner = CliRunner()
     res = runner.invoke(touch, [], record_fs_changes=True)
     assert res.exit_code == 0
-    assert res.fs_changes is not None
     assert res.fs_changes.created == ("cwd_file.txt",)
 
+    with pytest.raises(FileNotFoundError):
+        runner.invoke(touch, [], record_fs_changes=True, fs_root=tmp_path / "missing")
 
-def test_runner_history_opt_in_and_clear():
+
+def test_history_disabled_by_default():
+    @click.command()
+    def hello():
+        click.echo("hi")
+
+    runner = CliRunner()
+    assert runner.record_history is False
+    assert runner.history == []
+    runner.invoke(hello, [])
+    assert runner.history == []
+
+
+def test_history_records_results_in_order_and_clears():
     @click.command()
     @click.argument("name")
     def greet(name):
+        if name == "bad":
+            raise click.ClickException("nope")
         click.echo(f"hi {name}")
 
-    default_runner = CliRunner()
-    default_runner.invoke(greet, ["a"])
-    assert default_runner.history == []
-
-    hist_runner = CliRunner(record_history=True)
-    r1 = hist_runner.invoke(greet, ["one"])
-    r2 = hist_runner.invoke(greet, ["two"])
-    assert hist_runner.history == [r1, r2]
-    hist_runner.clear_history()
-    assert hist_runner.history == []
+    runner = CliRunner(record_history=True)
+    assert runner.record_history is True
+    r1 = runner.invoke(greet, ["one"])
+    r2 = runner.invoke(greet, ["bad"])
+    r3 = runner.invoke(greet, ["two"])
+    assert runner.history == [r1, r2, r3]
+    assert runner.history[1].exit_code == 1
+    runner.clear_history()
+    assert runner.history == []
+    r4 = runner.invoke(greet, ["three"])
+    assert runner.history == [r4]
 ''',
     ),
 }

@@ -64,7 +64,8 @@ When testing CLI applications that create, update, or remove files on disk, test
 1. **Deterministic SHA-256 directory diffing**:
    - `track_filesystem(path=None)` defaults `path` to the current working directory (`Path.cwd()`).
    - Snapshots regular files recursively (excluding symlinks) using POSIX-normalized relative paths (`/` separators) and SHA-256 content digests so in-place rewrites within the same filesystem timestamp tick are detected as `modified`.
-   - On context exit (even if an exception occurs inside the `with` block), populates `created`, `modified`, and `deleted` on the yielded `FilesystemDiff` as sorted `tuple[str, ...]`.
+   - On context exit (even if an exception such as a `RuntimeError` occurs inside the `with` block, in which case the exception still propagates), populates `created`, `modified`, and `deleted` on the yielded `FilesystemDiff` as sorted `tuple[str, ...]`.
+   - A file whose bytes are rewritten with identical content is not reported as `modified`.
    - `FilesystemDiff.has_changes` returns `True` if any of `created`, `modified`, or `deleted` is non-empty, else `False`.
    - `FilesystemDiff.to_dict()` returns `{"created": list(self.created), "modified": list(self.modified), "deleted": list(self.deleted)}`.
 2. **`CliRunner.invoke` integration**:

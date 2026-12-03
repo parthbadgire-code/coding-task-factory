@@ -92,7 +92,8 @@
       "track_filesystem"
     ],
     "checked_exceptions": [
-      "FileNotFoundError"
+      "FileNotFoundError",
+      "RuntimeError"
     ],
     "missing_from_spec": [],
     "private_symbols_in_patch": [

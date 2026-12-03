@@ -1,0 +1,93 @@
+..F.FFFFFFFFFFFF                                                         [100%]
+=================================== FAILURES ===================================
+______________ test_top_level_schema_structure_and_required_order ______________
+tests/test_command_json_schema.py:42: in test_top_level_schema_structure_and_required_order
+    assert list(schema["properties"]) == ["name", "region", "artifact"]
+E   AssertionError: assert ['_click_default_help'] == ['name', 'region', 'artifact']
+E     
+E     At index 0 diff: '_click_default_help' != 'name'
+E     Right contains 2 more items, first extra item: 'region'
+E     Use -v to get more diff
+_____________________ test_synthetic_help_option_excluded ______________________
+tests/test_command_json_schema.py:67: in test_synthetic_help_option_excluded
+    assert list(props) == ["verbose"]
+E   AssertionError: assert ['_click_default_help'] == ['verbose']
+E     
+E     At index 0 diff: '_click_default_help' != 'verbose'
+E     Use -v to get more diff
+________________________ test_scalar_param_type_mapping ________________________
+tests/test_command_json_schema.py:85: in test_scalar_param_type_mapping
+    assert props["s"]["type"] == "string"
+           ^^^^^^^^^^
+E   KeyError: 's'
+________________________ test_uuid_and_datetime_formats ________________________
+tests/test_command_json_schema.py:103: in test_uuid_and_datetime_formats
+    assert props["request_id"]["type"] == "string"
+           ^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'request_id'
+______________________ test_choice_string_and_mixed_enums ______________________
+tests/test_command_json_schema.py:117: in test_choice_string_and_mixed_enums
+    assert props["env"]["type"] == "string"
+           ^^^^^^^^^^^^
+E   KeyError: 'env'
+_______________________ test_int_and_float_range_bounds ________________________
+tests/test_command_json_schema.py:133: in test_int_and_float_range_bounds
+    assert props["replicas"]["type"] == "integer"
+           ^^^^^^^^^^^^^^^^^
+E   KeyError: 'replicas'
+_______________ test_tuple_uses_prefix_items_without_outer_array _______________
+tests/test_command_json_schema.py:154: in test_tuple_uses_prefix_items_without_outer_array
+    assert props["coord"]["type"] == "array"
+           ^^^^^^^^^^^^^^
+E   KeyError: 'coord'
+____________________ test_multiple_and_nargs_produce_arrays ____________________
+tests/test_command_json_schema.py:173: in test_multiple_and_nargs_produce_arrays
+    assert props["tag"]["type"] == "array"
+           ^^^^^^^^^^^^
+E   KeyError: 'tag'
+_______________ test_default_values_included_only_when_json_safe _______________
+tests/test_command_json_schema.py:196: in test_default_values_included_only_when_json_safe
+    assert props["count"]["default"] == 3
+           ^^^^^^^^^^^^^^
+E   KeyError: 'count'
+________________________ test_click_metadata_extensions ________________________
+tests/test_command_json_schema.py:212: in test_click_metadata_extensions
+    assert props["name"]["x-click-kind"] == "option"
+           ^^^^^^^^^^^^^
+E   KeyError: 'name'
+______________ test_hidden_options_filtered_unless_include_hidden ______________
+tests/test_command_json_schema.py:230: in test_hidden_options_filtered_unless_include_hidden
+    assert list(format_json_schema(h)["properties"]) == ["shown"]
+E   AssertionError: assert ['_click_default_help'] == ['shown']
+E     
+E     At index 0 diff: '_click_default_help' != 'shown'
+E     Use -v to get more diff
+___________ test_group_subcommands_are_recursive_and_respect_hidden ____________
+tests/test_command_json_schema.py:265: in test_group_subcommands_are_recursive_and_respect_hidden
+    assert nested["properties"]["steps"]["default"] == 1
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'steps'
+____ test_required_params_do_not_trigger_parsing_and_output_is_serializable ____
+tests/test_command_json_schema.py:286: in test_required_params_do_not_trigger_parsing_and_output_is_serializable
+    assert schema["required"] == ["profile"]
+E   AssertionError: assert [] == ['profile']
+E     
+E     Right contains one more item: 'profile'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_command_json_schema.py::test_top_level_schema_structure_and_required_order
+FAILED tests/test_command_json_schema.py::test_synthetic_help_option_excluded
+FAILED tests/test_command_json_schema.py::test_scalar_param_type_mapping - Ke...
+FAILED tests/test_command_json_schema.py::test_uuid_and_datetime_formats - Ke...
+FAILED tests/test_command_json_schema.py::test_choice_string_and_mixed_enums
+FAILED tests/test_command_json_schema.py::test_int_and_float_range_bounds - K...
+FAILED tests/test_command_json_schema.py::test_tuple_uses_prefix_items_without_outer_array
+FAILED tests/test_command_json_schema.py::test_multiple_and_nargs_produce_arrays
+FAILED tests/test_command_json_schema.py::test_default_values_included_only_when_json_safe
+FAILED tests/test_command_json_schema.py::test_click_metadata_extensions - Ke...
+FAILED tests/test_command_json_schema.py::test_hidden_options_filtered_unless_include_hidden
+FAILED tests/test_command_json_schema.py::test_group_subcommands_are_recursive_and_respect_hidden
+FAILED tests/test_command_json_schema.py::test_required_params_do_not_trigger_parsing_and_output_is_serializable
+13 failed, 3 passed in 0.08s
+
+FINAL: regression=PASS (51), feature=3/16, reward=0.1875

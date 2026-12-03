@@ -1,0 +1,15 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_05_clirunner_fs_trace"
+  },
+  "trial_name": "task_05_clirunner_fs_trace__8WRihWh",
+  "trials_dir": "<repo>/validation_evidence/task_05/nop/2026-12-03__17-29-25",
+  "agent": {
+    "name": "nop"
+  },
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "88e1eedc-4a0a-4035-829e-9ab537887c07"
+}

@@ -1,6 +1,18 @@
 [
-  "tests/test_command_json_schema.py::test_exports_and_type_error",
-  "tests/test_command_json_schema.py::test_basic_scalar_and_range_and_choice_types",
-  "tests/test_command_json_schema.py::test_tuple_multiple_and_nargs_arrays_and_callable_default",
-  "tests/test_command_json_schema.py::test_hidden_filtering_and_group_subcommands"
+  "tests/test_command_json_schema.py::test_exports_and_method_delegation",
+  "tests/test_command_json_schema.py::test_rejects_non_command_with_type_error",
+  "tests/test_command_json_schema.py::test_top_level_schema_structure_and_required_order",
+  "tests/test_command_json_schema.py::test_description_is_cleaned_help_and_omitted_without_help",
+  "tests/test_command_json_schema.py::test_synthetic_help_option_excluded",
+  "tests/test_command_json_schema.py::test_scalar_param_type_mapping",
+  "tests/test_command_json_schema.py::test_uuid_and_datetime_formats",
+  "tests/test_command_json_schema.py::test_choice_string_and_mixed_enums",
+  "tests/test_command_json_schema.py::test_int_and_float_range_bounds",
+  "tests/test_command_json_schema.py::test_tuple_uses_prefix_items_without_outer_array",
+  "tests/test_command_json_schema.py::test_multiple_and_nargs_produce_arrays",
+  "tests/test_command_json_schema.py::test_default_values_included_only_when_json_safe",
+  "tests/test_command_json_schema.py::test_click_metadata_extensions",
+  "tests/test_command_json_schema.py::test_hidden_options_filtered_unless_include_hidden",
+  "tests/test_command_json_schema.py::test_group_subcommands_are_recursive_and_respect_hidden",
+  "tests/test_command_json_schema.py::test_required_params_do_not_trigger_parsing_and_output_is_serializable"
 ]

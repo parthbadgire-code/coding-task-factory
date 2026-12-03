@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_05_clirunner_fs_trace"
+  },
+  "trial_name": "task_05_clirunner_fs_trace__YAqNMzs",
+  "trials_dir": "<repo>/validation_evidence/blind_agent/tier1/task_05/2026-12-03__17-42-29",
+  "agent": {
+    "name": "factory.blind_agent:FactoryBlindAgent",
+    "model_name": "reference/tier1-partial"
+  },
+  "job_id": "056cbd35-3ac8-46bb-81b8-068d6d4389a8"
+}

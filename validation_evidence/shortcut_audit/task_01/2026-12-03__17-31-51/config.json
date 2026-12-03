@@ -1,0 +1,9 @@
+{
+  "jobs_dir": "<repo>/validation_evidence/shortcut_audit/task_01",
+  "quiet": true,
+  "tasks": [
+    {
+      "path": "<repo>/.cache/shortcuts/task_01_units-lite-parser"
+    }
+  ]
+}

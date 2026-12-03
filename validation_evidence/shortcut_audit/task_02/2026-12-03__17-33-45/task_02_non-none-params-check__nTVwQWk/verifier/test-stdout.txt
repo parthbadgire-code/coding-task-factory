@@ -1,0 +1,87 @@
+.....FFFFFFFFFF.                                                         [100%]
+=================================== FAILURES ===================================
+_____________ test_mutually_exclusive_rejects_two_explicit_options _____________
+tests/test_option_constraints.py:81: in test_mutually_exclusive_rejects_two_explicit_options
+    assert runner.invoke(fmt, []).exit_code == 0
+E   assert 2 == 0
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+E    +    where <Result SystemExit(2)> = invoke(<Command fmt>, [])
+E    +      where invoke = <click.testing.CliRunner object at 0xffffb4224a90>.invoke
+________________ test_mutually_exclusive_ignores_default_values ________________
+tests/test_option_constraints.py:99: in test_mutually_exclusive_ignores_default_values
+    assert runner.invoke(log, []).output.strip() == "3:True"
+E   AssertionError: assert 'Usage: log [...ly exclusive.' == '3:True'
+E     
+E     - 3:True
+E     + Usage: log [OPTIONS]
+E     + Try 'log --help' for help.
+E     + 
+E     + Error: Options --level, --quiet are mutually exclusive.
+_______________ test_default_map_values_do_not_count_as_supplied _______________
+tests/test_option_constraints.py:115: in test_default_map_values_do_not_count_as_supplied
+    assert res.exit_code == 0
+E   assert 2 == 0
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+____________________ test_required_together_on_command_line ____________________
+tests/test_option_constraints.py:132: in test_required_together_on_command_line
+    assert res.exit_code == 2
+E   assert 0 == 2
+E    +  where 0 = <Result okay>.exit_code
+_____________ test_required_together_counts_environment_variables ______________
+tests/test_option_constraints.py:150: in test_required_together_counts_environment_variables
+    assert runner.invoke(auth, [], env={"APP_TOKEN": "sec"}).exit_code == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = <Result okay>.exit_code
+E    +    where <Result okay> = invoke(<Command auth>, [], env={'APP_TOKEN': 'sec'})
+E    +      where invoke = <click.testing.CliRunner object at 0xffffb42186d0>.invoke
+____________________ test_at_least_one_uses_custom_message _____________________
+tests/test_option_constraints.py:163: in test_at_least_one_uses_custom_message
+    assert fail_res.exit_code == 2
+E   assert 0 == 2
+E    +  where 0 = <Result okay>.exit_code
+_______________ test_help_works_despite_unsatisfied_constraints ________________
+tests/test_option_constraints.py:183: in test_help_works_despite_unsatisfied_constraints
+    assert runner.invoke(cmd, []).exit_code == 2
+E   assert 0 == 2
+E    +  where 0 = <Result okay>.exit_code
+E    +    where <Result okay> = invoke(<Command cmd>, [])
+E    +      where invoke = <click.testing.CliRunner object at 0xffffb43b1550>.invoke
+____________________ test_requires_mode_is_one_directional _____________________
+tests/test_option_constraints.py:201: in test_requires_mode_is_one_directional
+    assert res.exit_code == 2
+E   assert 0 == 2
+E    +  where 0 = <Result okay>.exit_code
+_____________ test_decorator_order_relative_to_command_and_options _____________
+tests/test_option_constraints.py:224: in test_decorator_order_relative_to_command_and_options
+    assert runner.invoke(cmd, ["--fast"]).exit_code == 0
+E   AssertionError: assert 2 == 0
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+E    +    where <Result SystemExit(2)> = invoke(<Command above>, ['--fast'])
+E    +      where invoke = <click.testing.CliRunner object at 0xffffb464cf50>.invoke
+______________ test_make_context_raises_usage_error_on_violation _______________
+tests/test_option_constraints.py:238: in test_make_context_raises_usage_error_on_violation
+    assert cmd.make_context("direct", ["--a"]).params == {"a": True, "b": False}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1469: in make_context
+    self.parse_args(ctx, args)
+src/click/core.py:1482: in parse_args
+    self._enforce_constraints(ctx)
+src/click/core.py:1183: in _enforce_constraints
+    constraint.validate(ctx, param_map)
+src/click/core.py:1007: in validate
+    raise UsageError(
+E   click.exceptions.UsageError: pick one
+=========================== short test summary info ============================
+FAILED tests/test_option_constraints.py::test_mutually_exclusive_rejects_two_explicit_options
+FAILED tests/test_option_constraints.py::test_mutually_exclusive_ignores_default_values
+FAILED tests/test_option_constraints.py::test_default_map_values_do_not_count_as_supplied
+FAILED tests/test_option_constraints.py::test_required_together_on_command_line
+FAILED tests/test_option_constraints.py::test_required_together_counts_environment_variables
+FAILED tests/test_option_constraints.py::test_at_least_one_uses_custom_message
+FAILED tests/test_option_constraints.py::test_help_works_despite_unsatisfied_constraints
+FAILED tests/test_option_constraints.py::test_requires_mode_is_one_directional
+FAILED tests/test_option_constraints.py::test_decorator_order_relative_to_command_and_options
+FAILED tests/test_option_constraints.py::test_make_context_raises_usage_error_on_violation
+10 failed, 6 passed in 0.09s
+
+FINAL: regression=PASS (60), feature=6/16, reward=0.375

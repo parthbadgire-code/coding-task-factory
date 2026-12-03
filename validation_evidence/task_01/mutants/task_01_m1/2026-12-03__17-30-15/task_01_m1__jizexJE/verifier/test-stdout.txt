@@ -1,0 +1,15 @@
+..............F..                                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_format_bytes_si_and_iec_output ______________________
+tests/test_byte_size_param_type.py:142: in test_format_bytes_si_and_iec_output
+    assert ByteSize.format_bytes(500) == "500 B"
+E   AssertionError: assert '0 B' == '500 B'
+E     
+E     - 500 B
+E     ? - -
+E     + 0 B
+=========================== short test summary info ============================
+FAILED tests/test_byte_size_param_type.py::test_format_bytes_si_and_iec_output
+1 failed, 16 passed in 0.04s
+
+FINAL: regression=PASS (76), feature=16/17, reward=0.9412

@@ -1,0 +1,52 @@
+
+==================================== ERRORS ====================================
+______________ ERROR collecting tests/test_clirunner_fs_trace.py _______________
+ImportError while importing test module '/workspace/click/tests/test_clirunner_fs_trace.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_clirunner_fs_trace.py:8: in <module>
+    from click.testing import CliRunner, FilesystemDiff, Result
+E   ImportError: cannot import name 'FilesystemDiff' from 'click.testing' (/workspace/click/src/click/testing.py)
+=========================== short test summary info ============================
+ERROR tests/test_clirunner_fs_trace.py
+1 error in 0.03s
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_filesystem_diff_defaults_and_fields
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_filesystem_diff_has_changes_and_to_dict
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_track_filesystem_detects_created_modified_deleted
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_nested_paths_use_posix_separators_and_sorted_tuples
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_same_size_rewrite_with_identical_mtime_is_modified
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_identical_rewrite_and_empty_directories_are_not_changes
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_symlinks_are_excluded
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_diff_populated_even_when_block_raises
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_track_filesystem_missing_or_non_directory_raises
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_track_filesystem_defaults_to_cwd
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_result_defaults_and_untracked_invoke
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_elapsed_seconds_measures_invocation_time
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_success
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_caught_exception
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd_and_validates_root
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_history_disabled_by_default
+
+ERROR: found no collectors for /workspace/click/tests/test_clirunner_fs_trace.py::test_history_records_results_in_order_and_clears
+
+
+FINAL: regression=PASS (26), feature=0/17, reward=0.0

@@ -1,11 +1,19 @@
 [
-  "tests/test_byte_size_param_type.py::test_top_level_export_and_metavar",
-  "tests/test_byte_size_param_type.py::test_parse_si_and_iec_units_case_insensitive",
-  "tests/test_byte_size_param_type.py::test_shorthand_binary_vs_decimal_flag",
-  "tests/test_byte_size_param_type.py::test_bounds_and_clamping_with_string_limits",
-  "tests/test_byte_size_param_type.py::test_invalid_constructor_bounds_raise_value_error",
-  "tests/test_byte_size_param_type.py::test_invalid_inputs_raise_bad_parameter",
+  "tests/test_byte_size_param_type.py::test_top_level_export_name_and_metavar",
+  "tests/test_byte_size_param_type.py::test_integer_and_plain_byte_inputs",
+  "tests/test_byte_size_param_type.py::test_decimal_si_units_case_insensitive",
+  "tests/test_byte_size_param_type.py::test_binary_iec_units_case_insensitive",
+  "tests/test_byte_size_param_type.py::test_whitespace_around_and_inside_expression_is_ignored",
+  "tests/test_byte_size_param_type.py::test_shorthand_units_follow_binary_flag",
+  "tests/test_byte_size_param_type.py::test_fractional_magnitudes_are_rounded_to_int",
+  "tests/test_byte_size_param_type.py::test_out_of_range_values_fail_without_clamp",
+  "tests/test_byte_size_param_type.py::test_clamp_returns_nearest_bound",
+  "tests/test_byte_size_param_type.py::test_string_bounds_respect_binary_setting_and_attributes",
+  "tests/test_byte_size_param_type.py::test_constructor_rejects_invalid_bounds",
+  "tests/test_byte_size_param_type.py::test_rejects_bool_and_negative_integers",
+  "tests/test_byte_size_param_type.py::test_rejects_malformed_unknown_and_non_finite_strings",
   "tests/test_byte_size_param_type.py::test_to_info_dict_fields",
-  "tests/test_byte_size_param_type.py::test_format_bytes_helper",
-  "tests/test_byte_size_param_type.py::test_cli_runner_integration"
+  "tests/test_byte_size_param_type.py::test_format_bytes_si_and_iec_output",
+  "tests/test_byte_size_param_type.py::test_format_bytes_rejects_invalid_input",
+  "tests/test_byte_size_param_type.py::test_cli_runner_option_integration"
 ]

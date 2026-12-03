@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "task": {
+    "name": "task_01_byte_size_param_type",
+    "type": "local",
+    "digest": "sha256:483fb0e4fea1f2e62e0cc491e5a9c7486ac96c563a4bd988b165163b081a3e8d",
+    "path": "<repo>/tasks/task_01_byte_size_param_type"
+  },
+  "install_only": false,
+  "timeout_multiplier": 1.0,
+  "agent": {
+    "name": "nop",
+    "skip_model_parsing": false,
+    "skills": [],
+    "resume_trajectory": false,
+    "extra_allowed_hosts": [],
+    "kwargs": {},
+    "mcp_servers": []
+  },
+  "bridge_inputs": {},
+  "skills": [],
+  "environment": {
+    "type": "docker",
+    "force_build": false,
+    "delete": false,
+    "stream": false,
+    "cpu_enforcement_policy": "auto",
+    "memory_enforcement_policy": "auto",
+    "extra_docker_compose": [],
+    "kwargs": {},
+    "extra_allowed_hosts": []
+  },
+  "verifier": {
+    "disable": false,
+    "environment_mode": "separate"
+  }
+}

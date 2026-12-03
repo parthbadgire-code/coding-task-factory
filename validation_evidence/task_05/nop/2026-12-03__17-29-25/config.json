@@ -1,0 +1,18 @@
+{
+  "jobs_dir": "<repo>/validation_evidence/task_05/nop",
+  "quiet": true,
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "agents": [
+    {
+      "name": "nop"
+    }
+  ],
+  "tasks": [
+    {
+      "path": "<repo>/tasks/task_05_clirunner_fs_trace"
+    }
+  ]
+}

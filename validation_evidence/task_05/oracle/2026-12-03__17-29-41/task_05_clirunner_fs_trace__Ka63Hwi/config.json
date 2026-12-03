@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_05_clirunner_fs_trace"
+  },
+  "trial_name": "task_05_clirunner_fs_trace__Ka63Hwi",
+  "trials_dir": "<repo>/validation_evidence/task_05/oracle/2026-12-03__17-29-41",
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "716b5cfd-acf9-4dbf-b113-9f607942b1c9"
+}

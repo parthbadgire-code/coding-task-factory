@@ -1,9 +1,18 @@
 [
-  "tests/test_option_constraints.py::test_exports_and_constructor_validation",
-  "tests/test_option_constraints.py::test_unknown_param_name_raises_value_error",
-  "tests/test_option_constraints.py::test_mutually_exclusive_enforced_and_ignores_defaults",
-  "tests/test_option_constraints.py::test_required_together_with_envvars",
-  "tests/test_option_constraints.py::test_at_least_one_and_help_bypass",
-  "tests/test_option_constraints.py::test_requires_mode_and_decorator_ordering",
-  "tests/test_option_constraints.py::test_direct_parse_args_raises_usage_error_and_respects_resilient_parsing"
+  "tests/test_option_constraints.py::test_top_level_exports",
+  "tests/test_option_constraints.py::test_constraint_attributes_and_command_storage",
+  "tests/test_option_constraints.py::test_constructor_rejects_invalid_mode",
+  "tests/test_option_constraints.py::test_constructor_rejects_bad_parameter_name_lists",
+  "tests/test_option_constraints.py::test_unknown_param_name_rejected_on_command_and_decorator",
+  "tests/test_option_constraints.py::test_mutually_exclusive_rejects_two_explicit_options",
+  "tests/test_option_constraints.py::test_mutually_exclusive_ignores_default_values",
+  "tests/test_option_constraints.py::test_default_map_values_do_not_count_as_supplied",
+  "tests/test_option_constraints.py::test_required_together_on_command_line",
+  "tests/test_option_constraints.py::test_required_together_counts_environment_variables",
+  "tests/test_option_constraints.py::test_at_least_one_uses_custom_message",
+  "tests/test_option_constraints.py::test_help_works_despite_unsatisfied_constraints",
+  "tests/test_option_constraints.py::test_requires_mode_is_one_directional",
+  "tests/test_option_constraints.py::test_decorator_order_relative_to_command_and_options",
+  "tests/test_option_constraints.py::test_make_context_raises_usage_error_on_violation",
+  "tests/test_option_constraints.py::test_resilient_parsing_skips_constraint_validation"
 ]

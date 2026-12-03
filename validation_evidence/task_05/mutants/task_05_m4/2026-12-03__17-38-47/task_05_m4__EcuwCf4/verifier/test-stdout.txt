@@ -1,0 +1,25 @@
+............FFF..                                                        [100%]
+=================================== FAILURES ===================================
+__________________ test_invoke_records_fs_changes_on_success ___________________
+tests/test_clirunner_fs_trace.py:184: in test_invoke_records_fs_changes_on_success
+    assert isinstance(result.fs_changes, FilesystemDiff)
+E   assert False
+E    +  where False = isinstance(None, FilesystemDiff)
+E    +    where None = <Result okay>.fs_changes
+______________ test_invoke_records_fs_changes_on_caught_exception ______________
+tests/test_clirunner_fs_trace.py:204: in test_invoke_records_fs_changes_on_caught_exception
+    assert handled.fs_changes.deleted == ("victim.txt",)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'deleted'
+____________ test_invoke_defaults_fs_root_to_cwd_and_validates_root ____________
+/workspace/click/tests/test_clirunner_fs_trace.py:223: in test_invoke_defaults_fs_root_to_cwd_and_validates_root
+    assert res.fs_changes.created == ("cwd_file.txt",)
+           ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'created'
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_success
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_caught_exception
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd_and_validates_root
+3 failed, 14 passed in 0.10s
+
+FINAL: regression=PASS (26), feature=14/17, reward=0.8235

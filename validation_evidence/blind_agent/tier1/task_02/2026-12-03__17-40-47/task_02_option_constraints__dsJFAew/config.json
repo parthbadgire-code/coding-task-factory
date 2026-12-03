@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_02_option_constraints"
+  },
+  "trial_name": "task_02_option_constraints__dsJFAew",
+  "trials_dir": "<repo>/validation_evidence/blind_agent/tier1/task_02/2026-12-03__17-40-47",
+  "agent": {
+    "name": "factory.blind_agent:FactoryBlindAgent",
+    "model_name": "reference/tier1-partial"
+  },
+  "job_id": "b902309f-0ff7-46e8-a1c6-e4e12d6ac8dd"
+}
