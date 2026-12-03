@@ -1,0 +1,8 @@
+{
+  "anti_tamper_passed": true,
+  "regression_passed": true,
+  "regression_total": 51,
+  "feature_passed": 2,
+  "feature_total": 4,
+  "reward": 0.5
+}

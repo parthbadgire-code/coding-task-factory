@@ -456,3 +456,75 @@ def test_blind_calibration_credential_and_auth_crash_guards(
     )
     with pytest.raises(RuntimeError, match="failed authentication"):
         check_trial_agent_crash(tmp_path, "gemini-cli", "gemini/gemini-4-hydrogen")
+
+
+def test_alt_artifact_src_overwrites_baseline_and_blocks_tamper(tmp_path: Path) -> None:
+    test_sh = (PROJECT_ROOT / "templates" / "test.sh.j2").read_text(encoding="utf-8")
+    match = re.search(
+        r"(def enforce_source_hygiene\(\) -> list\[str\]:.*?return violations)",
+        test_sh,
+        re.DOTALL,
+    )
+    assert match is not None
+
+    src_pkg = tmp_path / "src" / "click"
+    src_pkg.mkdir(parents=True)
+    (src_pkg / "__init__.py").write_text("# baseline\n", encoding="utf-8")
+    (src_pkg / "types.py").write_text("# baseline types\n", encoding="utf-8")
+
+    alt_src = tmp_path / "alt_artifacts" / "src" / "click"
+    alt_src.mkdir(parents=True)
+    (alt_src / "__init__.py").write_text("# modified by agent\n", encoding="utf-8")
+    (alt_src / "types.py").write_text("class ByteSize: pass\n", encoding="utf-8")
+
+    ns = {
+        "Path": Path,
+        "SRC_PKG": src_pkg,
+        "ALT_ARTIFACT_SRC": alt_src,
+        "shutil": __import__("shutil"),
+    }
+    exec(match.group(1), ns)
+    enforce_fn = ns["enforce_source_hygiene"]
+
+    assert enforce_fn() == []
+    assert "ByteSize" in (src_pkg / "types.py").read_text(encoding="utf-8")
+
+
+def test_factory_blind_agent_import_and_tier_resolution(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from harbor.agents.factory import AgentFactory
+
+    from factory.blind_agent import FactoryBlindAgent, infer_candidate_click_files
+    from factory.blind_calibration import DEFAULT_BLIND_AGENT, resolve_calibration_tiers
+
+    agent = AgentFactory.create_agent_from_import_path(
+        DEFAULT_BLIND_AGENT,
+        logs_dir=tmp_path / "agent_logs",
+        model_name="reference/tier1-partial",
+    )
+    assert isinstance(agent, FactoryBlindAgent)
+    assert agent.name() == "factory-blind-agent"
+    assert "src/click/types.py" in infer_candidate_click_files("Add `ByteSize` to `click.types`.")
+
+    for key in (
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GROQ_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+    cal_mode, t1_a, t1_m, _t2_a, t2_m = resolve_calibration_tiers(mode="auto")
+    assert cal_mode == "offline_reference"
+    assert t1_a == DEFAULT_BLIND_AGENT
+    assert t1_m == "reference/tier1-partial"
+    assert t2_m == "reference/tier2-near-complete"
+
+    monkeypatch.setenv("GROQ_API_KEY", "gsk-live-key")
+    live_mode, _la1, lm1, _la2, lm2 = resolve_calibration_tiers(mode="auto")
+    assert live_mode == "live_llm"
+    assert lm1 == "groq/llama-3.1-8b-instant"
+    assert lm2 == "groq/openai/gpt-oss-120b"

@@ -1,0 +1,15 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_03_command_json_schema"
+  },
+  "trial_name": "task_03_command_json_schema__JP8eiUH",
+  "trials_dir": "<repo>/validation_evidence/task_03/nop/2026-12-03__02-33-04",
+  "agent": {
+    "name": "nop"
+  },
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "6c92061e-331d-41bb-9adb-463540c44615"
+}

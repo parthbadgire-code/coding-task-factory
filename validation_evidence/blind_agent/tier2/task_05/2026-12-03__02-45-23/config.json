@@ -1,0 +1,16 @@
+{
+  "job_name": "2026-12-03__02-45-23",
+  "jobs_dir": "<repo>/validation_evidence/blind_agent/tier2/task_05",
+  "quiet": true,
+  "agents": [
+    {
+      "name": "factory.blind_agent:FactoryBlindAgent",
+      "model_name": "reference/tier2-near-complete"
+    }
+  ],
+  "tasks": [
+    {
+      "path": "<repo>/tasks/task_05_clirunner_fs_trace"
+    }
+  ]
+}

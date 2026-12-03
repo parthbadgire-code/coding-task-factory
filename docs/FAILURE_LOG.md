@@ -4,12 +4,10 @@ This log documents real failures encountered during development and verification
 
 ---
 
-## 1. Harbor `0.25.0` Verifier Mode & Schema Field Validation
-- **Symptom**: Initial Harbor `task.toml` drafts using `version = "1.0"` and `environment_mode = "separate"` had two subtle issues when checked against installed `harbor==0.25.0`:
-  1. `harbor tasks init` defaults to `schema_version = "1.4"` and `environment_mode = "separate"`, which boots an isolated fresh container for verification where edits made in `/workspace/click` by `solution/solve.sh` are absent unless exported via explicit `artifacts`.
-  2. `harbor lint` checks `shared-verifier` and `root-agent` rules by default unless configured.
-- **Root Cause**: Inspected `harbor/models/task/config.py`, `harbor/trial/trial.py`, and `harbor/cli/lint.py` directly. `VerifierEnvironmentMode.SHARED` executes `/tests/test.sh` inside the agent-modified container, and `[metadata.harbor.lint]` natively supports per-task rule ignores.
-- **Safeguard Added**: Updated `templates/task.toml.j2` to emit `schema_version = "1.4"`, `[verifier] environment_mode = "shared"`, and `[metadata.harbor.lint] ignore = ["shared-verifier", "root-agent"]`, and wired `harbor lint --json` directly into Stage 4 (`validate_package_static`).
+## 1. Harbor `0.25.0` Isolated `separate` Verifier & Anti-Tamper Artifact Transfer
+- **Symptom**: Initial Harbor `task.toml` drafts using `version = "1.0"` and `environment_mode = "shared"` required `[metadata.harbor.lint] ignore = ["shared-verifier", "root-agent"]` and left `/workspace/click/tests` inside the same container as the agent, while naive `environment_mode = "separate"` runs saw `oracle = 0.0` until `artifacts` were configured.
+- **Root Cause**: Inspected `harbor/models/task/config.py`, `harbor/trial/trial.py`, and `harbor/cli/lint.py`. Under `environment_mode = "separate"`, Harbor boots a clean fresh container for `/tests/test.sh` and only transfers paths explicitly declared in `artifacts = [...]`. In addition, if an alternate `/logs/artifacts/...` staging directory is used, `test.sh` must overwrite baseline `/workspace/click/src/click/*.py` files rather than skipping when baseline `.py` files exist.
+- **Safeguard Added**: Hardened `templates/Dockerfile.j2` (digest-pinned base image + non-root `USER agent`), `templates/task.toml.j2` (`environment_mode = "separate"`, `user = "root"` verifier, `artifacts = ["/workspace/click/src/click"]`, zero lint ignores), and `templates/test.sh.j2` (`enforce_source_hygiene()` blocking `conftest.py`, `sitecustomize.py`, `.pth`, and symlinks), and enforced `harbor lint --select ALL --json` (`0` findings) in Stage 4 (`validate_package_static`).
 
 ## 2. Annotated Git Tag Hash vs. Dereferenced Commit SHA
 - **Symptom**: Running `git rev-parse 8.5.1` on an annotated git tag returns the tag object's SHA rather than the underlying commit SHA if not dereferenced.
@@ -42,3 +40,10 @@ This log documents real failures encountered during development and verification
   2. Previewing AST mutants showed `task_04` produced 3 mutants instead of 4 because `Group` alias routing had no numeric/boolean literal matching `M3_constant_perturbation`.
 - **Root Cause**: String-level diff generation and missing `In`/`NotIn` membership mutation fallback.
 - **Safeguard Added**: Fixed the escaped `"\\n"` assertion and added an `In <-> NotIn` AST membership flip fallback to `M3_constant_perturbation` in `src/factory/stage6_auditor.py`, ensuring all 5 tasks yield 4 syntactically valid AST mutants (`20/20` total) verified via `git worktree` + `ast.parse()`.
+
+## 8. Blind-Agent Credential Exit `41` & Host Path Sanitization in Harbor Evidence
+- **Symptom**:
+  1. An early Windows run of `blind_calibration` with `-a gemini-cli` and an empty `GEMINI_API_KEY` in `.env` exited immediately with code `41` (`Please set an Auth method...`), causing the unedited container to grade as `0.0` instead of failing fast.
+  2. Harbor writes absolute host checkout paths into trial `config.json`, `lock.json`, `result.json`, and `exception.txt`, and `artifacts = ["/workspace/click/src/click"]` copies all 16 Click `.py` files (`~550 KB` per trial) into host evidence directories.
+- **Root Cause**: Missing pre-flight credential verification before `harbor run`, silent exit-code handling when `exception.txt` was present, and raw host path serialization by Harbor's trial logger.
+- **Safeguard Added**: Added `verify_agent_credentials()` and `check_trial_agent_crash()` in `src/factory/blind_calibration.py`, built `FactoryBlindAgent` (`src/factory/blind_agent.py`) with runtime container blindness checks (`test ! -e /solution && test ! -e /tests`), and added `sanitize_trial_artifacts()` in `src/factory/stage5_verifier.py` (backed by unit tests in `tests/test_hardened_sandbox.py`) to prune duplicated `artifacts/workspace` trees and rewrite host paths to portable `<repo>/...` POSIX paths.

@@ -1,0 +1,334 @@
+REGRESSION GATE FAILED
+FFFFFFFFFFx..FFFF.FFFFFFFFF...................FFFFFF..F....F....FF       [100%]
+=================================== FAILURES ===================================
+_____________________________ test_args_and_chain ______________________________
+tests/test_chain.py:175: in test_args_and_chain
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'a' conflicts with an existing alias.
+_____________________________ test_basic_chaining ______________________________
+tests/test_chain.py:20: in test_basic_chaining
+    @cli.command("sdist")
+     ^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sdist' conflicts with an existing alias.
+_____ test_chaining_help[args0-COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]...] _____
+tests/test_chain.py:53: in test_chaining_help
+    @cli.command("sdist")
+     ^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sdist' conflicts with an existing alias.
+_____________________ test_chaining_help[args1-ROOT HELP] ______________________
+tests/test_chain.py:53: in test_chaining_help
+    @cli.command("sdist")
+     ^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sdist' conflicts with an existing alias.
+_____________________ test_chaining_help[args2-SDIST HELP] _____________________
+tests/test_chain.py:53: in test_chaining_help
+    @cli.command("sdist")
+     ^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sdist' conflicts with an existing alias.
+_____________________ test_chaining_help[args3-BDIST HELP] _____________________
+tests/test_chain.py:53: in test_chaining_help
+    @cli.command("sdist")
+     ^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sdist' conflicts with an existing alias.
+_____________________ test_chaining_help[args4-SDIST HELP] _____________________
+tests/test_chain.py:53: in test_chaining_help
+    @cli.command("sdist")
+     ^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sdist' conflicts with an existing alias.
+_________________________ test_chaining_with_arguments _________________________
+tests/test_chain.py:112: in test_chaining_with_arguments
+    @cli.command("sdist")
+     ^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sdist' conflicts with an existing alias.
+__________________________ test_chaining_with_options __________________________
+tests/test_chain.py:73: in test_chaining_with_options
+    @cli.command("sdist")
+     ^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sdist' conflicts with an existing alias.
+___________________________ test_group_arg_behavior ____________________________
+tests/test_chain.py:212: in test_group_arg_behavior
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'a' conflicts with an existing alias.
+____________________ test_pipeline[args0-foo\nbar-expect0] _____________________
+tests/test_chain.py:149: in test_pipeline
+    @cli.command("uppercase")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'uppercase' conflicts with an existing alias.
+___________________ test_pipeline[args1-foo \n bar-expect1] ____________________
+tests/test_chain.py:149: in test_pipeline
+    @cli.command("uppercase")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'uppercase' conflicts with an existing alias.
+___________________ test_pipeline[args2-foo \n bar-expect2] ____________________
+tests/test_chain.py:149: in test_pipeline
+    @cli.command("uppercase")
+     ^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'uppercase' conflicts with an existing alias.
+_____________________________ test_auto_shorthelp ______________________________
+tests/test_commands.py:71: in test_auto_shorthelp
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'short' conflicts with an existing alias.
+______________________________ test_custom_parser ______________________________
+tests/test_commands.py:192: in test_custom_parser
+    cli.add_command(OptParseCommand("test", parser, test_callback))
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'test' conflicts with an existing alias.
+______________________________ test_default_maps _______________________________
+tests/test_commands.py:109: in test_default_maps
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'foo' conflicts with an existing alias.
+______________________ test_forwarded_params_consistency _______________________
+tests/test_commands.py:47: in test_forwarded_params_consistency
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'first' conflicts with an existing alias.
+____________ test_group_with_args[args0-2-Error: Missing command.] _____________
+tests/test_commands.py:135: in test_group_with_args
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'move' conflicts with an existing alias.
+__________ test_group_with_args[args1-0-Show this message and exit.] ___________
+tests/test_commands.py:135: in test_group_with_args
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'move' conflicts with an existing alias.
+________________ test_group_with_args[args2-0-obj=obj1\nmove\n] ________________
+tests/test_commands.py:135: in test_group_with_args
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'move' conflicts with an existing alias.
+__________ test_group_with_args[args3-2-Show this message and exit.] ___________
+tests/test_commands.py:135: in test_group_with_args
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'move' conflicts with an existing alias.
+___________________________ test_object_propagation ____________________________
+tests/test_commands.py:221: in test_object_propagation
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'sync' conflicts with an existing alias.
+__________________________ test_other_command_forward __________________________
+tests/test_commands.py:27: in test_other_command_forward
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'test' conflicts with an existing alias.
+_ test_formatting_usage_error_help_hint[help_names0-extra_options0-Try 'cli foo --help' for help.] _
+tests/test_formatting.py:295: in test_formatting_usage_error_help_hint
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'foo' conflicts with an existing alias.
+_ test_formatting_usage_error_help_hint[help_names1-extra_options1-Try 'cli foo --help' for help.] _
+tests/test_formatting.py:295: in test_formatting_usage_error_help_hint
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'foo' conflicts with an existing alias.
+_ test_formatting_usage_error_help_hint[help_names2-extra_options2-Try 'cli foo -h' for help.] _
+tests/test_formatting.py:295: in test_formatting_usage_error_help_hint
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'foo' conflicts with an existing alias.
+____ test_formatting_usage_error_help_hint[help_names3-extra_options3-None] ____
+tests/test_formatting.py:295: in test_formatting_usage_error_help_hint
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'foo' conflicts with an existing alias.
+_ test_formatting_usage_error_help_hint[help_names4-extra_options4-Try 'cli foo --man' for help.] _
+tests/test_formatting.py:295: in test_formatting_usage_error_help_hint
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'foo' conflicts with an existing alias.
+_ test_formatting_usage_error_help_hint[help_names5-extra_options5-Try 'cli foo --help' for help.] _
+tests/test_formatting.py:295: in test_formatting_usage_error_help_hint
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'foo' conflicts with an existing alias.
+______________________ test_formatting_usage_error_nested ______________________
+tests/test_formatting.py:205: in test_formatting_usage_error_nested
+    @cmd.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'foo' conflicts with an existing alias.
+________________________ test_removing_multiline_marker ________________________
+tests/test_formatting.py:389: in test_removing_multiline_marker
+    @cli.command()
+     ^^^^^^^^^^^^^
+src/click/core.py:1381: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'cmd1' conflicts with an existing alias.
+_______________________ test_wrapping_long_command_name ________________________
+tests/test_formatting.py:95: in test_wrapping_long_command_name
+    @cli.group()
+     ^^^^^^^^^^^
+src/click/core.py:1425: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'a-very-very-very-long' conflicts with an existing alias.
+______________________ test_wrapping_long_options_strings ______________________
+tests/test_formatting.py:60: in test_wrapping_long_options_strings
+    @cli.group()
+     ^^^^^^^^^^^
+src/click/core.py:1425: in decorator
+    self.add_command(cmd, aliases=aliases)
+src/click/core.py:1318: in add_command
+    raise ValueError(f'Command name {name!r} conflicts with an existing alias.')
+E   ValueError: Command name 'a-very-long' conflicts with an existing alias.
+=========================== short test summary info ============================
+FAILED tests/test_chain.py::test_args_and_chain - ValueError: Command name 'a...
+FAILED tests/test_chain.py::test_basic_chaining - ValueError: Command name 's...
+FAILED tests/test_chain.py::test_chaining_help[args0-COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]...]
+FAILED tests/test_chain.py::test_chaining_help[args1-ROOT HELP] - ValueError:...
+FAILED tests/test_chain.py::test_chaining_help[args2-SDIST HELP] - ValueError...
+FAILED tests/test_chain.py::test_chaining_help[args3-BDIST HELP] - ValueError...
+FAILED tests/test_chain.py::test_chaining_help[args4-SDIST HELP] - ValueError...
+FAILED tests/test_chain.py::test_chaining_with_arguments - ValueError: Comman...
+FAILED tests/test_chain.py::test_chaining_with_options - ValueError: Command ...
+FAILED tests/test_chain.py::test_group_arg_behavior - ValueError: Command nam...
+FAILED tests/test_chain.py::test_pipeline[args0-foo\nbar-expect0] - ValueErro...
+FAILED tests/test_chain.py::test_pipeline[args1-foo \n bar-expect1] - ValueEr...
+FAILED tests/test_chain.py::test_pipeline[args2-foo \n bar-expect2] - ValueEr...
+FAILED tests/test_commands.py::test_auto_shorthelp - ValueError: Command name...
+FAILED tests/test_commands.py::test_custom_parser - ValueError: Command name ...
+FAILED tests/test_commands.py::test_default_maps - ValueError: Command name '...
+FAILED tests/test_commands.py::test_forwarded_params_consistency - ValueError...
+FAILED tests/test_commands.py::test_group_with_args[args0-2-Error: Missing command.]
+FAILED tests/test_commands.py::test_group_with_args[args1-0-Show this message and exit.]
+FAILED tests/test_commands.py::test_group_with_args[args2-0-obj=obj1\nmove\n]
+FAILED tests/test_commands.py::test_group_with_args[args3-2-Show this message and exit.]
+FAILED tests/test_commands.py::test_object_propagation - ValueError: Command ...
+FAILED tests/test_commands.py::test_other_command_forward - ValueError: Comma...
+FAILED tests/test_formatting.py::test_formatting_usage_error_help_hint[help_names0-extra_options0-Try 'cli foo --help' for help.]
+FAILED tests/test_formatting.py::test_formatting_usage_error_help_hint[help_names1-extra_options1-Try 'cli foo --help' for help.]
+FAILED tests/test_formatting.py::test_formatting_usage_error_help_hint[help_names2-extra_options2-Try 'cli foo -h' for help.]
+FAILED tests/test_formatting.py::test_formatting_usage_error_help_hint[help_names3-extra_options3-None]
+FAILED tests/test_formatting.py::test_formatting_usage_error_help_hint[help_names4-extra_options4-Try 'cli foo --man' for help.]
+FAILED tests/test_formatting.py::test_formatting_usage_error_help_hint[help_names5-extra_options5-Try 'cli foo --help' for help.]
+FAILED tests/test_formatting.py::test_formatting_usage_error_nested - ValueEr...
+FAILED tests/test_formatting.py::test_removing_multiline_marker - ValueError:...
+FAILED tests/test_formatting.py::test_wrapping_long_command_name - ValueError...
+FAILED tests/test_formatting.py::test_wrapping_long_options_strings - ValueEr...
+33 failed, 32 passed, 1 xfailed in 0.71s
+
+

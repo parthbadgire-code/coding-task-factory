@@ -28,10 +28,14 @@ def write_outcome(reward: float, details: dict) -> None:
 
 def enforce_source_hygiene() -> list[str]:
     """Ensure separate-verifier src/click holds only safe Python source files."""
-    if ALT_ARTIFACT_SRC.is_dir() and not any(SRC_PKG.glob("*.py")):
+    if ALT_ARTIFACT_SRC.is_dir() and any(ALT_ARTIFACT_SRC.rglob("*.py")):
+        if SRC_PKG.exists():
+            shutil.rmtree(SRC_PKG)
         SRC_PKG.mkdir(parents=True, exist_ok=True)
         for item in ALT_ARTIFACT_SRC.rglob("*"):
-            if item.is_file() and (item.suffix == ".py" or item.name == "py.typed"):
+            if item.is_symlink():
+                return [f"Disallowed symlink in exported artifacts: {item}"]
+            if item.is_file():
                 rel = item.relative_to(ALT_ARTIFACT_SRC)
                 dest = SRC_PKG / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
