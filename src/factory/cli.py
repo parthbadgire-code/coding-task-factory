@@ -32,6 +32,11 @@ from factory.stage6_auditor import (
     run_mutation_audit,
     write_audit_reports,
 )
+from factory.stage6_redteam import (
+    ShortcutResult,
+    run_shortcut_audit,
+    write_shortcut_report,
+)
 
 console = Console()
 
@@ -151,6 +156,7 @@ def _cmd_audit(
     task_filter: str,
     skip_mutations: bool,
     validations: list[TaskValidationResult] | None = None,
+    skip_shortcuts: bool = False,
 ) -> tuple[list[ContractLintResult], list[TaskMutationAudit]]:
     if not skip_mutations:
         ensure_docker_running()
@@ -160,6 +166,8 @@ def _cmd_audit(
 
     contract_lints: list[ContractLintResult] = []
     mutation_audits: list[TaskMutationAudit] = []
+    shortcut_results: list[ShortcutResult] = []
+    run_shortcuts = not skip_mutations and not skip_shortcuts
 
     for bp in bps:
         task_dir = _task_dir_for(config, bp)
@@ -181,6 +189,18 @@ def _cmd_audit(
                 f"[cyan]Mutation Audit[/cyan] {bp.task_id}: "
                 f"{mut_res.killed_mutants}/{mut_res.total_mutants} killed ({mut_res.kill_rate}%)"
             )
+        if run_shortcuts:
+            short = run_shortcut_audit(bp, task_dir, config, repo_path)
+            shortcut_results.append(short)
+            verdict = (
+                "[green]crushed[/green]"
+                if short.crushed
+                else ("[yellow]caught[/yellow]" if short.caught else "[red]NOT CAUGHT[/red]")
+            )
+            console.print(
+                f"[magenta]Shortcut Audit[/magenta] {bp.task_id} ({short.profile}): "
+                f"reward={short.reward} -> {verdict}"
+            )
 
     if validations is None:
         validations = _load_existing_validations(config, bps)
@@ -191,6 +211,11 @@ def _cmd_audit(
         contract_lints=contract_lints,
         mutation_audits=mutation_audits,
     )
+    if shortcut_results:
+        write_shortcut_report(config, shortcut_results)
+        uncaught = [r.task_id for r in shortcut_results if not r.caught]
+        if uncaught:
+            raise RuntimeError(f"Shortcut patches scored like the oracle for: {uncaught}")
     return contract_lints, mutation_audits
 
 
@@ -309,7 +334,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     aud_p = sub.add_parser("audit", help="Stage 6: Run AST Spec-to-Test Contract Linter and Mutation Harness.")
     aud_p.add_argument("--task", default="all")
-    aud_p.add_argument("--skip-mutations", action="store_true")
+    aud_p.add_argument(
+        "--skip-mutations",
+        action="store_true",
+        help="Skip all Docker-based audits (AST mutants and shortcut red-team).",
+    )
+    aud_p.add_argument("--skip-shortcuts", action="store_true", help="Skip the shortcut red-team only.")
 
     pipe_p = sub.add_parser("pipeline", help="Run Stages 1 through 6 end-to-end.")
     pipe_p.add_argument("--task", default="all")
@@ -335,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "validate":
         _cmd_validate(config, llm, args.task, args.determinism)
     elif args.command == "audit":
-        _cmd_audit(config, args.task, args.skip_mutations)
+        _cmd_audit(config, args.task, args.skip_mutations, skip_shortcuts=args.skip_shortcuts)
     elif args.command == "pipeline":
         _cmd_profile(config)
         _cmd_plan(config, llm)
