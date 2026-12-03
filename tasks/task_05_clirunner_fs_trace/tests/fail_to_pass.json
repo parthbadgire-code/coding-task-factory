@@ -1,8 +1,19 @@
 [
-  "tests/test_clirunner_fs_trace.py::test_filesystem_diff_dataclass_defaults_and_methods",
+  "tests/test_clirunner_fs_trace.py::test_filesystem_diff_defaults_and_fields",
+  "tests/test_clirunner_fs_trace.py::test_filesystem_diff_has_changes_and_to_dict",
   "tests/test_clirunner_fs_trace.py::test_track_filesystem_detects_created_modified_deleted",
-  "tests/test_clirunner_fs_trace.py::test_track_filesystem_missing_dir_raises",
-  "tests/test_clirunner_fs_trace.py::test_invoke_record_fs_changes_and_elapsed_seconds",
-  "tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd",
-  "tests/test_clirunner_fs_trace.py::test_runner_history_opt_in_and_clear"
+  "tests/test_clirunner_fs_trace.py::test_nested_paths_use_posix_separators_and_sorted_tuples",
+  "tests/test_clirunner_fs_trace.py::test_same_size_rewrite_with_identical_mtime_is_modified",
+  "tests/test_clirunner_fs_trace.py::test_identical_rewrite_and_empty_directories_are_not_changes",
+  "tests/test_clirunner_fs_trace.py::test_symlinks_are_excluded",
+  "tests/test_clirunner_fs_trace.py::test_diff_populated_even_when_block_raises",
+  "tests/test_clirunner_fs_trace.py::test_track_filesystem_missing_or_non_directory_raises",
+  "tests/test_clirunner_fs_trace.py::test_track_filesystem_defaults_to_cwd",
+  "tests/test_clirunner_fs_trace.py::test_result_defaults_and_untracked_invoke",
+  "tests/test_clirunner_fs_trace.py::test_elapsed_seconds_measures_invocation_time",
+  "tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_success",
+  "tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_caught_exception",
+  "tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd_and_validates_root",
+  "tests/test_clirunner_fs_trace.py::test_history_disabled_by_default",
+  "tests/test_clirunner_fs_trace.py::test_history_records_results_in_order_and_clears"
 ]
