@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_03_command_json_schema"
+  },
+  "trial_name": "task_03_command_json_schema__7EHfzqf",
+  "trials_dir": "<repo>/validation_evidence/task_03/oracle/2026-12-04__16-46-06",
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "f6760b87-98b1-4c7d-be26-3d50ff9cdb0f"
+}

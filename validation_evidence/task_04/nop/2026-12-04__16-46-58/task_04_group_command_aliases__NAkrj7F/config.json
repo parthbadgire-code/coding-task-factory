@@ -1,0 +1,15 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_04_group_command_aliases"
+  },
+  "trial_name": "task_04_group_command_aliases__NAkrj7F",
+  "trials_dir": "<repo>/validation_evidence/task_04/nop/2026-12-04__16-46-58",
+  "agent": {
+    "name": "nop"
+  },
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "adcd0d24-914a-4379-9526-72c8ce848e2a"
+}

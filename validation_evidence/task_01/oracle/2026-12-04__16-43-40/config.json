@@ -1,0 +1,14 @@
+{
+  "job_name": "2026-12-04__16-43-40",
+  "jobs_dir": "<repo>/validation_evidence/task_01/oracle",
+  "quiet": true,
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "tasks": [
+    {
+      "path": "<repo>/tasks/task_01_byte_size_param_type"
+    }
+  ]
+}

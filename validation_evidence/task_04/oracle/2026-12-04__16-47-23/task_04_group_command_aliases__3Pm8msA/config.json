@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_04_group_command_aliases"
+  },
+  "trial_name": "task_04_group_command_aliases__3Pm8msA",
+  "trials_dir": "<repo>/validation_evidence/task_04/oracle/2026-12-04__16-47-23",
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "61675d4e-dfa7-4bf0-91ef-37626a99d042"
+}

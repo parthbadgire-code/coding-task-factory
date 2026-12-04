@@ -1,0 +1,67 @@
+.....FF..F......F                                                        [100%]
+=================================== FAILURES ===================================
+___________________ test_shorthand_units_follow_binary_flag ____________________
+src/click/types.py:1021: in convert
+    byte_val = self._parse_raw_bytes(value)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:1010: in _parse_raw_bytes
+    raise ValueError(f'Unknown byte size unit {unit_raw!r}.')
+E   ValueError: Unknown byte size unit 'K'.
+
+During handling of the above exception, another exception occurred:
+tests/test_byte_size_param_type.py:54: in test_shorthand_units_follow_binary_flag
+    assert si.convert("2K", None, None) == 2000
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:1023: in convert
+    self.fail(str(exc), param, ctx)
+src/click/types.py:163: in fail
+    raise BadParameter(message, ctx=ctx, param=param)
+E   click.exceptions.BadParameter: Unknown byte size unit 'K'.
+________________ test_fractional_magnitudes_are_rounded_to_int _________________
+src/click/types.py:1021: in convert
+    byte_val = self._parse_raw_bytes(value)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:1010: in _parse_raw_bytes
+    raise ValueError(f'Unknown byte size unit {unit_raw!r}.')
+E   ValueError: Unknown byte size unit 'K'.
+
+During handling of the above exception, another exception occurred:
+tests/test_byte_size_param_type.py:70: in test_fractional_magnitudes_are_rounded_to_int
+    assert ByteSize(binary=True).convert("1.5K", None, None) == 1536
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:1023: in convert
+    self.fail(str(exc), param, ctx)
+src/click/types.py:163: in fail
+    raise BadParameter(message, ctx=ctx, param=param)
+E   click.exceptions.BadParameter: Unknown byte size unit 'K'.
+___________ test_string_bounds_respect_binary_setting_and_attributes ___________
+src/click/types.py:977: in _parse_bound
+    return self._parse_raw_bytes(value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:1010: in _parse_raw_bytes
+    raise ValueError(f'Unknown byte size unit {unit_raw!r}.')
+E   ValueError: Unknown byte size unit 'K'.
+
+The above exception was the direct cause of the following exception:
+tests/test_byte_size_param_type.py:95: in test_string_bounds_respect_binary_setting_and_attributes
+    bs = ByteSize(min="1K", max="2M", binary=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:970: in __init__
+    self.min = self._parse_bound(min, 'min') if min is not None else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/types.py:979: in _parse_bound
+    raise ValueError(f'Invalid {bound_name} byte size {value!r}: {exc}') from exc
+E   ValueError: Invalid min byte size '1K': Unknown byte size unit 'K'.
+______________________ test_cli_runner_option_integration ______________________
+tests/test_byte_size_param_type.py:166: in test_cli_runner_option_integration
+    assert ok.exit_code == 0
+E   assert 2 == 0
+E    +  where 2 = <Result SystemExit(2)>.exit_code
+=========================== short test summary info ============================
+FAILED tests/test_byte_size_param_type.py::test_shorthand_units_follow_binary_flag
+FAILED tests/test_byte_size_param_type.py::test_fractional_magnitudes_are_rounded_to_int
+FAILED tests/test_byte_size_param_type.py::test_string_bounds_respect_binary_setting_and_attributes
+FAILED tests/test_byte_size_param_type.py::test_cli_runner_option_integration
+4 failed, 13 passed in 0.07s
+
+FINAL: regression=PASS (76), feature=13/17, reward=0.7647

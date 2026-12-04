@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_02_option_constraints"
+  },
+  "trial_name": "task_02_option_constraints__qXpxMch",
+  "trials_dir": "<repo>/validation_evidence/task_02/oracle/2026-12-04__16-44-49",
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "5eabbf6a-302e-4619-8a92-65d0c6895bbf"
+}

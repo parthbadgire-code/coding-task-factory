@@ -1,0 +1,45 @@
+.FFF....FF....F                                                          [100%]
+=================================== FAILURES ===================================
+_______________ test_get_aliases_registration_order_and_unknown ________________
+tests/test_group_command_aliases.py:35: in test_get_aliases_registration_order_and_unknown
+    assert cli.get_aliases("checkout") == ("co", "chk")
+E   AssertionError: assert None == ('co', 'chk')
+E    +  where None = get_aliases('checkout')
+E    +    where get_aliases = <Group cli>.get_aliases
+_________________ test_group_decorator_aliases_nested_dispatch _________________
+tests/test_group_command_aliases.py:57: in test_group_decorator_aliases_nested_dispatch
+    assert cli.get_aliases("config") == ("cfg",)
+E   AssertionError: assert None == ('cfg',)
+E    +  where None = get_aliases('config')
+E    +    where get_aliases = <Group cli>.get_aliases
+_______________ test_add_command_with_aliases_and_explicit_name ________________
+tests/test_group_command_aliases.py:79: in test_add_command_with_aliases_and_explicit_name
+    assert cli.get_aliases("remove") == ("rm", "del")
+E   AssertionError: assert None == ('rm', 'del')
+E    +  where None = get_aliases('remove')
+E    +    where get_aliases = <Group cli>.get_aliases
+________________ test_help_lists_aliases_next_to_canonical_name ________________
+tests/test_group_command_aliases.py:152: in test_help_lists_aliases_next_to_canonical_name
+    assert "list-files (ls, dir)" in help_text
+E   AssertionError: assert 'list-files (ls, dir)' in 'Usage: cli [OPTIONS] COMMAND [ARGS]...\n\nOptions:\n  --help  Show this message and exit.\n\nCommands:\n  list-files  List workspace files.\n  status      Show status.\n'
+________________ test_help_columns_align_using_full_alias_label ________________
+tests/test_group_command_aliases.py:178: in test_help_columns_align_using_full_alias_label
+    assert list_line.index("List workspace files.") > list_line.index("(ls, dir)")
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: substring not found
+_______ test_rejects_alias_collisions_with_existing_commands_and_aliases _______
+tests/test_group_command_aliases.py:259: in test_rejects_alias_collisions_with_existing_commands_and_aliases
+    assert cli.get_aliases("remove") == ("rm",)
+E   AssertionError: assert None == ('rm',)
+E    +  where None = get_aliases('remove')
+E    +    where get_aliases = <Group cli>.get_aliases
+=========================== short test summary info ============================
+FAILED tests/test_group_command_aliases.py::test_get_aliases_registration_order_and_unknown
+FAILED tests/test_group_command_aliases.py::test_group_decorator_aliases_nested_dispatch
+FAILED tests/test_group_command_aliases.py::test_add_command_with_aliases_and_explicit_name
+FAILED tests/test_group_command_aliases.py::test_help_lists_aliases_next_to_canonical_name
+FAILED tests/test_group_command_aliases.py::test_help_columns_align_using_full_alias_label
+FAILED tests/test_group_command_aliases.py::test_rejects_alias_collisions_with_existing_commands_and_aliases
+6 failed, 9 passed in 0.05s
+
+FINAL: regression=PASS (66), feature=9/15, reward=0.6

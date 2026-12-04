@@ -1,0 +1,36 @@
+..F.FF......F....                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_track_filesystem_detects_created_modified_deleted ____________
+tests/test_clirunner_fs_trace.py:52: in test_track_filesystem_detects_created_modified_deleted
+    assert diff.modified == ("mod.txt",)
+E   AssertionError: assert ('keep.txt',) == ('mod.txt',)
+E     
+E     At index 0 diff: 'keep.txt' != 'mod.txt'
+E     Use -v to get more diff
+___________ test_same_size_rewrite_with_identical_mtime_is_modified ____________
+tests/test_clirunner_fs_trace.py:80: in test_same_size_rewrite_with_identical_mtime_is_modified
+    assert diff.modified == ("data.bin",)
+E   AssertionError: assert () == ('data.bin',)
+E     
+E     Right contains one more item: 'data.bin'
+E     Use -v to get more diff
+_________ test_identical_rewrite_and_empty_directories_are_not_changes _________
+tests/test_clirunner_fs_trace.py:93: in test_identical_rewrite_and_empty_directories_are_not_changes
+    assert diff.has_changes is False
+E   AssertionError: assert True is False
+E    +  where True = FilesystemDiff(created=(), modified=('same.txt',), deleted=()).has_changes
+__________________ test_invoke_records_fs_changes_on_success ___________________
+tests/test_clirunner_fs_trace.py:186: in test_invoke_records_fs_changes_on_success
+    assert result.fs_changes.modified == ("note.txt",)
+E   AssertionError: assert () == ('note.txt',)
+E     
+E     Right contains one more item: 'note.txt'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_detects_created_modified_deleted
+FAILED tests/test_clirunner_fs_trace.py::test_same_size_rewrite_with_identical_mtime_is_modified
+FAILED tests/test_clirunner_fs_trace.py::test_identical_rewrite_and_empty_directories_are_not_changes
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_records_fs_changes_on_success
+4 failed, 13 passed in 0.10s
+
+FINAL: regression=PASS (26), feature=13/17, reward=0.7647
