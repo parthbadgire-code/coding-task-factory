@@ -234,7 +234,7 @@ _WIN_REPO_PATH_RE = re.compile(
     re.IGNORECASE,
 )
 _POSIX_REPO_PATH_RE = re.compile(
-    r"/(?:Users|home|private/var/folders|var/folders|tmp)/[^\r\n\"' ]*?/coding-task-factory(/[^\"\r\n' ]*)?",
+    r"/(?:Users|home|private/var/folders|var/folders|tmp)/[^\r\n\"']*?/coding-task-factory(/[^\"\r\n'\s]*)?",
 )
 
 
