@@ -1,0 +1,16 @@
+..........F.F....                                                        [100%]
+=================================== FAILURES ===================================
+___________________ test_constructor_rejects_invalid_bounds ____________________
+tests/test_byte_size_param_type.py:111: in test_constructor_rejects_invalid_bounds
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+____________ test_rejects_malformed_unknown_and_non_finite_strings _____________
+tests/test_byte_size_param_type.py:125: in test_rejects_malformed_unknown_and_non_finite_strings
+    with pytest.raises(click.BadParameter):
+E   Failed: DID NOT RAISE BadParameter
+=========================== short test summary info ============================
+FAILED tests/test_byte_size_param_type.py::test_constructor_rejects_invalid_bounds
+FAILED tests/test_byte_size_param_type.py::test_rejects_malformed_unknown_and_non_finite_strings
+2 failed, 15 passed in 0.04s
+
+FINAL: regression=PASS (76), feature=15/17, reward=0.8824

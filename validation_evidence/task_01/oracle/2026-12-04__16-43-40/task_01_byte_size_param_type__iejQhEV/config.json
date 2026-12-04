@@ -1,0 +1,12 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_01_byte_size_param_type"
+  },
+  "trial_name": "task_01_byte_size_param_type__iejQhEV",
+  "trials_dir": "<repo>/validation_evidence/task_01/oracle/2026-12-04__16-43-40",
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "aa43efab-af75-4fb9-86be-87e1caebe679"
+}

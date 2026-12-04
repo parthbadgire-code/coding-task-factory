@@ -1,0 +1,74 @@
+.F...FFF.....FFF                                                         [100%]
+=================================== FAILURES ===================================
+________________ test_constraint_attributes_and_command_storage ________________
+tests/test_option_constraints.py:32: in test_constraint_attributes_and_command_storage
+    constraints=[OptionConstraint("mutually_exclusive", ["a", "b"])],
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+_____________ test_mutually_exclusive_rejects_two_explicit_options _____________
+tests/test_option_constraints.py:74: in test_mutually_exclusive_rejects_two_explicit_options
+    @option_constraint("mutually_exclusive", "use_json", "use_yaml")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:645: in option_constraint
+    constraint = OptionConstraint(mode, param_names, message=message)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+________________ test_mutually_exclusive_ignores_default_values ________________
+tests/test_option_constraints.py:92: in test_mutually_exclusive_ignores_default_values
+    @option_constraint("mutually_exclusive", "level", "quiet")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:645: in option_constraint
+    constraint = OptionConstraint(mode, param_names, message=message)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+_______________ test_default_map_values_do_not_count_as_supplied _______________
+tests/test_option_constraints.py:107: in test_default_map_values_do_not_count_as_supplied
+    @option_constraint("mutually_exclusive", "src", "url")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:645: in option_constraint
+    constraint = OptionConstraint(mode, param_names, message=message)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+_____________ test_decorator_order_relative_to_command_and_options _____________
+tests/test_option_constraints.py:207: in test_decorator_order_relative_to_command_and_options
+    @option_constraint("mutually_exclusive", "fast", "safe")
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/decorators.py:645: in option_constraint
+    constraint = OptionConstraint(mode, param_names, message=message)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+______________ test_make_context_raises_usage_error_on_violation _______________
+tests/test_option_constraints.py:232: in test_make_context_raises_usage_error_on_violation
+    constraints=[OptionConstraint("mutually_exclusive", ["a", "b"], message="pick one")],
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+______________ test_resilient_parsing_skips_constraint_validation ______________
+tests/test_option_constraints.py:246: in test_resilient_parsing_skips_constraint_validation
+    OptionConstraint("mutually_exclusive", ["a", "b"]),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/core.py:744: in __init__
+    raise ValueError(f'Invalid constraint mode {mode!r}; expected one of {sorted(self._VALID_MODES)}.')
+E   ValueError: Invalid constraint mode 'mutually_exclusive'; expected one of ['at_least_one', 'noop_exclusive', 'required_together', 'requires'].
+=========================== short test summary info ============================
+FAILED tests/test_option_constraints.py::test_constraint_attributes_and_command_storage
+FAILED tests/test_option_constraints.py::test_mutually_exclusive_rejects_two_explicit_options
+FAILED tests/test_option_constraints.py::test_mutually_exclusive_ignores_default_values
+FAILED tests/test_option_constraints.py::test_default_map_values_do_not_count_as_supplied
+FAILED tests/test_option_constraints.py::test_decorator_order_relative_to_command_and_options
+FAILED tests/test_option_constraints.py::test_make_context_raises_usage_error_on_violation
+FAILED tests/test_option_constraints.py::test_resilient_parsing_skips_constraint_validation
+7 failed, 9 passed in 0.18s
+
+FINAL: regression=PASS (60), feature=9/16, reward=0.5625

@@ -51,6 +51,7 @@ def test_all_packages_pass_hardened_harbor_lint_select_all() -> None:
         assert toml_data["verifier"]["environment_mode"] == "separate"
         assert toml_data["verifier"]["user"] == "root"
         assert toml_data["agent"]["user"] == "agent"
+        assert toml_data["environment"]["network_mode"] == "no-network"
         assert "harbor" not in toml_data.get("metadata", {})
 
         dockerfile = (task_dir / "environment" / "Dockerfile").read_text(encoding="utf-8")

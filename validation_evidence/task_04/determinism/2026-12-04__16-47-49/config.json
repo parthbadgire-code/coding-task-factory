@@ -1,0 +1,10 @@
+{
+  "jobs_dir": "<repo>/validation_evidence/task_04/determinism",
+  "n_attempts": 2,
+  "quiet": true,
+  "tasks": [
+    {
+      "path": "<repo>/tasks/task_04_group_command_aliases"
+    }
+  ]
+}

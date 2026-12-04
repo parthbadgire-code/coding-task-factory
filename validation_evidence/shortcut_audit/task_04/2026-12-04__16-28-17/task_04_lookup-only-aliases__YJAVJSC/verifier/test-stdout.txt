@@ -1,0 +1,64 @@
+..F..FF.FF.FFFF                                                          [100%]
+=================================== FAILURES ===================================
+_________________ test_group_decorator_aliases_nested_dispatch _________________
+tests/test_group_command_aliases.py:59: in test_group_decorator_aliases_nested_dispatch
+    assert runner.invoke(cli, ["cfg", "ls"]).output.strip() == "config/list-items"
+E   AssertionError: assert 'cfg/ls' == 'config/list-items'
+E     
+E     - config/list-items
+E     + cfg/ls
+_________________ test_resolve_command_returns_canonical_name __________________
+tests/test_group_command_aliases.py:101: in test_resolve_command_returns_canonical_name
+    assert name == "checkout"
+E   AssertionError: assert 'co' == 'checkout'
+E     
+E     - checkout
+E     + co
+_____________ test_info_name_and_invoked_subcommand_are_canonical ______________
+tests/test_group_command_aliases.py:119: in test_info_name_and_invoked_subcommand_are_canonical
+    assert result.output.splitlines() == ["parent-sees:checkout", "child:checkout:git checkout"]
+E   AssertionError: assert ['parent-sees...ld:co:git co'] == ['parent-sees...git checkout']
+E     
+E     At index 0 diff: 'parent-sees:co' != 'parent-sees:checkout'
+E     Use -v to get more diff
+________________ test_help_lists_aliases_next_to_canonical_name ________________
+tests/test_group_command_aliases.py:152: in test_help_lists_aliases_next_to_canonical_name
+    assert "list-files (ls, dir)" in help_text
+E   AssertionError: assert 'list-files (ls, dir)' in 'Usage: cli [OPTIONS] COMMAND [ARGS]...\n\nOptions:\n  --help  Show this message and exit.\n\nCommands:\n  list-files  List workspace files.\n  status      Show status.\n'
+________________ test_help_columns_align_using_full_alias_label ________________
+tests/test_group_command_aliases.py:178: in test_help_columns_align_using_full_alias_label
+    assert list_line.index("List workspace files.") > list_line.index("(ls, dir)")
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: substring not found
+_________________ test_token_normalize_func_applies_to_aliases _________________
+tests/test_group_command_aliases.py:213: in test_token_normalize_func_applies_to_aliases
+    assert runner.invoke(cli, ["CO"]).output.strip() == "checkout"
+E   AssertionError: assert 'co' == 'checkout'
+E     
+E     - checkout
+E     + co
+_____________________ test_rejects_blank_or_padded_aliases _____________________
+tests/test_group_command_aliases.py:223: in test_rejects_blank_or_padded_aliases
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+___________________ test_rejects_duplicate_and_self_aliases ____________________
+tests/test_group_command_aliases.py:232: in test_rejects_duplicate_and_self_aliases
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+_______ test_rejects_alias_collisions_with_existing_commands_and_aliases _______
+tests/test_group_command_aliases.py:253: in test_rejects_alias_collisions_with_existing_commands_and_aliases
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE ValueError
+=========================== short test summary info ============================
+FAILED tests/test_group_command_aliases.py::test_group_decorator_aliases_nested_dispatch
+FAILED tests/test_group_command_aliases.py::test_resolve_command_returns_canonical_name
+FAILED tests/test_group_command_aliases.py::test_info_name_and_invoked_subcommand_are_canonical
+FAILED tests/test_group_command_aliases.py::test_help_lists_aliases_next_to_canonical_name
+FAILED tests/test_group_command_aliases.py::test_help_columns_align_using_full_alias_label
+FAILED tests/test_group_command_aliases.py::test_token_normalize_func_applies_to_aliases
+FAILED tests/test_group_command_aliases.py::test_rejects_blank_or_padded_aliases
+FAILED tests/test_group_command_aliases.py::test_rejects_duplicate_and_self_aliases
+FAILED tests/test_group_command_aliases.py::test_rejects_alias_collisions_with_existing_commands_and_aliases
+9 failed, 6 passed in 0.05s
+
+FINAL: regression=PASS (66), feature=6/15, reward=0.4
