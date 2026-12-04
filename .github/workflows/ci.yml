@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  clean-machine-qa:
+    name: Clean-Machine QA
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+
+      - name: Set up Python 3.12 and install dependencies
+        run: |
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python -e ".[dev]"
+          .venv/bin/harbor --version
+
+      - name: Stage 1 - Profile pinned target repository
+        run: .venv/bin/factory profile
+
+      - name: Lint source and tests with ruff
+        run: .venv/bin/ruff check src/ tests/
+
+      - name: Run unit test suite
+        run: .venv/bin/pytest tests/ -q
+
+      - name: Run Harbor static lint (--select ALL)
+        run: |
+          for d in tasks/task_*; do
+            echo "Linting $d"
+            .venv/bin/harbor lint --select ALL "$d"
+          done
+
+      - name: Verify factory report determinism
+        run: |
+          .venv/bin/factory report
+          git diff --exit-code docs/TRACEABILITY_MATRIX.md validation_evidence/audit_dashboard.html
+
+      - name: Confidentiality check
+        run: |
+          if git grep -iE 'innodata|hack2skill|hackathon' -- ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Forbidden term found in tracked files."
+            exit 1
+          fi
