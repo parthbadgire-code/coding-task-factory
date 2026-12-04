@@ -1,0 +1,11 @@
+{
+  "job_name": "2026-12-04__16-49-06",
+  "jobs_dir": "<repo>/validation_evidence/task_05/determinism",
+  "n_attempts": 2,
+  "quiet": true,
+  "tasks": [
+    {
+      "path": "<repo>/tasks/task_05_clirunner_fs_trace"
+    }
+  ]
+}

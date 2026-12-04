@@ -1,4 +1,0 @@
-.................                                                        [100%]
-17 passed in 0.04s
-
-FINAL: regression=PASS (76), feature=17/17, reward=1.0

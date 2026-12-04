@@ -1,0 +1,52 @@
+
+==================================== ERRORS ====================================
+_____________ ERROR collecting tests/test_byte_size_param_type.py ______________
+ImportError while importing test module '/workspace/click/tests/test_byte_size_param_type.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_byte_size_param_type.py:5: in <module>
+    from click.types import ByteSize
+E   ImportError: cannot import name 'ByteSize' from 'click.types' (/workspace/click/src/click/types.py)
+=========================== short test summary info ============================
+ERROR tests/test_byte_size_param_type.py
+1 error in 0.03s
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_top_level_export_name_and_metavar
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_integer_and_plain_byte_inputs
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_decimal_si_units_case_insensitive
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_binary_iec_units_case_insensitive
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_whitespace_around_and_inside_expression_is_ignored
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_shorthand_units_follow_binary_flag
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_fractional_magnitudes_are_rounded_to_int
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_out_of_range_values_fail_without_clamp
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_clamp_returns_nearest_bound
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_string_bounds_respect_binary_setting_and_attributes
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_constructor_rejects_invalid_bounds
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_rejects_bool_and_negative_integers
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_rejects_malformed_unknown_and_non_finite_strings
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_to_info_dict_fields
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_format_bytes_si_and_iec_output
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_format_bytes_rejects_invalid_input
+
+ERROR: found no collectors for /workspace/click/tests/test_byte_size_param_type.py::test_cli_runner_option_integration
+
+
+FINAL: regression=PASS (76), feature=0/17, reward=0.0

@@ -1,0 +1,53 @@
+...F.FF..........                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_nested_paths_use_posix_separators_and_sorted_tuples ___________
+tests/test_clirunner_fs_trace.py:59: in test_nested_paths_use_posix_separators_and_sorted_tuples
+    with runner.track_filesystem(str(tmp_path)) as diff:
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:371: in track_filesystem
+    after = _snapshot_directory(root)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/testing.py:224: in _snapshot_directory
+    digest = hashlib.sha256(entry.read_bytes()).hexdigest()
+                            ^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   IsADirectoryError: [Errno 21] Is a directory: '/tmp/pytest-of-root/pytest-1/test_nested_paths_use_posix_se0/pkg'
+_________ test_identical_rewrite_and_empty_directories_are_not_changes _________
+tests/test_clirunner_fs_trace.py:89: in test_identical_rewrite_and_empty_directories_are_not_changes
+    with runner.track_filesystem(tmp_path) as diff:
+/usr/local/lib/python3.11/contextlib.py:144: in __exit__
+    next(self.gen)
+src/click/testing.py:371: in track_filesystem
+    after = _snapshot_directory(root)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^
+src/click/testing.py:224: in _snapshot_directory
+    digest = hashlib.sha256(entry.read_bytes()).hexdigest()
+                            ^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/pathlib.py:1050: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/pathlib.py:1044: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   IsADirectoryError: [Errno 21] Is a directory: '/tmp/pytest-of-root/pytest-1/test_identical_rewrite_and_emp0/empty_dir'
+__________________________ test_symlinks_are_excluded __________________________
+tests/test_clirunner_fs_trace.py:109: in test_symlinks_are_excluded
+    assert diff.created == ("real.txt",)
+E   AssertionError: assert ('link.txt', 'real.txt') == ('real.txt',)
+E     
+E     At index 0 diff: 'link.txt' != 'real.txt'
+E     Left contains one more item: 'real.txt'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_nested_paths_use_posix_separators_and_sorted_tuples
+FAILED tests/test_clirunner_fs_trace.py::test_identical_rewrite_and_empty_directories_are_not_changes
+FAILED tests/test_clirunner_fs_trace.py::test_symlinks_are_excluded - Asserti...
+3 failed, 14 passed in 0.13s
+
+FINAL: regression=PASS (26), feature=14/17, reward=0.8235

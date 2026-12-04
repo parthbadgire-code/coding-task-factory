@@ -1,0 +1,15 @@
+{
+  "task": {
+    "path": "<repo>/tasks/task_02_option_constraints"
+  },
+  "trial_name": "task_02_option_constraints__dMPsnhm",
+  "trials_dir": "<repo>/validation_evidence/task_02/nop/2026-12-04__16-44-24",
+  "agent": {
+    "name": "nop"
+  },
+  "environment": {
+    "type": "docker",
+    "delete": false
+  },
+  "job_id": "390b7f5e-4e54-42d5-be8c-b636fc095a2c"
+}

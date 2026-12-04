@@ -1,0 +1,8 @@
+{
+  "task": {
+    "path": "<repo>/.cache/mutants/task_01/task_01_m4"
+  },
+  "trial_name": "task_01_m4__pekM8Jv",
+  "trials_dir": "<repo>/validation_evidence/task_01/mutants/task_01_m4/2026-12-04__16-22-21",
+  "job_id": "e3a8d932-4423-4067-883e-375fef934abd"
+}

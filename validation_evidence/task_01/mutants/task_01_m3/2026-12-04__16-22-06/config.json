@@ -1,0 +1,10 @@
+{
+  "job_name": "2026-12-04__16-22-06",
+  "jobs_dir": "<repo>/validation_evidence/task_01/mutants/task_01_m3",
+  "quiet": true,
+  "tasks": [
+    {
+      "path": "<repo>/.cache/mutants/task_01/task_01_m3"
+    }
+  ]
+}

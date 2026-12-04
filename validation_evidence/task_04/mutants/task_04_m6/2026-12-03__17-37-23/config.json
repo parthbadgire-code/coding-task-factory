@@ -1,9 +1,0 @@
-{
-  "jobs_dir": "<repo>/validation_evidence/task_04/mutants/task_04_m6",
-  "quiet": true,
-  "tasks": [
-    {
-      "path": "<repo>/.cache/mutants/task_04/task_04_m6"
-    }
-  ]
-}

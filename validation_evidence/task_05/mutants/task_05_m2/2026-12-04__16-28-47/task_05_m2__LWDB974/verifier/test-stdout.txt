@@ -1,0 +1,16 @@
+........F.....F..                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_track_filesystem_missing_or_non_directory_raises _____________
+tests/test_clirunner_fs_trace.py:127: in test_track_filesystem_missing_or_non_directory_raises
+    with pytest.raises(FileNotFoundError):
+E   Failed: DID NOT RAISE FileNotFoundError
+____________ test_invoke_defaults_fs_root_to_cwd_and_validates_root ____________
+/workspace/click/tests/test_clirunner_fs_trace.py:225: in test_invoke_defaults_fs_root_to_cwd_and_validates_root
+    with pytest.raises(FileNotFoundError):
+E   Failed: DID NOT RAISE FileNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_clirunner_fs_trace.py::test_track_filesystem_missing_or_non_directory_raises
+FAILED tests/test_clirunner_fs_trace.py::test_invoke_defaults_fs_root_to_cwd_and_validates_root
+2 failed, 15 passed in 0.09s
+
+FINAL: regression=PASS (26), feature=15/17, reward=0.8824

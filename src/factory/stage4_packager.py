@@ -142,6 +142,8 @@ def validate_package_static(
         errors.append("task.toml [agent].user must specify a non-root user.")
     if "/workspace/click/src/click" not in toml_data.get("artifacts", []):
         errors.append("task.toml artifacts must export '/workspace/click/src/click'.")
+    if toml_data.get("environment", {}).get("network_mode") != "no-network":
+        errors.append("task.toml [environment].network_mode must be 'no-network'.")
 
     patch_path = task_dir / "solution" / "fix.patch"
     patch_text = patch_path.read_text(encoding="utf-8")
