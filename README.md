@@ -1,5 +1,7 @@
 # Coding Task Factory
 
+[![CI](https://github.com/parthbadgire-code/coding-task-factory/actions/workflows/ci.yml/badge.svg)](https://github.com/parthbadgire-code/coding-task-factory/actions/workflows/ci.yml)
+
 A pipeline that generates Harbor (v0.25.x) feature tasks from `pallets/click` 8.5.1, checks that each one actually grades correctly, and audits the tests against broken implementations.
 
 ## How it works
