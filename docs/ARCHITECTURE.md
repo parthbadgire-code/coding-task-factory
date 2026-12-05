@@ -53,7 +53,8 @@ The Coding Task Factory is a deterministic, closed-loop 6-stage pipeline that ma
 - `environment/Dockerfile` pre-installs `flit-core==3.12.0`, `pytest==9.2.0`, and `click` (`pip install --no-build-isolation -e .`) during image build so agent and verifier phases run without network dependencies. All 5 tasks share identical Dockerfiles for BuildKit layer reuse.
 
 ### 2. Harbor `v0.25.0` Verifier Mode & Grading Contract
-- `task.toml` sets `schema_version = "1.4"` and `[verifier] environment_mode = "shared"` so `/tests/test.sh` evaluates the `/workspace/click` tree modified by the agent or `/solution/solve.sh`.
+- `task.toml` sets `schema_version = "1.4"`, `[verifier] environment_mode = "separate"` (a fresh root container, so nothing the agent installs or edits outside `src/click` survives), `[agent] user = "agent"` (non-root), and `[environment] network_mode = "no-network"`. Only `/workspace/click/src/click` is exported through `artifacts`, and `/tests/test.sh` restores it into the clean verifier container.
+- Before grading, `enforce_source_hygiene()` in `test.sh` rejects `conftest.py`, `sitecustomize.py`, `usercustomize.py`, symlinks, and any non-`.py` file inside `src/click`.
 - `tests/test.sh` enforces a strict two-phase grading contract:
   1. **Regression Gate**: Executes `pass_to_pass.json` in a single `pytest` invocation. Any single regression failure immediately writes `0.0` to `/logs/verifier/reward.txt`.
   2. **Feature Evaluation**: Copies `test_*.py` into `/workspace/click/tests/`, runs `fail_to_pass.json` with `--junitxml=/tmp/f2p_junit.xml`, and computes fractional credit `round(passed / total, 4)`.
