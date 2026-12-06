@@ -2859,6 +2859,51 @@ class OracleSynthesisPayload(BaseModel):
     test_code: str
 
 
+def _replace_with_indent_fallback(
+    content: str,
+    target: str,
+    replacement: str,
+) -> str | None:
+    """Apply an unambiguous line-trimmed block match when the LLM shifted leading indent."""
+    c_lines = content.splitlines(keepends=True)
+    t_lines = target.splitlines()
+    if not t_lines or not any(line.strip() for line in t_lines):
+        return None
+    t_stripped = [line.strip() for line in t_lines]
+    n = len(t_lines)
+    matches: list[int] = []
+    for i in range(len(c_lines) - n + 1):
+        if [c_lines[i + j].strip() for j in range(n)] == t_stripped:
+            matches.append(i)
+    if len(matches) != 1:
+        return None
+    idx = matches[0]
+    src_non_empty = [c_lines[idx + j] for j in range(n) if c_lines[idx + j].strip()]
+    tgt_non_empty = [t_lines[j] for j in range(n) if t_lines[j].strip()]
+    src_min = min(len(ln) - len(ln.lstrip(" \t")) for ln in src_non_empty)
+    tgt_min = min(len(ln) - len(ln.lstrip(" \t")) for ln in tgt_non_empty)
+    rep_lines = replacement.splitlines()
+    rep_non_empty = [ln for ln in rep_lines if ln.strip()]
+    rep_min = (
+        min(len(ln) - len(ln.lstrip(" \t")) for ln in rep_non_empty)
+        if rep_non_empty
+        else 0
+    )
+    indent_delta = src_min - tgt_min
+    if indent_delta < 0:
+        return None
+    pad = src_non_empty[0][:indent_delta] if (indent_delta > 0 and rep_min <= tgt_min) else ""
+    adjusted_rep: list[str] = []
+    for line in rep_lines:
+        adjusted_rep.append((pad + line if line.strip() else "") + "\n")
+    if replacement and not replacement.endswith("\n") and adjusted_rep:
+        adjusted_rep[-1] = adjusted_rep[-1].rstrip("\n") + (
+            "\n" if c_lines[idx + n - 1].endswith("\n") else ""
+        )
+    new_lines = [*c_lines[:idx], *adjusted_rep, *c_lines[idx + n :]]
+    return "".join(new_lines)
+
+
 def apply_file_edits_in_worktree(worktree: Path, edits: list[FileEdit]) -> None:
     """Validate and apply structured source edits inside an isolated git worktree."""
     if not edits:
@@ -2883,15 +2928,19 @@ def apply_file_edits_in_worktree(worktree: Path, edits: list[FileEdit]) -> None:
         content = file_path.read_text(encoding="utf-8").replace("\r\n", "\n")
         occurrences = content.count(target)
         if occurrences == 0:
-            raise ValueError(
-                f"Edit target snippet not found in {clean_rel}: {target[:120]!r}"
-            )
-        if occurrences > 1:
+            fallback_updated = _replace_with_indent_fallback(content, target, replacement)
+            if fallback_updated is None:
+                raise ValueError(
+                    f"Edit target snippet not found in {clean_rel}: {target[:120]!r}"
+                )
+            updated = fallback_updated
+        elif occurrences > 1:
             raise ValueError(
                 f"Edit target snippet matched {occurrences} times in {clean_rel}; "
                 "provide more surrounding context for a unique replacement."
             )
-        updated = content.replace(target, replacement, 1)
+        else:
+            updated = content.replace(target, replacement, 1)
         ast.parse(updated, filename=clean_rel)
         write_lf(file_path, updated)
 
@@ -3080,8 +3129,10 @@ def synthesize_live_task(
         "- `edits` must use exact verbatim `target` substrings present in the upstream files.\n"
         "- Respect Click's `tests/test_imports.py` `ALLOWED_IMPORTS` (keep `math`/`json` imports local inside functions if editing modules imported by `import click`).\n"
         "- Never call deprecated `CliRunner.isolated_filesystem()` in tests (use `tmp_path` + `monkeypatch.chdir`).\n"
-        "- Zero network calls; test only symbols/exceptions documented in `instruction.md`.\n"
-        "- Every `test_*` function must verify new behavior so zero feature tests pass on unpatched base_commit."
+        "- Zero network calls; test only symbols/exceptions documented in `instruction.md` (including inside `pytest.raises(...)`).\n"
+        "- Never invoke `@click.command` / `@click.group` directly as `cmd()`; ALWAYS invoke CLI commands in tests via `CliRunner().invoke(cmd, [...])` (direct `cmd()` parses pytest's own CLI flags such as `-p`).\n"
+        "- Import new symbols from their target module (e.g. `from click.formatting import ...`), unless you also edit `src/click/__init__.py` to export them.\n"
+        "- CRITICAL: Every single `test_*` function MUST directly call, import, or pass the NEW symbol/method/kwarg so 100% of `test_*` functions FAIL on unpatched `base_commit`. Even when testing default/`None` behavior, pass the new kwarg explicitly (e.g. `HelpFormatter(new_kwarg=None)`)—never write tests that omit the new API (baseline regressions already cover existing behavior)."
     )
 
     repair_feedback = ""
@@ -3233,11 +3284,39 @@ def synthesize_live_task(
                 f"[Synthesizer] Track B attempt {attempt + 1}/{max_local_repairs + 1} failed: {first_line}",
                 flush=True,
             )
+            nop_extra_hint = (
+                "\n- To fix tests that passed on unpatched base_commit: delete them or rewrite them "
+                "so every single `test_*` function directly calls/passes the new symbol, method, or "
+                "keyword argument (even for default/None checks, pass the new kwarg explicitly)."
+                if "PASSED on unpatched base_commit" in last_error
+                else ""
+            )
+            import_extra_hint = (
+                "\n- To fix `ImportError: cannot import name ... from 'click'`: import the new "
+                f"symbol from `{bp.subsystem}` directly in `test_code` (or edit `src/click/__init__.py`)."
+                if "cannot import name" in last_error
+                else ""
+            )
+            cli_extra_hint = (
+                "\n- To fix `No such option` / `SystemExit`: invoke Click commands via "
+                "`CliRunner().invoke(cmd, [...])`, never call `cmd()` directly."
+                if ("No such option" in last_error or "SystemExit" in last_error)
+                else ""
+            )
+            contract_extra_hint = (
+                "\n- To fix Contract lint issues: only import and `pytest.raises(...)` symbols/"
+                "exceptions explicitly written in `instruction.md` above."
+                if "Contract lint issues" in last_error
+                else ""
+            )
             repair_feedback = (
                 f"Local worktree verification failed on attempt {attempt + 1}:\n"
                 f"```\n{last_error}\n```\n"
-                "Fix the `edits` and/or `test_code` so all feature and regression tests pass "
-                "while strictly matching `instruction.md` and ensuring all feature tests fail on base_commit."
+                "Fix rules:\n"
+                "- All `edits[*].target` MUST match verbatim substrings from the ORIGINAL UNPATCHED "
+                "Target Upstream Source Context above (never reference edits from a previous attempt).\n"
+                "- Keep `edits` and `test_code` 100% aligned with `instruction.md` and passing all regressions."
+                f"{nop_extra_hint}{import_extra_hint}{cli_extra_hint}{contract_extra_hint}"
             )
         finally:
             _remove_worktree(repo_path, wt)
