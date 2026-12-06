@@ -465,6 +465,17 @@ def _validate_live_proposal(
 
     if not bp.new_symbols and not bp.new_methods_or_kwargs:
         issues.append("At least one new_symbols or new_methods_or_kwargs entry is required.")
+    for field_name, items in (
+        ("new_symbols", bp.new_symbols),
+        ("new_methods_or_kwargs", bp.new_methods_or_kwargs),
+        ("new_class_kwargs", bp.new_class_kwargs),
+        ("expected_exceptions", bp.expected_exceptions),
+    ):
+        for item in items:
+            if not item.isidentifier():
+                issues.append(
+                    f"Invalid identifier {item!r} in {field_name}; provide bare Python identifiers only (e.g. 'option_width', 'ValueError')."
+                )
     if not bp.behavioral_requirements:
         issues.append("behavioral_requirements must contain at least one requirement.")
 
@@ -534,6 +545,12 @@ def plan_live_blueprint(
     last_errors: list[str] = []
 
     for attempt in range(1, max_attempts + 1):
+        prov, mdl = llm.resolve_provider()
+        print(
+            f"[Planner] Designing {task_id} ({chosen_subsystem}) via {prov}/{mdl} "
+            f"(attempt {attempt}/{max_attempts})...",
+            flush=True,
+        )
         prompt = (
             f"Design 1 realistic, self-contained new feature task for {config.repo_name} "
             f"({config.release_tag}) targeting {chosen_subsystem}.\n\n"
@@ -541,6 +558,7 @@ def plan_live_blueprint(
             "Constraints:\n"
             "- Strictly a new feature (no bug fixes), pure Python stdlib only, zero network calls.\n"
             "- Propose brand-new class/function/kwarg names that do NOT exist upstream or in prior tasks.\n"
+            "- `new_symbols`, `new_methods_or_kwargs`, `new_class_kwargs`, and `expected_exceptions` MUST be bare Python identifiers only (e.g. 'option_width', 'ValueError' — no dots, spaces, or descriptions).\n"
             "- For `regression_test_files`, pick ONLY from these existing files (always include 'tests/test_imports.py'):\n"
             f"  {valid_test_files}"
         )

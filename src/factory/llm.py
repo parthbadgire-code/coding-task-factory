@@ -437,6 +437,7 @@ class LLMClient:
                     system_instruction=system_instruction,
                     prompt=prompt,
                     json_mode=json_schema is not None,
+                    json_schema=json_schema,
                 )
             else:
                 text = None
@@ -484,12 +485,14 @@ class LLMClient:
             )
             return None
 
-        schema_dict = schema_model.model_json_schema()
+        schema_dict = _inline_json_schema(schema_model.model_json_schema())
         schema_json = json.dumps(schema_dict, separators=(",", ":"))
+        top_fields = list(schema_dict.get("properties", {}).keys())
         augmented_prompt = (
             f"{prompt}\n\n"
-            "Respond ONLY with one valid JSON object matching this schema:\n"
-            f"```json\n{schema_json}\n```"
+            f"Respond ONLY with one valid JSON data object with top-level keys {top_fields}. "
+            "Do NOT return the JSON Schema definition itself (`$defs`, `properties`, `type: object`).\n"
+            f"Schema:\n```json\n{schema_json}\n```"
         )
 
         last_err: Exception | None = None
@@ -518,8 +521,21 @@ class LLMClient:
                 return schema_model.model_validate_json(cleaned)
             except (ValidationError, ValueError) as exc:
                 last_err = exc
+                schema_echo_hint = ""
+                try:
+                    raw_obj = json.loads(cleaned)
+                    if isinstance(raw_obj, dict) and (
+                        "$defs" in raw_obj or "properties" in raw_obj
+                    ):
+                        schema_echo_hint = (
+                            f"You echoed a JSON Schema definition instead of actual data! "
+                            f"Populate the actual values directly under keys {top_fields}.\n"
+                        )
+                except Exception:
+                    pass
                 current_prompt = (
                     f"{augmented_prompt}\n\n"
+                    f"{schema_echo_hint}"
                     f"Previous response failed schema validation:\n{exc}\n"
                     "Return corrected JSON matching every required field and type."
                 )
@@ -622,6 +638,7 @@ class LLMClient:
         system_instruction: str,
         prompt: str,
         json_mode: bool = False,
+        json_schema: dict[str, Any] | None = None,
         timeout_sec: float | None = None,
     ) -> tuple[str, int | None, int | None]:
         req_timeout = (
@@ -639,7 +656,16 @@ class LLMClient:
                     {"role": "user", "content": prompt},
                 ],
             }
-            if json_mode:
+            if json_schema is not None and provider_label == "Ollama":
+                payload["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": str(json_schema.get("title") or "response"),
+                        "schema": _inline_json_schema(json_schema),
+                        "strict": True,
+                    },
+                }
+            elif json_mode:
                 payload["response_format"] = {"type": "json_object"}
             resp = httpx.post(
                 f"{base_url.rstrip('/')}/chat/completions",
@@ -649,16 +675,29 @@ class LLMClient:
             )
             if (
                 resp.status_code == 400
-                and json_mode
-                and ("response_format" in resp.text.lower() or "json" in resp.text.lower())
+                and "response_format" in payload
+                and ("response_format" in resp.text.lower() or "json" in resp.text.lower() or "schema" in resp.text.lower())
             ):
-                payload.pop("response_format", None)
-                resp = httpx.post(
-                    f"{base_url.rstrip('/')}/chat/completions",
-                    headers={"Authorization": f"Bearer {api_key}"},
-                    json=payload,
-                    timeout=req_timeout,
-                )
+                if payload["response_format"].get("type") == "json_schema" and json_mode:
+                    payload["response_format"] = {"type": "json_object"}
+                    resp = httpx.post(
+                        f"{base_url.rstrip('/')}/chat/completions",
+                        headers={"Authorization": f"Bearer {api_key}"},
+                        json=payload,
+                        timeout=req_timeout,
+                    )
+                if (
+                    resp.status_code == 400
+                    and "response_format" in payload
+                    and ("response_format" in resp.text.lower() or "json" in resp.text.lower())
+                ):
+                    payload.pop("response_format", None)
+                    resp = httpx.post(
+                        f"{base_url.rstrip('/')}/chat/completions",
+                        headers={"Authorization": f"Bearer {api_key}"},
+                        json=payload,
+                        timeout=req_timeout,
+                    )
             resp.raise_for_status()
             body = resp.json()
             msg = body["choices"][0]["message"]
@@ -693,6 +732,7 @@ class LLMClient:
         system_instruction: str,
         prompt: str,
         json_mode: bool = False,
+        json_schema: dict[str, Any] | None = None,
     ) -> tuple[str, int | None, int | None]:
         raw_base = (
             os.environ.get("OLLAMA_BASE_URL")
@@ -720,6 +760,7 @@ class LLMClient:
             system_instruction=system_instruction,
             prompt=prompt,
             json_mode=json_mode,
+            json_schema=json_schema,
             timeout_sec=timeout_sec,
         )
 

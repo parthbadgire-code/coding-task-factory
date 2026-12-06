@@ -23,7 +23,7 @@ The project supports two first-class workflows:
 | Spec-to-test contract lint | **5/5 pass**, `0` leaked private helpers in any `instruction.md` | [contract_lint_report.json](validation_evidence/contract_lint_report.json) |
 | Blind-agent 4-point calibration | `nop 0.0 < tier1 0.7422 < tier2 0.9131 < oracle 1.0` | [calibration_summary.json](validation_evidence/blind_agent/calibration_summary.json) |
 | Task 06 showcase & self-repair | Defective patch (`0.625`) repaired to `1.0`; `4/4` mutants killed | [showcase_report.json](validation_evidence/live_task_06/showcase_report.json) |
-| Test suite & linter | **47 passed**, `ruff` clean | `.venv/bin/pytest tests/ -q` |
+| Test suite & linter | **48 passed**, `ruff` clean | `.venv/bin/pytest tests/ -q` |
 
 All Harbor verification, mutation, shortcut, and calibration rewards come from real Docker runs archived under [`validation_evidence/`](validation_evidence/). Open [`validation_evidence/audit_dashboard.html`](validation_evidence/audit_dashboard.html) in a browser for an interactive single-file report.
 
@@ -80,9 +80,9 @@ A sixth task, [`examples/live_generated_task_06/task_06_shell_completion_policy`
    - Parses every module in `src/click/` with Python `ast` into [`artifacts/repo_profile.json`](artifacts/repo_profile.json) (17 modules) and runs `pytest --collect-only` to catalog all `2,459` baseline node IDs in [`artifacts/baseline_tests.json`](artifacts/baseline_tests.json).
 2. **Stage 2 — Diversity & Non-Existence Gate ([`stage2_planner.py`](src/factory/stage2_planner.py))**
    - Enforces non-overlapping subsystems and patterns across tasks (`run_stage2_plan` for the curated 5-task matrix; `plan_live_blueprints` / `plan_live_blueprint` for autonomous LLM planning).
-   - Verifies that `new_symbols` do not appear anywhere in the full Click AST or `git grep`, and `new_methods_or_kwargs` do not exist inside modules derived from `target_files`, feeding valid file/test lists and collision errors back for retries in `--live` mode.
+   - Verifies that `new_symbols` do not appear anywhere in the full Click AST or `git grep`, and `new_methods_or_kwargs` do not exist inside modules derived from `target_files`. In `--live` mode, enforces bare Python identifiers across blueprint symbol/kwarg/exception fields (`str.isidentifier()`) and feeds real file/test lists plus collision diagnostics back for retries.
 3. **Stage 3 — Isolated Dual-Track Synthesis ([`stage3_synthesizer.py`](src/factory/stage3_synthesizer.py))**
-   - **Track A** authors the 6-section specification (`instruction.md`) from the `TaskBlueprint` and public AST signatures only—never seeing the oracle implementation.
+   - **Track A** authors the 6-section specification (`instruction.md`) from the `TaskBlueprint` and public AST signatures only—never seeing the oracle implementation—and in `--live` mode retries once if any required blueprint identifier is omitted.
    - **Track B** applies source changes inside a temporary `git worktree`, extracts `solution/fix.patch`, validates against forbidden network imports and Click's `ALLOWED_IMPORTS` (`tests/test_imports.py`) / zero-warning rules, and enforces locally before packaging that **0%** of `fail_to_pass` tests pass on unpatched `base_commit` and `pytest` exits `0` (`returncode == 0`) across `fail_to_pass` + `pass_to_pass` after patching (with up to 3 local self-repair retries in live mode; individual test outcomes are graded in Harbor via JUnit XML).
 4. **Stage 4 — Packaging & Static Pre-Flight ([`stage4_packager.py`](src/factory/stage4_packager.py))**
    - Renders [`templates/`](templates/) into each Harbor package (`task.toml`, `environment/Dockerfile`, `solution/solve.sh`, `tests/test.sh`), checks clean `git apply --check`, enforces disjoint `fail_to_pass.json` / `pass_to_pass.json`, and runs `harbor lint --select ALL` (`0` findings).
@@ -102,6 +102,7 @@ A sixth task, [`examples/live_generated_task_06/task_06_shell_completion_policy`
 
 - **Reproducible image ([`Dockerfile.j2`](templates/Dockerfile.j2))**: Digest-pinned `python:3.11.11-slim@sha256:081075da...` base, pre-installed `flit-core==3.12.0` and `pytest==9.2.0`, Click installed editable during image build so runtime containers need zero network access.
 - **Isolated `separate` verifier ([`task.toml.j2`](templates/task.toml.j2))**: Agent runs as non-root `user = "agent"` with `network_mode = "no-network"`. Only `artifacts = ["/workspace/click/src/click"]` is exported to a fresh `environment_mode = "separate"` root verifier container containing the hidden tests.
+  - **Platform note on `no-network`**: Harbor `0.25.0` checks the Docker host VM kernel for `CONFIG_NFT_FIB_INET` (`docker.py`). On Linux / Windows WSL2 kernels with that option enabled, `harbor run` boots containers offline; on **macOS Docker Desktop** (LinuxKit, where `# CONFIG_NFT_FIB_INET is not set`), Harbor `0.25.0` rejects `harbor run` for `network_mode = "no-network"` while `harbor lint`, Stage 1–4 `git worktree` verification, contract lint, and AST mutant generation run normally.
 - **Anti-tamper & two-phase scoring ([`test.sh.j2`](templates/test.sh.j2))**:
   1. `enforce_source_hygiene()` rejects symlinks, `conftest.py`, `sitecustomize.py`, `usercustomize.py`, `.pth` files, and non-`.py` artifacts (other than `py.typed`) in the exported `src/click/` tree.
   2. **Regression gate**: runs `pass_to_pass.json` first; any failure writes `0.0` immediately.
@@ -166,13 +167,19 @@ Pass `--live` to let an LLM autonomously invent new tasks across distinct Click 
 
 #### Option A — 100% local Ollama (`qwen3.5`, zero external API keys)
 
-Make sure `ollama serve` and Docker Desktop are running:
+Make sure `ollama serve` (plus Docker on a Linux/WSL2 host for `harbor run` stages) is running:
 
 ```bash
 ollama list                         # confirm exact local tag, e.g. qwen3.5 or qwen3.5:9b
 .venv/bin/factory profile
 
-# Autonomously generate 2 new tasks + full Harbor validation & AST mutation audit:
+# Use Ollama ONLY to generate new tasks, and run the rest of the pipeline as before:
+.venv/bin/factory plan --live --provider ollama --model qwen3.5 --num-tasks 2 --subsystems click.formatting,click.exceptions
+.venv/bin/factory generate --live --provider ollama --model qwen3.5
+.venv/bin/factory validate --live --provider builtin   # Docker Harbor check without LLM repair
+.venv/bin/factory audit --live
+
+# Or run Stages 1-6 together in one command:
 .venv/bin/factory pipeline \
   --live \
   --provider ollama \
@@ -180,8 +187,8 @@ ollama list                         # confirm exact local tag, e.g. qwen3.5 or q
   --num-tasks 2 \
   --subsystems click.formatting,click.exceptions
 
-# Single-task dynamic showcase with self-repair + 4 AST mutants:
-.venv/bin/python -m factory.live_showcase --provider ollama --model qwen3.5 --run-repair-demo --run-mutations
+# Single-task dynamic showcase (add --validate-harbor --run-mutations on Linux/WSL2 Docker):
+.venv/bin/python -m factory.live_showcase --provider ollama --model qwen3.5
 
 # Local blind-agent grading with Ollama qwen3.5 (isolated output preserves archived evidence):
 .venv/bin/python -m factory.blind_calibration --tasks task_01 --provider ollama --tier1-model ollama/qwen3.5 --tier2-model ollama/qwen3.5 --output-dir examples/live_pipeline/blind_agent
@@ -201,11 +208,11 @@ cp .env.example .env                # set GEMINI_API_KEY, GROQ_API_KEY, OPENAI_A
 
 ## LLM providers & configuration
 
-Implemented in [`llm.py`](src/factory/llm.py) and [`config.py`](src/factory/config.py). Every call logs model, stage, latency, status, and token usage to [`artifacts/telemetry.jsonl`](artifacts/telemetry.jsonl). Leading `<think>...</think>` reasoning preambles and markdown fences are stripped automatically before JSON schema validation (while `<think>` literals inside payload strings are preserved).
+Implemented in [`llm.py`](src/factory/llm.py) and [`config.py`](src/factory/config.py). Every call logs model, stage, latency, status, and token usage to [`artifacts/telemetry.jsonl`](artifacts/telemetry.jsonl). Leading `<think>...</think>` reasoning preambles and markdown fences are stripped automatically before JSON schema validation (while `<think>` literals inside payload strings are preserved). For Ollama, `generate_json` inlines `$defs`, sends strict `response_format={"type": "json_schema", ...}` constraints (with `json_object` fallback on HTTP 400), and hints explicitly on retry if a model echoes schema metadata instead of data.
 
 | Provider (`--provider`) | Default Model | Env Config | API Key Required? |
 |---|---|---|---|
-| `ollama` | `qwen3.5` | `OLLAMA_MODEL`, `OLLAMA_BASE_URL` / `OLLAMA_HOST` (default `http://localhost:11434/v1`), `OLLAMA_TIMEOUT_SEC` (`300s`) | **No** |
+| `ollama` | `qwen3.5` | `OLLAMA_MODEL`, `OLLAMA_BASE_URL` / `OLLAMA_HOST` (default `http://localhost:11434/v1`), `OLLAMA_TIMEOUT_SEC` (`600s`) | **No** |
 | `gemini` | `gemini-4-hydrogen` | `GEMINI_API_KEY` or `GOOGLE_API_KEY`, `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL` | Yes |
 | `groq` | `openai/gpt-oss-120b` | `GROQ_API_KEY`, `GROQ_MODEL` | Yes |
 | `openai` | `gpt-4.1` | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | Yes |
@@ -239,7 +246,7 @@ src/factory/
   live_showcase.py           Single-task live synthesis + repair demo CLI
   llm.py                     Unified Gemini / Groq / OpenAI / Anthropic / Ollama / builtin client
 templates/                   Jinja2 templates (task.toml, Dockerfile, solve.sh, test.sh)
-tests/                       47 unit & integration tests
+tests/                       48 unit & integration tests
 validation_evidence/         Archived Harbor trials, JSON reports, repair traces & audit_dashboard.html
 docs/                        ARCHITECTURE.md, FAILURE_LOG.md, DECLARED_MODELS.md, TRACEABILITY_MATRIX.md
 .github/workflows/ci.yml     Clean-machine Ubuntu QA workflow
@@ -260,7 +267,7 @@ task_XX_<slug>/
 
 ## Continuous integration & documentation
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes to `main` and `feat/**` and on pull requests: it installs the package cleanly on Ubuntu, executes `factory profile`, runs `ruff check` and all `47` `pytest` tests, validates every packaged task with `harbor lint --select ALL --json`, verifies `factory report` reproduces [`TRACEABILITY_MATRIX.md`](docs/TRACEABILITY_MATRIX.md) and [`audit_dashboard.html`](validation_evidence/audit_dashboard.html) byte for byte, and scans for disallowed strings. Containerized `harbor run` grading results are archived under [`validation_evidence/`](validation_evidence/).
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes to `main` and `feat/**` and on pull requests: it installs the package cleanly on Ubuntu, executes `factory profile`, runs `ruff check` and all `48` `pytest` tests, validates every packaged task with `harbor lint --select ALL --json`, verifies `factory report` reproduces [`TRACEABILITY_MATRIX.md`](docs/TRACEABILITY_MATRIX.md) and [`audit_dashboard.html`](validation_evidence/audit_dashboard.html) byte for byte, and scans for disallowed strings. Containerized `harbor run` grading results are archived under [`validation_evidence/`](validation_evidence/).
 
 Supporting project docs:
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — stage-by-stage guarantees and verifier design
