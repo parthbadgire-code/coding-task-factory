@@ -503,3 +503,22 @@ def test_validate_live_proposal_identifiers_and_track_a_spec_retry(tmp_path: Pat
     spec = _synthesize_live_spec(good_bp, cfg, profile, llm)
     assert spec_calls == 2
     assert "option_width" in spec and "ValueError" in spec
+
+    from factory.stage3_synthesizer import _replace_with_indent_fallback
+
+    src = "class Foo:\n    def bar(self):\n        return 1\n"
+    # Dedented target & dedented replacement preserve class-method indentation
+    patched = _replace_with_indent_fallback(
+        src,
+        "def bar(self):\n    return 1",
+        "def bar(self, x=2):\n    return x",
+    )
+    assert patched == "class Foo:\n    def bar(self, x=2):\n        return x\n"
+
+    # Dedented target with already-indented replacement must not double-indent
+    already_indented = _replace_with_indent_fallback(
+        src,
+        "def bar(self):\n    return 1",
+        "    def bar(self, x=3):\n        return x",
+    )
+    assert already_indented == "class Foo:\n    def bar(self, x=3):\n        return x\n"
