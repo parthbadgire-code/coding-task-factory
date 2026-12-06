@@ -2962,7 +2962,12 @@ def _check_local_spec_contract(
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("click"):
             for alias in node.names:
-                if alias.name != "*" and alias.name not in baseline_syms:
+                if alias.name.startswith("_"):
+                    issues.append(
+                        f"Tests must not import private symbol {alias.name!r} from {node.module}; "
+                        "test and reset state strictly via public APIs."
+                    )
+                elif alias.name != "*" and alias.name not in baseline_syms:
                     new_imports.add(alias.name)
         elif (
             isinstance(node, ast.Call)
@@ -3118,6 +3123,17 @@ def synthesize_live_task(
     else:
         source_context = format_target_source_context(repo_path, bp)
 
+    allowed_targets_csv = ", ".join(bp.target_files)
+    if "src/click/__init__.py" in bp.target_files:
+        import_rule = (
+            f"- ONLY edit files present under '## Target Upstream Source Context' above (`{allowed_targets_csv}`). "
+            f"Import new symbols from `{bp.subsystem}` (or export them in `src/click/__init__.py`).\n"
+        )
+    else:
+        import_rule = (
+            f"- ONLY edit files present under '## Target Upstream Source Context' above (`{allowed_targets_csv}`). "
+            f"Import new symbols directly from `{bp.subsystem}` in tests—do NOT invent edits to `src/click/__init__.py`.\n"
+        )
     base_prompt = (
         f"Implement the reference solution (`edits` under `src/click/*.py`) and thorough pytest "
         f"feature suite (`test_{bp.slug}.py` with 8-14 atomic test functions) satisfying this "
@@ -3130,8 +3146,10 @@ def synthesize_live_task(
         "- Respect Click's `tests/test_imports.py` `ALLOWED_IMPORTS` (keep `math`/`json` imports local inside functions if editing modules imported by `import click`).\n"
         "- Never call deprecated `CliRunner.isolated_filesystem()` in tests (use `tmp_path` + `monkeypatch.chdir`).\n"
         "- Zero network calls; test only symbols/exceptions documented in `instruction.md` (including inside `pytest.raises(...)`).\n"
-        "- Never invoke `@click.command` / `@click.group` directly as `cmd()`; ALWAYS invoke CLI commands in tests via `CliRunner().invoke(cmd, [...])` (direct `cmd()` parses pytest's own CLI flags such as `-p`).\n"
-        "- Import new symbols from their target module (e.g. `from click.formatting import ...`), unless you also edit `src/click/__init__.py` to export them.\n"
+        "- Never import private `_`-prefixed symbols from `click.*` inside `test_code` (not even for test setup/cleanup); test and reset state strictly via public functions/classes.\n"
+        "- Always include `import pytest` at the top of `test_code` whenever `pytest` is used.\n"
+        "- Never pass a raw function or `lambda` to `CliRunner().invoke(...)` and never call a Click command directly as `cmd()`; ALWAYS decorate CLI commands with `@click.command()` / `@click.group()` and call `CliRunner().invoke(cmd, [...])` (calling `cmd()` directly parses pytest's own `-p` flag).\n"
+        f"{import_rule}"
         "- CRITICAL: Every single `test_*` function MUST directly call, import, or pass the NEW symbol/method/kwarg so 100% of `test_*` functions FAIL on unpatched `base_commit`. Even when testing default/`None` behavior, pass the new kwarg explicitly (e.g. `HelpFormatter(new_kwarg=None)`)—never write tests that omit the new API (baseline regressions already cover existing behavior)."
     )
 
@@ -3293,14 +3311,33 @@ def synthesize_live_task(
             )
             import_extra_hint = (
                 "\n- To fix `ImportError: cannot import name ... from 'click'`: import the new "
-                f"symbol from `{bp.subsystem}` directly in `test_code` (or edit `src/click/__init__.py`)."
+                f"symbol from `{bp.subsystem}` directly in `test_code`"
+                + (
+                    " (or edit `src/click/__init__.py`)."
+                    if "src/click/__init__.py" in bp.target_files
+                    else " (do NOT edit `src/click/__init__.py`)."
+                )
                 if "cannot import name" in last_error
                 else ""
             )
+            unlisted_target_hint = (
+                f"\n- ONLY emit `edits` for files shown in `## Target Upstream Source Context` (`{allowed_targets_csv}`); "
+                "never invent edits to unlisted files such as `src/click/__init__.py`."
+                if "Edit target snippet not found in " in last_error
+                and not any(f"Edit target snippet not found in {rel}:" in last_error for rel in bp.target_files)
+                else ""
+            )
             cli_extra_hint = (
-                "\n- To fix `No such option` / `SystemExit`: invoke Click commands via "
-                "`CliRunner().invoke(cmd, [...])`, never call `cmd()` directly."
-                if ("No such option" in last_error or "SystemExit" in last_error)
+                "\n- To fix CLI runner / `No such option` / `has no attribute 'name'` errors: "
+                "ensure `import pytest` is at the top of `test_code`, decorate commands with "
+                "`@click.command()`/`@click.group()`, pass the Click command (never a raw function "
+                "or `lambda`) to `CliRunner().invoke(cmd, [...])`, and never call `cmd()` directly."
+                if (
+                    "No such option" in last_error
+                    or "SystemExit" in last_error
+                    or "has no attribute 'name'" in last_error
+                    or "name 'pytest' is not defined" in last_error
+                )
                 else ""
             )
             contract_extra_hint = (
@@ -3316,7 +3353,7 @@ def synthesize_live_task(
                 "- All `edits[*].target` MUST match verbatim substrings from the ORIGINAL UNPATCHED "
                 "Target Upstream Source Context above (never reference edits from a previous attempt).\n"
                 "- Keep `edits` and `test_code` 100% aligned with `instruction.md` and passing all regressions."
-                f"{nop_extra_hint}{import_extra_hint}{cli_extra_hint}{contract_extra_hint}"
+                f"{nop_extra_hint}{import_extra_hint}{unlisted_target_hint}{cli_extra_hint}{contract_extra_hint}"
             )
         finally:
             _remove_worktree(repo_path, wt)

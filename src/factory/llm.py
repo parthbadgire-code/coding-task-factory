@@ -656,6 +656,14 @@ class LLMClient:
                     {"role": "user", "content": prompt},
                 ],
             }
+            if provider_label == "Ollama":
+                reasoning_effort = (
+                    os.environ.get("OLLAMA_REASONING_EFFORT")
+                    or self.config.ollama_reasoning_effort
+                    or ""
+                ).strip().lower()
+                if reasoning_effort and reasoning_effort not in {"default", "auto"}:
+                    payload["reasoning_effort"] = reasoning_effort
             if json_schema is not None and provider_label == "Ollama":
                 payload["response_format"] = {
                     "type": "json_schema",
@@ -673,6 +681,18 @@ class LLMClient:
                 json=payload,
                 timeout=req_timeout,
             )
+            if (
+                resp.status_code == 400
+                and "reasoning_effort" in payload
+                and ("reasoning" in resp.text.lower() or "think" in resp.text.lower())
+            ):
+                payload.pop("reasoning_effort", None)
+                resp = httpx.post(
+                    f"{base_url.rstrip('/')}/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json=payload,
+                    timeout=req_timeout,
+                )
             if (
                 resp.status_code == 400
                 and "response_format" in payload

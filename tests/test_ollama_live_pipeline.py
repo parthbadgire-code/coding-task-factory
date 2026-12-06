@@ -167,8 +167,38 @@ def test_ollama_provider_resolution_retry_on_empty_and_https_guard(
     )
     assert result == _MiniModel(slug="local_ok", count=7)
     assert calls == 3
+    assert seen_payloads[0]["reasoning_effort"] == "none"
     assert seen_payloads[0]["response_format"]["type"] == "json_schema"
     assert "JSON Schema definition instead of actual data" in seen_payloads[2]["messages"][1]["content"]
+
+    # Non-thinking Ollama model rejecting reasoning_effort falls back cleanly on HTTP 400
+    monkeypatch.setenv("OLLAMA_REASONING_EFFORT", "low")
+    fallback_payloads: list[dict] = []
+
+    def fallback_post(url: str, *, headers: dict, json: dict, timeout: float):
+        fallback_payloads.append(dict(json))
+        req = httpx.Request("POST", url)
+        if "reasoning_effort" in json:
+            return httpx.Response(400, text="reasoning_effort is not supported by this model", request=req)
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": "ok"}}]},
+            request=req,
+        )
+
+    monkeypatch.setattr(httpx, "post", fallback_post)
+    assert (
+        ollama_client.generate_text(
+            stage="unit_reasoning_fallback",
+            task_id="task_01",
+            system_instruction="sys",
+            prompt="hi",
+        )
+        == "ok"
+    )
+    assert fallback_payloads[0]["reasoning_effort"] == "low"
+    assert "reasoning_effort" not in fallback_payloads[1]
+    monkeypatch.delenv("OLLAMA_REASONING_EFFORT", raising=False)
 
     # Direct generate_text still raises EmptyModelResponseError when empty
     calls = 0
@@ -522,3 +552,16 @@ def test_validate_live_proposal_identifiers_and_track_a_spec_retry(tmp_path: Pat
         "    def bar(self, x=3):\n        return x",
     )
     assert already_indented == "class Foo:\n    def bar(self, x=3):\n        return x\n"
+
+    from factory.stage3_synthesizer import _check_local_spec_contract
+
+    contract_issues = _check_local_spec_contract(
+        "Use `option_width` via public APIs.",
+        "",
+        "from click.globals import _global_color_themes\n"
+        "def test_private_leak():\n"
+        "    assert _global_color_themes is not None\n",
+        good_bp,
+        profile,
+    )
+    assert any("must not import private symbol" in issue for issue in contract_issues)
