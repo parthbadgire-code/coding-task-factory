@@ -287,6 +287,12 @@ def test_plan_live_blueprints_distinct_subsystems_and_safe_replan(
     assert stale_task.is_dir()
     assert (cfg.evidence_dir / "summary_report.json").is_file()
 
+    # Reloading matching task from summary_report.json preserves its live paths
+    reloaded = _load_existing_validations(cfg, [bps[0]])
+    assert len(reloaded) == 1
+    assert reloaded[0].task_dir == "live_tasks/task_01_live_feature_1"
+    assert reloaded[0].nop.output_dir == (cfg.evidence_dir / "task_01" / "nop").resolve().as_posix()
+
     # Mismatched task_dir slug in stale summary_report.json must not load for replanned blueprint
     replanned_bp = TaskBlueprint(
         task_id="task_01",
@@ -355,6 +361,70 @@ def test_plan_live_blueprints_distinct_subsystems_and_safe_replan(
     # External path serialization fallback for shortcut audits
     ext_path = tmp_path / "outside" / "shortcut_audit" / "task_01"
     assert _rel_or_abs(ext_path, PROJECT_ROOT) == ext_path.resolve().as_posix()
+
+
+def test_validate_live_task_refuses_builtin_repair_fallback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import factory.stage5_verifier as sv
+    from factory.stage1_profiler import BaselineTestInventory
+
+    _clear_provider_env(monkeypatch)
+    profile = RepoProfile.model_validate_json(
+        (PROJECT_ROOT / "artifacts" / "repo_profile.json").read_text(encoding="utf-8")
+    )
+    baseline = BaselineTestInventory.model_validate_json(
+        (PROJECT_ROOT / "artifacts" / "baseline_tests.json").read_text(encoding="utf-8")
+    )
+    cfg = FactoryConfig(
+        project_root=PROJECT_ROOT,
+        blueprints_dir_override=tmp_path / "bp",
+        tasks_dir_override=tmp_path / "tasks",
+        evidence_dir_override=tmp_path / "ev",
+        llm=LLMConfig(provider="builtin"),
+    )
+    live_bp = TaskBlueprint(
+        task_id="task_01",
+        slug="custom_live_feature",
+        subsystem="click.formatting",
+        target_files=["src/click/formatting.py"],
+        pattern="custom_pat",
+        complexity="medium",
+        title="Custom Live Feature",
+        summary="Live feature sharing task_01 id.",
+    )
+    task_dir = cfg.tasks_dir / f"{live_bp.task_id}_{live_bp.slug}"
+    (task_dir / "solution").mkdir(parents=True)
+    (task_dir / "solution" / "fix.patch").write_text("--- a\n+++ b\n", encoding="utf-8")
+
+    monkeypatch.setattr(sv, "ensure_docker_running", lambda: None)
+
+    def fake_harbor(*, agent: str, **_kwargs):
+        reward = 0.0 if agent == "nop" else 0.25
+        return (
+            {},
+            [reward],
+            {
+                "anti_tamper_passed": True,
+                "regression_passed": True,
+                "feature_passed": 1,
+                "feature_total": 4,
+            },
+        )
+
+    monkeypatch.setattr(sv, "run_harbor_trial", fake_harbor)
+    builtin_llm = LLMClient(LLMConfig(provider="builtin"), tmp_path / "t.jsonl")
+    with pytest.raises(RuntimeError, match="no live LLM provider is configured"):
+        sv.validate_task_with_harbor(
+            bp=live_bp,
+            task_dir=task_dir,
+            config=cfg,
+            repo_path=cfg.cache_repo_dir,
+            profile=profile,
+            baseline=baseline,
+            llm=builtin_llm,
+        )
 
 
 def test_ollama_blind_agent_and_calibration_zero_key(

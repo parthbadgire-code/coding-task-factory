@@ -24,6 +24,7 @@ from factory.stage3_synthesizer import synthesize_task
 from factory.stage4_packager import package_task, validate_package_static
 from factory.stage5_verifier import (
     TaskValidationResult,
+    _rel_or_abs,
     ensure_docker_running,
     validate_task_with_harbor,
 )
@@ -373,30 +374,40 @@ def _load_existing_validations(
         nop_r = row.get("nop_reward")
         ora_r = row.get("oracle_reward")
         det_r = row.get("determinism_rewards", [])
+        resolved_task_dir = recorded_dir or _rel_or_abs(
+            _task_dir_for(config, bp), config.project_root
+        )
         out.append(
             TaskValidationResult(
                 task_id=bp.task_id,
-                task_dir=f"tasks/{bp.task_id}_{bp.slug}",
+                task_dir=str(resolved_task_dir),
                 nop=TrialCheckResult(
                     agent="nop",
                     n_attempts=1,
                     rewards=[nop_r] if nop_r is not None else [],
                     passed=nop_r == 0.0,
-                    output_dir=f"validation_evidence/{bp.task_id}/nop",
+                    output_dir=_rel_or_abs(
+                        config.evidence_dir / bp.task_id / "nop", config.project_root
+                    ),
                 ),
                 oracle=TrialCheckResult(
                     agent="oracle",
                     n_attempts=1,
                     rewards=[ora_r] if ora_r is not None else [],
                     passed=ora_r == 1.0,
-                    output_dir=f"validation_evidence/{bp.task_id}/oracle",
+                    output_dir=_rel_or_abs(
+                        config.evidence_dir / bp.task_id / "oracle", config.project_root
+                    ),
                 ),
                 determinism=TrialCheckResult(
                     agent="oracle",
                     n_attempts=len(det_r),
                     rewards=det_r,
                     passed=bool(det_r) and all(r == 1.0 for r in det_r),
-                    output_dir=f"validation_evidence/{bp.task_id}/determinism",
+                    output_dir=_rel_or_abs(
+                        config.evidence_dir / bp.task_id / "determinism",
+                        config.project_root,
+                    ),
                 )
                 if det_r
                 else None,

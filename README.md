@@ -23,7 +23,7 @@ The project supports two first-class workflows:
 | Spec-to-test contract lint | **5/5 pass**, `0` leaked private helpers in any `instruction.md` | [contract_lint_report.json](validation_evidence/contract_lint_report.json) |
 | Blind-agent 4-point calibration | `nop 0.0 < tier1 0.7422 < tier2 0.9131 < oracle 1.0` | [calibration_summary.json](validation_evidence/blind_agent/calibration_summary.json) |
 | Task 06 showcase & self-repair | Defective patch (`0.625`) repaired to `1.0`; `4/4` mutants killed | [showcase_report.json](validation_evidence/live_task_06/showcase_report.json) |
-| Test suite & linter | **46 passed**, `ruff` clean | `.venv/bin/pytest tests/ -q` |
+| Test suite & linter | **47 passed**, `ruff` clean | `.venv/bin/pytest tests/ -q` |
 
 All Harbor verification, mutation, shortcut, and calibration rewards come from real Docker runs archived under [`validation_evidence/`](validation_evidence/). Open [`validation_evidence/audit_dashboard.html`](validation_evidence/audit_dashboard.html) in a browser for an interactive single-file report.
 
@@ -80,10 +80,10 @@ A sixth task, [`examples/live_generated_task_06/task_06_shell_completion_policy`
    - Parses every module in `src/click/` with Python `ast` into [`artifacts/repo_profile.json`](artifacts/repo_profile.json) (17 modules) and runs `pytest --collect-only` to catalog all `2,459` baseline node IDs in [`artifacts/baseline_tests.json`](artifacts/baseline_tests.json).
 2. **Stage 2 — Diversity & Non-Existence Gate ([`stage2_planner.py`](src/factory/stage2_planner.py))**
    - Enforces non-overlapping subsystems and patterns across tasks (`run_stage2_plan` for the curated 5-task matrix; `plan_live_blueprints` / `plan_live_blueprint` for autonomous LLM planning).
-   - Verifies that every `new_symbols` entry and `new_methods_or_kwargs` name does not exist upstream at `base_commit`, feeding real file/test lists and collision errors back for retries in `--live` mode.
+   - Verifies that `new_symbols` do not appear anywhere in the full Click AST or `git grep`, and `new_methods_or_kwargs` do not exist inside modules derived from `target_files`, feeding valid file/test lists and collision errors back for retries in `--live` mode.
 3. **Stage 3 — Isolated Dual-Track Synthesis ([`stage3_synthesizer.py`](src/factory/stage3_synthesizer.py))**
    - **Track A** authors the 6-section specification (`instruction.md`) from the `TaskBlueprint` and public AST signatures only—never seeing the oracle implementation.
-   - **Track B** applies source changes inside a temporary `git worktree`, extracts `solution/fix.patch`, validates against forbidden network imports and Click's `ALLOWED_IMPORTS` (`tests/test_imports.py`) / zero-warning rules, and enforces locally before packaging that **0%** of `fail_to_pass` tests pass on unpatched `base_commit` and **100%** of `fail_to_pass` + `pass_to_pass` pass after patching (with up to 3 local self-repair retries in live mode).
+   - **Track B** applies source changes inside a temporary `git worktree`, extracts `solution/fix.patch`, validates against forbidden network imports and Click's `ALLOWED_IMPORTS` (`tests/test_imports.py`) / zero-warning rules, and enforces locally before packaging that **0%** of `fail_to_pass` tests pass on unpatched `base_commit` and `pytest` exits `0` (`returncode == 0`) across `fail_to_pass` + `pass_to_pass` after patching (with up to 3 local self-repair retries in live mode; individual test outcomes are graded in Harbor via JUnit XML).
 4. **Stage 4 — Packaging & Static Pre-Flight ([`stage4_packager.py`](src/factory/stage4_packager.py))**
    - Renders [`templates/`](templates/) into each Harbor package (`task.toml`, `environment/Dockerfile`, `solution/solve.sh`, `tests/test.sh`), checks clean `git apply --check`, enforces disjoint `fail_to_pass.json` / `pass_to_pass.json`, and runs `harbor lint --select ALL` (`0` findings).
 5. **Stage 5 — Harbor Docker Verification & Traceback Self-Repair ([`stage5_verifier.py`](src/factory/stage5_verifier.py))**
@@ -148,7 +148,7 @@ open validation_evidence/audit_dashboard.html   # xdg-open on Linux, start on Wi
 .venv/bin/factory report
 
 # Dynamic 6th task showcase + live Harbor traceback self-repair demo
-.venv/bin/python -m factory.live_showcase --run-repair-demo --run-mutations
+.venv/bin/python -m factory.live_showcase --provider builtin --run-repair-demo --run-mutations
 ```
 
 Individual stages can also be run standalone:
@@ -183,8 +183,8 @@ ollama list                         # confirm exact local tag, e.g. qwen3.5 or q
 # Single-task dynamic showcase with self-repair + 4 AST mutants:
 .venv/bin/python -m factory.live_showcase --provider ollama --model qwen3.5 --run-repair-demo --run-mutations
 
-# Local blind-agent grading with Ollama qwen3.5:
-.venv/bin/python -m factory.blind_calibration --tasks task_01 --provider ollama --tier1-model ollama/qwen3.5 --tier2-model ollama/qwen3.5
+# Local blind-agent grading with Ollama qwen3.5 (isolated output preserves archived evidence):
+.venv/bin/python -m factory.blind_calibration --tasks task_01 --provider ollama --tier1-model ollama/qwen3.5 --tier2-model ollama/qwen3.5 --output-dir examples/live_pipeline/blind_agent
 ```
 
 #### Option B — Cloud providers (`.env`)
@@ -201,7 +201,7 @@ cp .env.example .env                # set GEMINI_API_KEY, GROQ_API_KEY, OPENAI_A
 
 ## LLM providers & configuration
 
-Implemented in [`llm.py`](src/factory/llm.py) and [`config.py`](src/factory/config.py). Every call logs model, stage, latency, status, and token usage to [`artifacts/telemetry.jsonl`](artifacts/telemetry.jsonl). Inline `<think>...</think>` reasoning blocks and markdown fences are stripped automatically before JSON schema validation.
+Implemented in [`llm.py`](src/factory/llm.py) and [`config.py`](src/factory/config.py). Every call logs model, stage, latency, status, and token usage to [`artifacts/telemetry.jsonl`](artifacts/telemetry.jsonl). Leading `<think>...</think>` reasoning preambles and markdown fences are stripped automatically before JSON schema validation (while `<think>` literals inside payload strings are preserved).
 
 | Provider (`--provider`) | Default Model | Env Config | API Key Required? |
 |---|---|---|---|
@@ -239,7 +239,7 @@ src/factory/
   live_showcase.py           Single-task live synthesis + repair demo CLI
   llm.py                     Unified Gemini / Groq / OpenAI / Anthropic / Ollama / builtin client
 templates/                   Jinja2 templates (task.toml, Dockerfile, solve.sh, test.sh)
-tests/                       46 unit & integration tests
+tests/                       47 unit & integration tests
 validation_evidence/         Archived Harbor trials, JSON reports, repair traces & audit_dashboard.html
 docs/                        ARCHITECTURE.md, FAILURE_LOG.md, DECLARED_MODELS.md, TRACEABILITY_MATRIX.md
 .github/workflows/ci.yml     Clean-machine Ubuntu QA workflow
@@ -260,7 +260,7 @@ task_XX_<slug>/
 
 ## Continuous integration & documentation
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes to `main` and `feat/**` and on pull requests: it installs the package cleanly on Ubuntu, executes `factory profile`, runs `ruff check` and all `46` `pytest` tests, validates every packaged task with `harbor lint --select ALL --json`, verifies `factory report` reproduces [`TRACEABILITY_MATRIX.md`](docs/TRACEABILITY_MATRIX.md) and [`audit_dashboard.html`](validation_evidence/audit_dashboard.html) byte for byte, and scans for disallowed strings. Containerized `harbor run` grading results are archived under [`validation_evidence/`](validation_evidence/).
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes to `main` and `feat/**` and on pull requests: it installs the package cleanly on Ubuntu, executes `factory profile`, runs `ruff check` and all `47` `pytest` tests, validates every packaged task with `harbor lint --select ALL --json`, verifies `factory report` reproduces [`TRACEABILITY_MATRIX.md`](docs/TRACEABILITY_MATRIX.md) and [`audit_dashboard.html`](validation_evidence/audit_dashboard.html) byte for byte, and scans for disallowed strings. Containerized `harbor run` grading results are archived under [`validation_evidence/`](validation_evidence/).
 
 Supporting project docs:
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — stage-by-stage guarantees and verifier design

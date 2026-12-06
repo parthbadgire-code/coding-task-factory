@@ -540,6 +540,18 @@ def _rel_or_abs(path: Path, root: Path) -> str:
         return path.as_posix()
 
 
+_BUILTIN_CATALOG_TASKS = frozenset(
+    {
+        ("task_01", "byte_size_param_type"),
+        ("task_02", "option_constraints"),
+        ("task_03", "command_json_schema"),
+        ("task_04", "group_command_aliases"),
+        ("task_05", "clirunner_fs_trace"),
+        ("task_06", "shell_completion_policy"),
+    }
+)
+
+
 def validate_task_with_harbor(
     *,
     bp: TaskBlueprint,
@@ -679,6 +691,12 @@ def validate_task_with_harbor(
                 attempt=repairs,
             )
         else:
+            if (bp.task_id, bp.slug) not in _BUILTIN_CATALOG_TASKS:
+                raise RuntimeError(
+                    f"Harbor verification failed for live task {bp.task_id} ({bp.slug}) and no "
+                    "live LLM provider is configured for traceback self-repair "
+                    "(pass e.g. `--provider ollama`)."
+                )
             llm.generate_text(
                 stage=f"stage5_self_repair_{repairs}",
                 task_id=bp.task_id,
