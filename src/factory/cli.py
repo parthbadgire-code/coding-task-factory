@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
+import tempfile
 from pathlib import Path
 
 from rich.console import Console
@@ -110,6 +112,39 @@ def _cmd_profile(config: FactoryConfig) -> None:
     )
 
 
+def _clear_stale_live_artifacts(config: FactoryConfig) -> None:
+    """Reset prior live-generated tasks and evidence when a fresh live plan succeeds."""
+    curated_tasks = (config.project_root / "tasks").resolve()
+    if config.tasks_dir_override is not None and config.tasks_dir.resolve() != curated_tasks:
+        if config.tasks_dir.exists():
+            for old_task in config.tasks_dir.glob("task_*"):
+                if old_task.is_dir():
+                    shutil.rmtree(old_task)
+
+    curated_evidence = (config.project_root / "validation_evidence").resolve()
+    if (
+        config.evidence_dir_override is not None
+        and config.evidence_dir.resolve() != curated_evidence
+        and config.evidence_dir.exists()
+    ):
+        for old_dir in (
+            *config.evidence_dir.glob("task_*"),
+            config.evidence_dir / "self_repair_traces",
+            config.evidence_dir / "shortcut_audit",
+        ):
+            if old_dir.is_dir():
+                shutil.rmtree(old_dir)
+        for old_report in (
+            "summary_report.json",
+            "contract_lint_report.json",
+            "mutation_report.json",
+            "shortcut_audit_report.json",
+        ):
+            report_path = config.evidence_dir / old_report
+            if report_path.is_file():
+                report_path.unlink()
+
+
 def _cmd_plan(
     config: FactoryConfig,
     llm: LLMClient,
@@ -121,17 +156,23 @@ def _cmd_plan(
     repo_path = ensure_pinned_repo(config)
     profile = _load_profile(config)
     if live:
-        if config.blueprints_dir_override is not None and config.blueprints_dir.exists():
+        with tempfile.TemporaryDirectory(prefix="ctf_plan_") as stage_dir:
+            stage_path = Path(stage_dir)
+            bps = plan_live_blueprints(
+                config,
+                profile,
+                repo_path,
+                llm=llm,
+                count=num_tasks,
+                subsystems=subsystems,
+                output_dir=stage_path,
+            )
+            config.blueprints_dir.mkdir(parents=True, exist_ok=True)
             for old_bp in config.blueprints_dir.glob("task_*.json"):
                 old_bp.unlink()
-        bps = plan_live_blueprints(
-            config,
-            profile,
-            repo_path,
-            llm=llm,
-            count=num_tasks,
-            subsystems=subsystems,
-        )
+            for staged_bp in sorted(stage_path.glob("task_*.json")):
+                shutil.copy2(staged_bp, config.blueprints_dir / staged_bp.name)
+            _clear_stale_live_artifacts(config)
         loc = (
             config.blueprints_dir.relative_to(config.project_root)
             if config.blueprints_dir.is_relative_to(config.project_root)
@@ -154,6 +195,11 @@ def _cmd_generate(
     *,
     force_live: bool = False,
 ) -> None:
+    if force_live and not llm.is_live_provider():
+        raise RuntimeError(
+            "Live generation (--live) requires a live LLM provider (e.g. `--provider ollama` "
+            "or a configured API key); refusing to fall back to the built-in curated catalog."
+        )
     repo_path = ensure_pinned_repo(config)
     profile = _load_profile(config)
     baseline = _load_baseline(config)
@@ -320,6 +366,9 @@ def _load_existing_validations(
     for bp in bps:
         row = by_id.get(bp.task_id)
         if not row:
+            continue
+        recorded_dir = row.get("task_dir")
+        if recorded_dir and Path(str(recorded_dir)).name != f"{bp.task_id}_{bp.slug}":
             continue
         nop_r = row.get("nop_reward")
         ora_r = row.get("oracle_reward")
@@ -497,7 +546,7 @@ def main(argv: list[str] | None = None) -> int:
             config,
             args.task,
             args.skip_mutations,
-            skip_shortcuts=args.skip_shortcuts or is_live,
+            skip_shortcuts=args.skip_shortcuts,
         )
     elif args.command == "report":
         _cmd_report(config)
@@ -517,7 +566,6 @@ def main(argv: list[str] | None = None) -> int:
             args.task,
             args.skip_mutations,
             validations=validations,
-            skip_shortcuts=is_live,
         )
         _print_summary(validations, contract_lints, mutation_audits)
     return 0

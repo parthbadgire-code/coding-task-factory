@@ -435,7 +435,9 @@ def _pick_unused_subsystem(
     for mod in profile.modules:
         if mod.module != "click" and not mod.module.startswith("click._") and mod.module not in used:
             return mod.module
-    return "click.shell_completion"
+    raise UpstreamConflictError(
+        "All public Click subsystems are already used by existing planned tasks."
+    )
 
 
 def _normalize_slug(raw_slug: str) -> str:
@@ -477,6 +479,8 @@ def _validate_live_proposal(
         issues.append(f"Proposed symbols overlap with existing planned tasks: {sorted(overlap)}.")
     if bp.pattern in prior_patterns:
         issues.append(f"Pattern {bp.pattern!r} duplicates an existing planned task pattern.")
+    if any(prev.subsystem == bp.subsystem for prev in existing_blueprints):
+        issues.append(f"Subsystem {bp.subsystem!r} is already used by an existing planned task.")
 
     for tf in bp.regression_test_files:
         parts = Path(tf).parts
@@ -610,6 +614,7 @@ def plan_live_blueprints(
     count: int = 5,
     subsystems: list[str] | None = None,
     start_index: int = 1,
+    output_dir: Path | None = None,
 ) -> list[TaskBlueprint]:
     """Autonomously plan `count` non-overlapping live blueprints across distinct subsystems."""
     if not llm.is_live_provider():
@@ -621,7 +626,11 @@ def plan_live_blueprints(
         raise ValueError(f"count must be >= 1, got {count}")
 
     chosen_subsystems: list[str] = list(subsystems) if subsystems else []
-    config.blueprints_dir.mkdir(parents=True, exist_ok=True)
+    if len(set(chosen_subsystems)) != len(chosen_subsystems):
+        raise ValueError(f"subsystems must be distinct, got {chosen_subsystems}")
+
+    target_dir = output_dir or config.blueprints_dir
+    target_dir.mkdir(parents=True, exist_ok=True)
     planned: list[TaskBlueprint] = []
 
     for idx in range(count):
@@ -646,7 +655,7 @@ def plan_live_blueprints(
             duration_ms=0.0,
             note=f"subsystem={bp.subsystem}",
         )
-        out_path = config.blueprints_dir / f"{bp.task_id}_{bp.slug}.json"
+        out_path = target_dir / f"{bp.task_id}_{bp.slug}.json"
         with out_path.open("w", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps(bp.model_dump(mode="json"), indent=2) + "\n")
 

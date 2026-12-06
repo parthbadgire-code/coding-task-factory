@@ -109,12 +109,6 @@ def detect_available_live_provider(preferred: str = "auto") -> str | None:
     ):
         if os.environ.get(env_key):
             return prov
-    if (
-        os.environ.get("OLLAMA_MODEL")
-        or os.environ.get("OLLAMA_BASE_URL")
-        or os.environ.get("OLLAMA_HOST")
-    ):
-        return "ollama"
     return None
 
 

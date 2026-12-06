@@ -15,6 +15,7 @@ import ast
 import json
 import shutil
 import subprocess
+import tempfile
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -286,6 +287,13 @@ def has_shortcut_profile(bp: TaskBlueprint) -> bool:
     )
 
 
+def _rel_or_abs(path: Path, root: Path) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()
+
+
 def run_shortcut_audit(
     bp: TaskBlueprint,
     task_dir: Path,
@@ -298,14 +306,11 @@ def run_shortcut_audit(
     ensure_docker_running()
     patch = build_shortcut_patch(task_dir, profile, config, repo_path)
 
-    tmp_task = config.project_root / ".cache" / "shortcuts" / f"{bp.task_id}_{profile.name}"
-    if tmp_task.exists():
-        shutil.rmtree(tmp_task)
-    shutil.copytree(task_dir, tmp_task)
-    write_lf(tmp_task / "solution" / "fix.patch", patch)
-
     out_dir = config.evidence_dir / "shortcut_audit" / bp.task_id
-    try:
+    with tempfile.TemporaryDirectory(prefix=f"ctf_shortcut_{bp.task_id}_") as tmp_dir:
+        tmp_task = Path(tmp_dir) / f"{bp.task_id}_{profile.name}"
+        shutil.copytree(task_dir, tmp_task)
+        write_lf(tmp_task / "solution" / "fix.patch", patch)
         _, rewards, _ = run_harbor_trial(
             harbor_bin=config.resolve_harbor_bin(),
             task_dir=tmp_task,
@@ -314,8 +319,6 @@ def run_shortcut_audit(
             output_dir=out_dir,
             delete_container=True,
         )
-    finally:
-        shutil.rmtree(tmp_task, ignore_errors=True)
 
     reward = rewards[0] if rewards else None
     details = extract_grading_details(out_dir)
@@ -331,7 +334,7 @@ def run_shortcut_audit(
         threshold=threshold,
         caught=reward is not None and reward < 1.0,
         crushed=reward is not None and reward < threshold,
-        output_dir=str(out_dir.relative_to(config.project_root)),
+        output_dir=_rel_or_abs(out_dir, config.project_root),
     )
 
 

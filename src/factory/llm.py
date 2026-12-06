@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeVar
+from urllib.parse import urlparse
 
 import httpx
 from dotenv import dotenv_values
@@ -19,7 +20,7 @@ from factory.config import LLMConfig, ProviderChoice
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
-_THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+_THINK_BLOCK_RE = re.compile(r"^\s*(?:<think>.*?</think>\s*)+", re.DOTALL | re.IGNORECASE)
 _FENCE_EXACT_RE = re.compile(
     r"^\s*```(?:json|python|diff|markdown|md)?\s*[\r\n]?(.*?)\s*```\s*$",
     re.DOTALL | re.IGNORECASE,
@@ -30,13 +31,17 @@ _FENCE_SEARCH_RE = re.compile(
 )
 
 
+class EmptyModelResponseError(ValueError):
+    """Raised when a live LLM endpoint returns empty message content."""
+
+
 def strip_thinking_blocks(raw: str) -> str:
-    """Remove inline `<think>...</think>` reasoning blocks emitted by reasoning models."""
+    """Remove leading `<think>...</think>` reasoning preambles emitted by reasoning models."""
     return _THINK_BLOCK_RE.sub("", raw).strip()
 
 
 def strip_code_fences(raw: str, *, search_fallback: bool = True) -> str:
-    """Strip inline thinking blocks and unwrap markdown triple-backtick fences."""
+    """Strip leading thinking blocks and unwrap markdown triple-backtick fences."""
     cleaned = strip_thinking_blocks(raw)
     match = _FENCE_EXACT_RE.match(cleaned)
     if match:
@@ -51,8 +56,6 @@ def strip_code_fences(raw: str, *, search_fallback: bool = True) -> str:
 def _extract_json_object(raw: str) -> str:
     """Extract a JSON object from fenced or prose-wrapped model output."""
     cleaned = strip_code_fences(raw)
-    if cleaned.startswith("{"):
-        return cleaned
     decoder = json.JSONDecoder()
     for idx, ch in enumerate(cleaned):
         if ch != "{":
@@ -329,12 +332,6 @@ class LLMClient:
                 return "anthropic", self._effective_model(
                     "ANTHROPIC_MODEL", self.config.anthropic_model
                 )
-            if (
-                os.environ.get("OLLAMA_MODEL")
-                or os.environ.get("OLLAMA_BASE_URL")
-                or os.environ.get("OLLAMA_HOST")
-            ):
-                return "ollama", self._effective_model("OLLAMA_MODEL", self.config.ollama_model)
             return "builtin", "deterministic-ast-synthesizer-v1"
         if choice == "gemini":
             return "gemini", self._effective_model("GEMINI_MODEL", self.config.gemini_model)
@@ -498,13 +495,22 @@ class LLMClient:
         last_err: Exception | None = None
         current_prompt = augmented_prompt
         for attempt in range(max_retries + 1):
-            raw = self.generate_text(
-                stage=stage if attempt == 0 else f"{stage}_json_retry_{attempt}",
-                task_id=task_id,
-                system_instruction=system_instruction,
-                prompt=current_prompt,
-                json_schema=schema_dict,
-            )
+            try:
+                raw = self.generate_text(
+                    stage=stage if attempt == 0 else f"{stage}_json_retry_{attempt}",
+                    task_id=task_id,
+                    system_instruction=system_instruction,
+                    prompt=current_prompt,
+                    json_schema=schema_dict,
+                )
+            except EmptyModelResponseError as exc:
+                last_err = exc
+                current_prompt = (
+                    f"{augmented_prompt}\n\n"
+                    f"Previous response was empty ({exc}).\n"
+                    "Return a non-empty valid JSON object matching every required field and type."
+                )
+                continue
             if raw is None:
                 return None
             cleaned = _extract_json_object(raw)
@@ -586,7 +592,7 @@ class LLMClient:
                 else:
                     raise
             if not interaction.output_text:
-                raise RuntimeError("Gemini Interactions API returned empty output_text")
+                raise EmptyModelResponseError("Gemini Interactions API returned empty output_text")
             usage = getattr(interaction, "usage", None)
             in_tok = (
                 getattr(usage, "total_input_tokens", None)
@@ -658,7 +664,7 @@ class LLMClient:
             msg = body["choices"][0]["message"]
             content = msg.get("content") or ""
             if not content.strip():
-                raise RuntimeError(
+                raise EmptyModelResponseError(
                     f"{provider_label} ({model}) returned empty message content."
                 )
             usage = body.get("usage") or {}
@@ -694,7 +700,15 @@ class LLMClient:
             or self.config.ollama_base_url
         )
         base_url = _normalize_ollama_base_url(raw_base)
-        api_key = os.environ.get("OLLAMA_API_KEY") or "ollama"
+        parsed = urlparse(base_url)
+        explicit_api_key = (os.environ.get("OLLAMA_API_KEY") or "").strip()
+        is_loopback = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        if explicit_api_key and parsed.scheme == "http" and not is_loopback:
+            raise ValueError(
+                f"Refusing to send OLLAMA_API_KEY over cleartext HTTP to non-loopback host "
+                f"{parsed.hostname!r}; configure https:// in OLLAMA_BASE_URL."
+            )
+        api_key = explicit_api_key or "ollama"
         timeout_sec = self._effective_timeout(
             "OLLAMA_TIMEOUT_SEC", self.config.ollama_timeout_sec
         )

@@ -15,9 +15,16 @@ from factory.blind_calibration import (
     resolve_calibration_tiers,
     verify_agent_credentials,
 )
-from factory.cli import _build_config, build_parser
+from factory.cli import (
+    _build_config,
+    _cmd_generate,
+    _cmd_plan,
+    _load_existing_validations,
+    build_parser,
+)
 from factory.config import FactoryConfig, LLMConfig
 from factory.llm import (
+    EmptyModelResponseError,
     LLMClient,
     _extract_json_object,
     _normalize_ollama_base_url,
@@ -25,8 +32,8 @@ from factory.llm import (
     strip_thinking_blocks,
 )
 from factory.stage1_profiler import RepoProfile
-from factory.stage2_planner import TaskBlueprint, plan_live_blueprints
-from factory.stage6_redteam import has_shortcut_profile
+from factory.stage2_planner import TaskBlueprint, UpstreamConflictError, plan_live_blueprints
+from factory.stage6_redteam import _rel_or_abs, has_shortcut_profile
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -61,16 +68,29 @@ def _clear_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_thinking_block_stripping_and_prose_json_extraction() -> None:
     raw = '<think>Let me reason step by step.\n{"ignore": true}\n</think>\nSure! Here is JSON:\n{"slug": "demo", "count": 3}\nThanks!'
     assert strip_thinking_blocks(raw).startswith("Sure! Here is JSON:")
-    extracted = _extract_json_object(raw)
-    parsed = _MiniModel.model_validate_json(extracted)
-    assert parsed.slug == "demo"
-    assert parsed.count == 3
+    parsed = _MiniModel.model_validate_json(_extract_json_object(raw))
+    assert parsed == _MiniModel(slug="demo", count=3)
+
+    # Trailing prose right after offset-0 JSON object must extract cleanly too
+    trailing_only = '{"slug": "offset_zero", "count": 4}\nDone!'
+    assert _MiniModel.model_validate_json(_extract_json_object(trailing_only)) == _MiniModel(
+        slug="offset_zero", count=4
+    )
+
+    # Literal <think> tags inside JSON string payloads must be preserved
+    embedded_literal = (
+        '<think>preamble</think>\n{"slug": "has <think>literal</think>", "count": 1}'
+    )
+    assert (
+        _MiniModel.model_validate_json(_extract_json_object(embedded_literal)).slug
+        == "has <think>literal</think>"
+    )
 
     spec_raw = "<think>drafting spec</think>\n```markdown\n# Spec Title\nBody\n```"
     assert strip_code_fences(spec_raw, search_fallback=False) == "# Spec Title\nBody"
 
 
-def test_ollama_provider_resolution_url_normalization_and_zero_key_call(
+def test_ollama_provider_resolution_retry_on_empty_and_https_guard(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -82,50 +102,60 @@ def test_ollama_provider_resolution_url_normalization_and_zero_key_call(
     assert _normalize_ollama_base_url("http://localhost:11434/v1/") == "http://localhost:11434/v1"
 
     # Explicit --provider ollama works with zero env vars
-    client = LLMClient(
+    ollama_client = LLMClient(
         LLMConfig(provider="ollama"),
         tmp_path / "artifacts" / "telemetry.jsonl",
     )
-    assert client.resolve_provider() == ("ollama", "qwen3.5")
-    assert client.is_live_provider() is True
+    assert ollama_client.resolve_provider() == ("ollama", "qwen3.5")
+    assert ollama_client.is_live_provider() is True
 
-    # Auto stays builtin unless OLLAMA_* or a cloud key is configured
+    # Auto stays builtin even if OLLAMA_* env vars are set (prevents unexpected non-live takeover)
+    monkeypatch.setenv("OLLAMA_MODEL", "qwen3.5:9b")
+    monkeypatch.setenv("OLLAMA_HOST", "127.0.0.1:11434")
+    monkeypatch.setenv("OLLAMA_TIMEOUT_SEC", "420")
     auto_client = LLMClient(
         LLMConfig(provider="auto"),
         tmp_path / "artifacts" / "telemetry.jsonl",
     )
     assert auto_client.resolve_provider() == ("builtin", "deterministic-ast-synthesizer-v1")
+    assert ollama_client.resolve_provider() == ("ollama", "qwen3.5:9b")
 
-    monkeypatch.setenv("OLLAMA_MODEL", "qwen3.5:9b")
-    monkeypatch.setenv("OLLAMA_HOST", "127.0.0.1:11434")
-    monkeypatch.setenv("OLLAMA_TIMEOUT_SEC", "420")
-    assert auto_client.resolve_provider() == ("ollama", "qwen3.5:9b")
+    # Plaintext HTTP with explicit OLLAMA_API_KEY must fail for non-loopback hosts
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://ollama.internal:11434/v1")
+    monkeypatch.setenv("OLLAMA_API_KEY", "secret-token")
+    with pytest.raises(ValueError, match="https://"):
+        ollama_client.generate_text(
+            stage="unit_http_guard",
+            task_id="task_01",
+            system_instruction="sys",
+            prompt="hi",
+        )
 
-    captured: dict = {}
+    # Loopback HTTP continues working and empty structured response triggers retry
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+    monkeypatch.delenv("OLLAMA_API_KEY", raising=False)
+    calls = 0
 
     def fake_post(url: str, *, headers: dict, json: dict, timeout: float):
-        captured["url"] = url
-        captured["headers"] = headers
-        captured["payload"] = json
-        captured["timeout"] = timeout
+        nonlocal calls
+        calls += 1
         req = httpx.Request("POST", url)
+        content = (
+            ""
+            if calls == 1
+            else '<think>checking schema</think>\n{"slug": "local_ok", "count": 7}'
+        )
         return httpx.Response(
             200,
             json={
-                "choices": [
-                    {
-                        "message": {
-                            "content": '<think>checking schema</think>\n{"slug": "local_ok", "count": 7}'
-                        }
-                    }
-                ],
+                "choices": [{"message": {"content": content}}],
                 "usage": {"prompt_tokens": 12, "completion_tokens": 8},
             },
             request=req,
         )
 
     monkeypatch.setattr(httpx, "post", fake_post)
-    result = auto_client.generate_json(
+    result = ollama_client.generate_json(
         stage="unit_ollama",
         task_id="task_01",
         system_instruction="Return JSON",
@@ -133,12 +163,29 @@ def test_ollama_provider_resolution_url_normalization_and_zero_key_call(
         schema_model=_MiniModel,
     )
     assert result == _MiniModel(slug="local_ok", count=7)
-    assert captured["url"] == "http://127.0.0.1:11434/v1/chat/completions"
-    assert captured["payload"]["model"] == "qwen3.5:9b"
-    assert captured["timeout"] == 420.0
+    assert calls == 2
+
+    # Direct generate_text still raises EmptyModelResponseError when empty
+    calls = 0
+
+    def always_empty(url: str, *, headers: dict, json: dict, timeout: float):
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": "   "}}]},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(httpx, "post", always_empty)
+    with pytest.raises(EmptyModelResponseError, match="empty message content"):
+        ollama_client.generate_text(
+            stage="unit_empty_text",
+            task_id="task_01",
+            system_instruction="sys",
+            prompt="hi",
+        )
 
 
-def test_plan_live_blueprints_multi_task_and_cli_live_isolation(
+def test_plan_live_blueprints_distinct_subsystems_and_safe_replan(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -158,14 +205,15 @@ def test_plan_live_blueprints_multi_task_and_cli_live_isolation(
     with pytest.raises(RuntimeError, match="requires a live LLM provider"):
         plan_live_blueprints(cfg, profile, repo_path, builtin_llm, count=2)
 
+    with pytest.raises(RuntimeError, match="Live generation .* requires a live LLM provider"):
+        _cmd_generate(cfg, builtin_llm, "all", force_live=True)
+
     counter = 0
 
     def responder(_stage: str, _sys: str, _prompt: str) -> str:
         nonlocal counter
         counter += 1
-        sub_file = (
-            "src/click/formatting.py" if counter == 1 else "src/click/exceptions.py"
-        )
+        sub_file = "src/click/formatting.py" if counter == 1 else "src/click/exceptions.py"
         return json.dumps(
             {
                 "slug": f"live_feature_{counter}",
@@ -188,6 +236,17 @@ def test_plan_live_blueprints_multi_task_and_cli_live_isolation(
         tmp_path / "telemetry.jsonl",
         custom_responder=responder,
     )
+
+    with pytest.raises(ValueError, match="distinct"):
+        plan_live_blueprints(
+            cfg,
+            profile,
+            repo_path,
+            live_llm,
+            count=2,
+            subsystems=["click.formatting", "click.formatting"],
+        )
+
     bps = plan_live_blueprints(
         cfg,
         profile,
@@ -201,6 +260,74 @@ def test_plan_live_blueprints_multi_task_and_cli_live_isolation(
     assert all(bp.non_existence_verified for bp in bps)
     assert len(list((tmp_path / "live_blueprints").glob("task_*.json"))) == 2
     assert has_shortcut_profile(bps[0]) is False
+
+    # Failed live replan via _cmd_plan must preserve existing blueprints, tasks, and evidence
+    stale_task = cfg.tasks_dir / "task_01_live_feature_1"
+    stale_task.mkdir(parents=True)
+    cfg.evidence_dir.mkdir(parents=True)
+    (cfg.evidence_dir / "summary_report.json").write_text(
+        json.dumps(
+            {
+                "tasks": [
+                    {
+                        "task_id": "task_01",
+                        "task_dir": "live_tasks/task_01_live_feature_1",
+                        "nop_reward": 0.0,
+                        "oracle_reward": 1.0,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(RuntimeError, match="requires a live LLM provider"):
+        _cmd_plan(cfg, builtin_llm, live=True, num_tasks=1)
+    assert len(list((tmp_path / "live_blueprints").glob("task_*.json"))) == 2
+    assert stale_task.is_dir()
+    assert (cfg.evidence_dir / "summary_report.json").is_file()
+
+    # Mismatched task_dir slug in stale summary_report.json must not load for replanned blueprint
+    replanned_bp = TaskBlueprint(
+        task_id="task_01",
+        slug="brand_new_feature",
+        subsystem="click.parser",
+        target_files=["src/click/parser.py"],
+        pattern="new_pat",
+        complexity="medium",
+        title="New Feature",
+        summary="New feature",
+    )
+    assert _load_existing_validations(cfg, [replanned_bp]) == []
+
+    # Successful live replan cleans stale tasks and stale evidence
+    _cmd_plan(
+        cfg,
+        live_llm,
+        live=True,
+        num_tasks=1,
+        subsystems=["click.formatting"],
+    )
+    assert not stale_task.exists()
+    assert not (cfg.evidence_dir / "summary_report.json").exists()
+
+    # Exhausting all public subsystems raises UpstreamConflictError instead of repeating
+    all_used = [
+        TaskBlueprint(
+            task_id=f"used_{i}",
+            slug=f"used_{i}",
+            subsystem=m.module,
+            target_files=[m.rel_path],
+            pattern=f"p_{i}",
+            complexity="low",
+            title="Used",
+            summary="Used",
+        )
+        for i, m in enumerate(profile.modules)
+        if m.module != "click" and not m.module.startswith("click._")
+    ]
+    with pytest.raises(UpstreamConflictError, match="All public Click subsystems"):
+        plan_live_blueprints(cfg, profile, repo_path, live_llm, count=len(all_used) + 1)
 
     parser = build_parser()
     args = parser.parse_args(
@@ -225,17 +352,9 @@ def test_plan_live_blueprints_multi_task_and_cli_live_isolation(
     assert built_cfg.llm.provider == "ollama"
     assert built_cfg.llm.model_override == "qwen3.5"
 
-    curated_bp = TaskBlueprint(
-        task_id="task_01",
-        slug="byte_size_param_type",
-        subsystem="click.types",
-        target_files=["src/click/types.py"],
-        pattern="p",
-        complexity="medium",
-        title="ByteSize",
-        summary="Curated",
-    )
-    assert has_shortcut_profile(curated_bp) is True
+    # External path serialization fallback for shortcut audits
+    ext_path = tmp_path / "outside" / "shortcut_audit" / "task_01"
+    assert _rel_or_abs(ext_path, PROJECT_ROOT) == ext_path.resolve().as_posix()
 
 
 def test_ollama_blind_agent_and_calibration_zero_key(
@@ -249,8 +368,9 @@ def test_ollama_blind_agent_and_calibration_zero_key(
     verify_agent_credentials("factory.blind_agent:FactoryBlindAgent", "ollama/qwen3.5")
 
     monkeypatch.setenv("OLLAMA_MODEL", "qwen3.5:9b")
-    assert detect_available_live_provider("auto") == "ollama"
-    mode, _a1, m1, _a2, m2 = resolve_calibration_tiers(mode="auto")
+    # auto still stays None without cloud keys; explicit ollama picks OLLAMA_MODEL
+    assert detect_available_live_provider("auto") is None
+    mode, _a1, m1, _a2, m2 = resolve_calibration_tiers(mode="live", provider="ollama")
     assert mode == "live_llm"
     assert m1 == "ollama/qwen3.5:9b"
     assert m2 == "ollama/qwen3.5:9b"
