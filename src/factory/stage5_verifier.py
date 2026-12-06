@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
@@ -317,6 +319,125 @@ def ensure_docker_running() -> None:
         )
 
 
+_DOCKER_NONE_FALLBACK_BINS: set[str] = set()
+
+
+def _ensure_task_docker_image(task_dir: Path) -> str:
+    """Build or reuse the cached Docker environment image for a packaged task."""
+    env_dir = task_dir / "environment"
+    dockerfile = env_dir / "Dockerfile"
+    if not dockerfile.is_file():
+        raise FileNotFoundError(f"Missing Dockerfile in {env_dir}")
+    digest = hashlib.sha256(dockerfile.read_bytes()).hexdigest()[:12]
+    tag = f"ctf-harbor-env:{digest}"
+    inspect_proc = subprocess.run(
+        ["docker", "image", "inspect", tag],
+        capture_output=True,
+        text=True,
+    )
+    if inspect_proc.returncode == 0:
+        return tag
+    build_proc = subprocess.run(
+        ["docker", "build", "-q", "-t", tag, str(env_dir)],
+        capture_output=True,
+        text=True,
+    )
+    if build_proc.returncode != 0:
+        detail = (build_proc.stderr or build_proc.stdout or "docker build failed").strip()
+        raise RuntimeError(f"Docker image build failed for {task_dir.name}: {detail}")
+    return tag
+
+
+def _run_docker_none_isolated_trial(
+    *,
+    task_dir: Path,
+    agent: str,
+    n_attempts: int,
+    output_dir: Path,
+    delete_container: bool = True,
+) -> tuple[subprocess.CompletedProcess[str], list[float | None], dict]:
+    """Run network-isolated (--network none) separate agent/verifier Docker trials.
+
+    Used automatically on Docker Desktop (macOS LinuxKit) when `harbor run`
+    rejects `network_mode='no-network'` due to missing `CONFIG_NFT_FIB_INET`.
+    Preserves `task.toml` hardening, `--network none` isolation, `agent` vs
+    `root` user split, and `artifacts = ["/workspace/click/src/click"]` export.
+    """
+    image_tag = _ensure_task_docker_image(task_dir)
+    last_ver_proc: subprocess.CompletedProcess[str] | None = None
+
+    for attempt in range(1, max(1, n_attempts) + 1):
+        trial_dir = output_dir / "docker_none" / f"{task_dir.name}__attempt_{attempt}"
+        agent_dir = trial_dir / "agent"
+        verifier_dir = trial_dir / "verifier"
+        agent_dir.mkdir(parents=True, exist_ok=True)
+        verifier_dir.mkdir(parents=True, exist_ok=True)
+
+        with tempfile.TemporaryDirectory(prefix="ctf_artifacts_") as art_tmp:
+            art_host = Path(art_tmp)
+            os.chmod(art_host, 0o777)
+            artifacts_mount: list[str] = []
+
+            if agent == "oracle":
+                agent_cmd = [
+                    "docker",
+                    "run",
+                    *(["--rm"] if delete_container else []),
+                    "--network",
+                    "none",
+                    "-v",
+                    f"{(task_dir / 'solution').resolve()}:/solution:ro",
+                    "-v",
+                    f"{art_host.resolve()}:/export_artifacts:rw",
+                    image_tag,
+                    "bash",
+                    "-c",
+                    (
+                        "bash /solution/solve.sh && "
+                        "mkdir -p /export_artifacts/workspace/click/src && "
+                        "cp -a /workspace/click/src/click /export_artifacts/workspace/click/src/"
+                    ),
+                ]
+                agent_proc = subprocess.run(agent_cmd, capture_output=True, text=True)
+                oracle_log = "\n".join(
+                    p.strip() for p in (agent_proc.stdout, agent_proc.stderr) if p and p.strip()
+                )
+                write_lf(agent_dir / "oracle.txt", (oracle_log + "\n") if oracle_log else "")
+                write_lf(agent_dir / "exit-code.txt", f"{agent_proc.returncode}\n")
+                exported_pkg = art_host / "workspace" / "click" / "src" / "click"
+                if agent_proc.returncode == 0 and exported_pkg.is_dir():
+                    artifacts_mount = ["-v", f"{art_host.resolve()}:/logs/artifacts:ro"]
+
+            ver_cmd = [
+                "docker",
+                "run",
+                *(["--rm"] if delete_container else []),
+                "--network",
+                "none",
+                "--user",
+                "root",
+                "-v",
+                f"{(task_dir / 'tests').resolve()}:/tests:ro",
+                "-v",
+                f"{verifier_dir.resolve()}:/logs/verifier:rw",
+                *artifacts_mount,
+                image_tag,
+                "bash",
+                "/tests/test.sh",
+            ]
+            last_ver_proc = subprocess.run(ver_cmd, capture_output=True, text=True)
+            ver_out = "\n".join(
+                p.strip() for p in (last_ver_proc.stdout, last_ver_proc.stderr) if p and p.strip()
+            )
+            write_lf(verifier_dir / "test-stdout.txt", (ver_out + "\n") if ver_out else "")
+
+    sanitize_trial_artifacts(output_dir)
+    rewards = extract_harbor_rewards(output_dir)
+    details = extract_grading_details(output_dir)
+    assert last_ver_proc is not None
+    return last_ver_proc, rewards, details
+
+
 def run_harbor_trial(
     *,
     harbor_bin: str,
@@ -330,6 +451,15 @@ def run_harbor_trial(
     if output_dir.exists():
         shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    if harbor_bin in _DOCKER_NONE_FALLBACK_BINS:
+        return _run_docker_none_isolated_trial(
+            task_dir=task_dir,
+            agent=agent,
+            n_attempts=n_attempts,
+            output_dir=output_dir,
+            delete_container=delete_container,
+        )
 
     cmd = [
         harbor_bin,
@@ -355,6 +485,18 @@ def run_harbor_trial(
             part.strip() for part in (proc.stderr, proc.stdout) if part and part.strip()
         )[-1500:]
         err_l = err_text.lower()
+        if "network_mode='no-network' is not supported by" in err_text:
+            _DOCKER_NONE_FALLBACK_BINS.add(harbor_bin)
+            if output_dir.exists():
+                shutil.rmtree(output_dir)
+            output_dir.mkdir(parents=True, exist_ok=True)
+            return _run_docker_none_isolated_trial(
+                task_dir=task_dir,
+                agent=agent,
+                n_attempts=n_attempts,
+                output_dir=output_dir,
+                delete_container=delete_container,
+            )
         if any(
             tok in err_l
             for tok in ("docker", "daemon", "dockerdesktoplinuxengine", "cannot connect", "npipe")
