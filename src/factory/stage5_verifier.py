@@ -383,12 +383,18 @@ def _apply_llm_repair_to_task_dir(
     current_patch = (task_dir / "solution" / "fix.patch").read_text(encoding="utf-8")
     test_file = next((task_dir / "tests").glob("test_*.py"))
     current_test = test_file.read_text(encoding="utf-8")
-    compact = llm.resolve_provider()[0] == "groq"
-    source_context = (
-        format_target_source_context(repo_path, bp, max_full_lines=120, max_total_chars=6000)
-        if compact
-        else format_target_source_context(repo_path, bp)
-    )
+    provider_name = llm.resolve_provider()[0]
+    compact = provider_name == "groq"
+    if compact:
+        source_context = format_target_source_context(
+            repo_path, bp, max_full_lines=120, max_total_chars=6000
+        )
+    elif provider_name == "ollama":
+        source_context = format_target_source_context(
+            repo_path, bp, max_full_lines=900, max_total_chars=24000
+        )
+    else:
+        source_context = format_target_source_context(repo_path, bp)
     stdout_excerpt = (
         diagnosis.verifier_stdout_excerpt[-1500:]
         if compact
@@ -534,6 +540,18 @@ def _rel_or_abs(path: Path, root: Path) -> str:
         return path.as_posix()
 
 
+_BUILTIN_CATALOG_TASKS = frozenset(
+    {
+        ("task_01", "byte_size_param_type"),
+        ("task_02", "option_constraints"),
+        ("task_03", "command_json_schema"),
+        ("task_04", "group_command_aliases"),
+        ("task_05", "clirunner_fs_trace"),
+        ("task_06", "shell_completion_policy"),
+    }
+)
+
+
 def validate_task_with_harbor(
     *,
     bp: TaskBlueprint,
@@ -673,6 +691,12 @@ def validate_task_with_harbor(
                 attempt=repairs,
             )
         else:
+            if (bp.task_id, bp.slug) not in _BUILTIN_CATALOG_TASKS:
+                raise RuntimeError(
+                    f"Harbor verification failed for live task {bp.task_id} ({bp.slug}) and no "
+                    "live LLM provider is configured for traceback self-repair "
+                    "(pass e.g. `--provider ollama`)."
+                )
             llm.generate_text(
                 stage=f"stage5_self_repair_{repairs}",
                 task_id=bp.task_id,

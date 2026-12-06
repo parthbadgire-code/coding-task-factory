@@ -3026,12 +3026,18 @@ def synthesize_live_task(
 
     instruction_md = _synthesize_live_spec(bp, config, profile, llm)
     pass_to_pass = _select_pass_to_pass(bp, baseline)
-    compact = llm.resolve_provider()[0] == "groq"
-    source_context = (
-        format_target_source_context(repo_path, bp, max_full_lines=140, max_total_chars=9000)
-        if compact
-        else format_target_source_context(repo_path, bp)
-    )
+    provider_name = llm.resolve_provider()[0]
+    compact = provider_name == "groq"
+    if compact:
+        source_context = format_target_source_context(
+            repo_path, bp, max_full_lines=140, max_total_chars=9000
+        )
+    elif provider_name == "ollama":
+        source_context = format_target_source_context(
+            repo_path, bp, max_full_lines=900, max_total_chars=24000
+        )
+    else:
+        source_context = format_target_source_context(repo_path, bp)
 
     base_prompt = (
         f"Implement the reference solution (`edits` under `src/click/*.py`) and thorough pytest "

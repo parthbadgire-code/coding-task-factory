@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -555,15 +556,11 @@ def run_mutation_audit(
     mutants_spec = build_task_mutants(task_dir, config, repo_path, limit=limit)
     results: list[MutantResult] = []
 
-    tmp_root = config.project_root / ".cache" / "mutants" / bp.task_id
-    tmp_root.mkdir(parents=True, exist_ok=True)
-
-    try:
+    with tempfile.TemporaryDirectory(prefix=f"ctf_mut_{bp.task_id}_") as tmp_dir:
+        tmp_root = Path(tmp_dir)
         for idx, (operator, rel_path, desc, mut_patch) in enumerate(mutants_spec, start=1):
             mutant_id = f"{bp.task_id}_m{idx}"
             mut_task_dir = tmp_root / mutant_id
-            if mut_task_dir.exists():
-                shutil.rmtree(mut_task_dir)
             shutil.copytree(task_dir, mut_task_dir)
             write_lf(mut_task_dir / "solution" / "fix.patch", mut_patch)
 
@@ -588,9 +585,6 @@ def run_mutation_audit(
                     killed=killed,
                 )
             )
-    finally:
-        if tmp_root.exists():
-            shutil.rmtree(tmp_root, ignore_errors=True)
 
     killed_count = sum(1 for r in results if r.killed)
     total = len(results)
@@ -684,46 +678,49 @@ def write_audit_reports(
             oracle_reward = v.oracle.rewards[0] if v.oracle.rewards else None
             det_rewards = v.determinism.rewards if v.determinism else []
             repair_attempts = v.repair_attempts
+            task_dir_str = v.task_dir
         else:
             nop_reward = prev.get("nop_reward")
             oracle_reward = prev.get("oracle_reward")
             det_rewards = prev.get("determinism_rewards", [])
             repair_attempts = prev.get("repair_attempts", 0)
+            task_dir_str = prev.get("task_dir")
 
-        summary_rows.append(
-            {
-                "task_id": task_id,
-                "nop_reward": nop_reward,
-                "oracle_reward": oracle_reward,
-                "determinism_rewards": det_rewards,
-                "repair_attempts": repair_attempts,
-                "contract_lint_passed": (
-                    bool(c_dict["passed"])
-                    if c_dict is not None
-                    else bool(prev.get("contract_lint_passed", False))
-                ),
-                "leaked_private_symbols": (
-                    len(c_dict.get("leaked_private_symbols", []))
-                    if c_dict is not None
-                    else int(prev.get("leaked_private_symbols", 0))
-                ),
-                "mutants_killed": (
-                    int(m_dict["killed_mutants"])
-                    if m_dict is not None
-                    else int(prev.get("mutants_killed", 0))
-                ),
-                "mutants_total": (
-                    int(m_dict["total_mutants"])
-                    if m_dict is not None
-                    else int(prev.get("mutants_total", 0))
-                ),
-                "mutation_kill_rate_pct": (
-                    float(m_dict["kill_rate"])
-                    if m_dict is not None
-                    else float(prev.get("mutation_kill_rate_pct", 0.0))
-                ),
-            }
-        )
+        row_dict: dict[str, object] = {
+            "task_id": task_id,
+            "nop_reward": nop_reward,
+            "oracle_reward": oracle_reward,
+            "determinism_rewards": det_rewards,
+            "repair_attempts": repair_attempts,
+            "contract_lint_passed": (
+                bool(c_dict["passed"])
+                if c_dict is not None
+                else bool(prev.get("contract_lint_passed", False))
+            ),
+            "leaked_private_symbols": (
+                len(c_dict.get("leaked_private_symbols", []))
+                if c_dict is not None
+                else int(prev.get("leaked_private_symbols", 0))
+            ),
+            "mutants_killed": (
+                int(m_dict["killed_mutants"])
+                if m_dict is not None
+                else int(prev.get("mutants_killed", 0))
+            ),
+            "mutants_total": (
+                int(m_dict["total_mutants"])
+                if m_dict is not None
+                else int(prev.get("mutants_total", 0))
+            ),
+            "mutation_kill_rate_pct": (
+                float(m_dict["kill_rate"])
+                if m_dict is not None
+                else float(prev.get("mutation_kill_rate_pct", 0.0))
+            ),
+        }
+        if task_dir_str:
+            row_dict["task_dir"] = task_dir_str
+        summary_rows.append(row_dict)
 
     write_lf(
         summary_path,

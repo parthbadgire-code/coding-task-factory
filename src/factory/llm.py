@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeVar
+from urllib.parse import urlparse
 
 import httpx
 from dotenv import dotenv_values
@@ -19,6 +20,7 @@ from factory.config import LLMConfig, ProviderChoice
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
+_THINK_BLOCK_RE = re.compile(r"^\s*(?:<think>.*?</think>\s*)+", re.DOTALL | re.IGNORECASE)
 _FENCE_EXACT_RE = re.compile(
     r"^\s*```(?:json|python|diff|markdown|md)?\s*[\r\n]?(.*?)\s*```\s*$",
     re.DOTALL | re.IGNORECASE,
@@ -29,9 +31,18 @@ _FENCE_SEARCH_RE = re.compile(
 )
 
 
+class EmptyModelResponseError(ValueError):
+    """Raised when a live LLM endpoint returns empty message content."""
+
+
+def strip_thinking_blocks(raw: str) -> str:
+    """Remove leading `<think>...</think>` reasoning preambles emitted by reasoning models."""
+    return _THINK_BLOCK_RE.sub("", raw).strip()
+
+
 def strip_code_fences(raw: str, *, search_fallback: bool = True) -> str:
-    """Unwrap markdown triple-backtick fences around JSON or code responses."""
-    cleaned = raw.strip()
+    """Strip leading thinking blocks and unwrap markdown triple-backtick fences."""
+    cleaned = strip_thinking_blocks(raw)
     match = _FENCE_EXACT_RE.match(cleaned)
     if match:
         return match.group(1).strip()
@@ -40,6 +51,33 @@ def strip_code_fences(raw: str, *, search_fallback: bool = True) -> str:
         if search:
             return search.group(1).strip()
     return cleaned
+
+
+def _extract_json_object(raw: str) -> str:
+    """Extract a JSON object from fenced or prose-wrapped model output."""
+    cleaned = strip_code_fences(raw)
+    decoder = json.JSONDecoder()
+    for idx, ch in enumerate(cleaned):
+        if ch != "{":
+            continue
+        try:
+            _, end_idx = decoder.raw_decode(cleaned, idx)
+            return cleaned[idx:end_idx]
+        except json.JSONDecodeError:
+            continue
+    return cleaned
+
+
+def _normalize_ollama_base_url(raw_url: str) -> str:
+    """Normalize an Ollama host or OpenAI-compat URL to end with `/v1`."""
+    url = raw_url.strip().rstrip("/")
+    if not url:
+        return "http://localhost:11434/v1"
+    if "://" not in url:
+        url = f"http://{url}"
+    if not url.endswith("/v1"):
+        url = f"{url}/v1"
+    return url
 
 
 def _inline_json_schema(schema: dict[str, Any]) -> dict[str, Any]:
@@ -265,6 +303,18 @@ class LLMClient:
             return env_model.strip()
         return default_model
 
+    def _effective_timeout(self, env_var: str, default_timeout: float) -> float:
+        for var in (env_var, "LLM_TIMEOUT_SEC"):
+            raw = os.environ.get(var)
+            if raw and raw.strip():
+                try:
+                    val = float(raw.strip())
+                    if val > 0:
+                        return val
+                except ValueError:
+                    pass
+        return default_timeout
+
     def resolve_provider(self) -> tuple[str, str]:
         """Resolve active provider and model name based on config and environment keys."""
         if self.custom_responder is not None:
@@ -293,6 +343,8 @@ class LLMClient:
             return "anthropic", self._effective_model(
                 "ANTHROPIC_MODEL", self.config.anthropic_model
             )
+        if choice == "ollama":
+            return "ollama", self._effective_model("OLLAMA_MODEL", self.config.ollama_model)
         return "builtin", "deterministic-ast-synthesizer-v1"
 
     def record_telemetry(
@@ -379,6 +431,13 @@ class LLMClient:
                     system_instruction=system_instruction,
                     prompt=prompt,
                 )
+            elif provider == "ollama":
+                text, in_tokens, out_tokens = self._call_ollama(
+                    model=model,
+                    system_instruction=system_instruction,
+                    prompt=prompt,
+                    json_mode=json_schema is not None,
+                )
             else:
                 text = None
         except Exception as exc:
@@ -436,16 +495,25 @@ class LLMClient:
         last_err: Exception | None = None
         current_prompt = augmented_prompt
         for attempt in range(max_retries + 1):
-            raw = self.generate_text(
-                stage=stage if attempt == 0 else f"{stage}_json_retry_{attempt}",
-                task_id=task_id,
-                system_instruction=system_instruction,
-                prompt=current_prompt,
-                json_schema=schema_dict,
-            )
+            try:
+                raw = self.generate_text(
+                    stage=stage if attempt == 0 else f"{stage}_json_retry_{attempt}",
+                    task_id=task_id,
+                    system_instruction=system_instruction,
+                    prompt=current_prompt,
+                    json_schema=schema_dict,
+                )
+            except EmptyModelResponseError as exc:
+                last_err = exc
+                current_prompt = (
+                    f"{augmented_prompt}\n\n"
+                    f"Previous response was empty ({exc}).\n"
+                    "Return a non-empty valid JSON object matching every required field and type."
+                )
+                continue
             if raw is None:
                 return None
-            cleaned = strip_code_fences(raw)
+            cleaned = _extract_json_object(raw)
             try:
                 return schema_model.model_validate_json(cleaned)
             except (ValidationError, ValueError) as exc:
@@ -524,7 +592,7 @@ class LLMClient:
                 else:
                     raise
             if not interaction.output_text:
-                raise RuntimeError("Gemini Interactions API returned empty output_text")
+                raise EmptyModelResponseError("Gemini Interactions API returned empty output_text")
             usage = getattr(interaction, "usage", None)
             in_tok = (
                 getattr(usage, "total_input_tokens", None)
@@ -554,7 +622,14 @@ class LLMClient:
         system_instruction: str,
         prompt: str,
         json_mode: bool = False,
+        timeout_sec: float | None = None,
     ) -> tuple[str, int | None, int | None]:
+        req_timeout = (
+            timeout_sec
+            if timeout_sec is not None
+            else self._effective_timeout("LLM_TIMEOUT_SEC", self.config.timeout_sec)
+        )
+
         def _invoke_once() -> tuple[str, int | None, int | None]:
             payload: dict[str, Any] = {
                 "model": model,
@@ -570,7 +645,7 @@ class LLMClient:
                 f"{base_url.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
                 json=payload,
-                timeout=self.config.timeout_sec,
+                timeout=req_timeout,
             )
             if (
                 resp.status_code == 400
@@ -582,13 +657,19 @@ class LLMClient:
                     f"{base_url.rstrip('/')}/chat/completions",
                     headers={"Authorization": f"Bearer {api_key}"},
                     json=payload,
-                    timeout=self.config.timeout_sec,
+                    timeout=req_timeout,
                 )
             resp.raise_for_status()
             body = resp.json()
+            msg = body["choices"][0]["message"]
+            content = msg.get("content") or ""
+            if not content.strip():
+                raise EmptyModelResponseError(
+                    f"{provider_label} ({model}) returned empty message content."
+                )
             usage = body.get("usage") or {}
             return (
-                body["choices"][0]["message"]["content"],
+                content,
                 usage.get("prompt_tokens"),
                 usage.get("completion_tokens"),
             )
@@ -600,6 +681,47 @@ class LLMClient:
                 f"{provider_label} API HTTP {exc.response.status_code} ({model}): "
                 f"{exc.response.text[:600]}"
             ) from exc
+        except httpx.ConnectError as exc:
+            raise RuntimeError(
+                f"Failed to connect to {provider_label} at {base_url} ({model}): {exc}"
+            ) from exc
+
+    def _call_ollama(
+        self,
+        *,
+        model: str,
+        system_instruction: str,
+        prompt: str,
+        json_mode: bool = False,
+    ) -> tuple[str, int | None, int | None]:
+        raw_base = (
+            os.environ.get("OLLAMA_BASE_URL")
+            or os.environ.get("OLLAMA_HOST")
+            or self.config.ollama_base_url
+        )
+        base_url = _normalize_ollama_base_url(raw_base)
+        parsed = urlparse(base_url)
+        explicit_api_key = (os.environ.get("OLLAMA_API_KEY") or "").strip()
+        is_loopback = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        if explicit_api_key and parsed.scheme == "http" and not is_loopback:
+            raise ValueError(
+                f"Refusing to send OLLAMA_API_KEY over cleartext HTTP to non-loopback host "
+                f"{parsed.hostname!r}; configure https:// in OLLAMA_BASE_URL."
+            )
+        api_key = explicit_api_key or "ollama"
+        timeout_sec = self._effective_timeout(
+            "OLLAMA_TIMEOUT_SEC", self.config.ollama_timeout_sec
+        )
+        return self._call_openai_compat(
+            provider_label="Ollama",
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            system_instruction=system_instruction,
+            prompt=prompt,
+            json_mode=json_mode,
+            timeout_sec=timeout_sec,
+        )
 
     def _call_openai(
         self,
