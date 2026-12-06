@@ -34,6 +34,7 @@ class LLMConfig(BaseModel):
     ollama_model: str = "qwen3.5"
     ollama_base_url: str = "http://localhost:11434/v1"
     ollama_timeout_sec: float = 600.0
+    ollama_reasoning_effort: str | None = "none"
     model_override: str | None = None
     gemini_thinking_level: str | None = None
     temperature: float = 0.2

@@ -311,6 +311,36 @@ def test_docker_preflight_blocks_unreachable_daemon(
             output_dir=tmp_path / "out",
         )
 
+    # Host Docker without CONFIG_NFT_FIB_INET falls back cleanly to --network none containers
+    monkeypatch.setattr(sv, "_DOCKER_NONE_FALLBACK_BINS", set())
+    fallback_calls: list[tuple[str, int]] = []
+
+    def fake_harbor_unsupported(cmd, **_kwargs):
+        return subprocess.CompletedProcess(
+            cmd,
+            1,
+            stdout="",
+            stderr="ValueError: network_mode='no-network' is not supported by EnvironmentType.DOCKER environment.",
+        )
+
+    def fake_docker_none(*, task_dir, agent, n_attempts, output_dir, delete_container=True):
+        fallback_calls.append((agent, n_attempts))
+        return subprocess.CompletedProcess(["docker"], 0), [1.0], {"reward": 1.0}
+
+    monkeypatch.setattr(sv.subprocess, "run", fake_harbor_unsupported)
+    monkeypatch.setattr(sv, "_run_docker_none_isolated_trial", fake_docker_none)
+    _, rewards, details = sv.run_harbor_trial(
+        harbor_bin="harbor-test-bin",
+        task_dir=tmp_path,
+        agent="oracle",
+        n_attempts=2,
+        output_dir=tmp_path / "out2",
+    )
+    assert rewards == [1.0]
+    assert details == {"reward": 1.0}
+    assert fallback_calls == [("oracle", 2)]
+    assert "harbor-test-bin" in sv._DOCKER_NONE_FALLBACK_BINS
+
 
 def test_compact_source_context_and_tpm_retry_logic(
     tmp_path: Path,
