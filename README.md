@@ -18,7 +18,7 @@ It is pinned to `pallets/click` **8.5.1** and produces five tasks, each in a dif
 | Shortcut patches (1 lazy solution per task) | **5/5 caught** (score < 1.0), 3 of them below 0.5 | [shortcut_audit_report.json](validation_evidence/shortcut_audit_report.json) |
 | Spec-to-test contract lint | **5/5 pass**, 0 private helpers leaked into any spec | [contract_lint_report.json](validation_evidence/contract_lint_report.json) |
 | Blind-agent calibration | `nop 0.0 < tier 1 0.7422 < tier 2 0.9131 < oracle 1.0` | [calibration_summary.json](validation_evidence/blind_agent/calibration_summary.json) |
-| Unit and integration tests | **42 passed**, `ruff` clean | `.venv/bin/pytest tests/ -q` |
+| Unit and integration tests | **46 passed**, `ruff` clean | `.venv/bin/pytest tests/ -q` |
 
 All of the Harbor numbers come from real Docker runs; the raw trial output is archived under [`validation_evidence/`](validation_evidence/). Open [`validation_evidence/audit_dashboard.html`](validation_evidence/audit_dashboard.html) in a browser for an interactive view (single file, no external assets).
 
@@ -123,19 +123,24 @@ Run a stage on its own:
 
 `--run-repair-demo` injects a defective first-draft patch into the sixth task, so you can watch the pipeline read the container traceback and repair it (`oracle` 0.625 to 1.0). The archived trace is in [`validation_evidence/self_repair_traces/`](validation_evidence/self_repair_traces/).
 
-## Live LLM mode (optional)
+## Live LLM mode (optional, cloud or local Ollama)
 
-No key is needed for anything above. To let a model plan, write, and repair tasks, copy `.env.example` to `.env` and set one key:
+No external key is needed for anything above. You can run completely locally with **Ollama** (`qwen3.5`, zero API keys) or use a cloud provider via `.env`:
 
 ```bash
-cp .env.example .env            # then fill in GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY
+# Option A: 100% local Ollama (zero API key required, isolated under examples/live_pipeline)
+.venv/bin/factory profile
+.venv/bin/factory pipeline --live --provider ollama --model qwen3.5 --num-tasks 2
+.venv/bin/python -m factory.live_showcase --provider ollama --model qwen3.5 --validate-harbor --run-mutations
 
-.venv/bin/factory pipeline --provider gemini            # or: groq | openai | anthropic | auto | builtin
+# Option B: Cloud provider (fill one key in .env)
+cp .env.example .env            # GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY
+.venv/bin/factory pipeline --provider gemini            # or: groq | openai | anthropic | ollama | auto | builtin
 .venv/bin/python -m factory.live_showcase --provider gemini --validate-harbor
 .venv/bin/python -m factory.blind_calibration --mode live --provider gemini
 ```
 
-`--provider auto` uses whichever key is set and falls back to `builtin`. Every model call is logged to [`artifacts/telemetry.jsonl`](artifacts/telemetry.jsonl) with provider, model, tokens, and latency. Generated code and tests are checked in a throwaway `git worktree` (under two seconds) before any Docker run, and a failed Harbor run feeds its real traceback back to the model for a bounded repair loop. `.env` is git-ignored.
+`--live` tells `plan`, `generate`, and `pipeline` to invent brand-new tasks across distinct Click subsystems in an isolated directory (`examples/live_pipeline` by default, or `--output-dir <path>`) without overwriting the five curated tasks under `tasks/`. `--provider auto` uses whichever key (or `OLLAMA_MODEL` / `OLLAMA_HOST`) is set and falls back to `builtin`. Every model call is logged to [`artifacts/telemetry.jsonl`](artifacts/telemetry.jsonl) with provider, model, tokens, and latency. Generated code and tests are checked in a throwaway `git worktree` (under two seconds) before any Docker run, and a failed Harbor run feeds its real traceback back to the model for a bounded repair loop. `.env` is git-ignored.
 
 ## Repository layout
 
@@ -154,9 +159,9 @@ src/factory/              the pipeline
   blind_agent.py            Harbor agent that sees only instruction.md
   blind_calibration.py      two-tier calibration runner
   live_showcase.py          dynamic sixth task and self-repair demo
-  llm.py                    Gemini / Groq / OpenAI / Anthropic / built-in client, telemetry
+  llm.py                    Gemini / Groq / OpenAI / Anthropic / Ollama / built-in client, telemetry
 templates/                Jinja2 templates for task.toml, Dockerfile, solve.sh, test.sh
-tests/                    42 unit and integration tests
+tests/                    unit and integration tests
 validation_evidence/      archived Harbor output, reports, and the dashboard
 docs/                     architecture, declared models, failure log, traceability matrix
 .github/workflows/        clean-machine CI
@@ -179,7 +184,7 @@ task_XX_<slug>/
 
 ## Declared models and tools
 
-Full inventory in [docs/DECLARED_MODELS.md](docs/DECLARED_MODELS.md). In short: the five submitted tasks were produced by the deterministic built-in generator (`deterministic-ast-synthesizer-v1`), and the optional LLM path supports Gemini, Groq, OpenAI, and Anthropic. Harbor `0.25.0` and Docker run all grading. Nothing in `tasks/` depends on a live model at grading time.
+Full inventory in [docs/DECLARED_MODELS.md](docs/DECLARED_MODELS.md). In short: the five submitted tasks were produced by the deterministic built-in generator (`deterministic-ast-synthesizer-v1`), and the optional LLM path supports Gemini, Groq, OpenAI, Anthropic, and local Ollama (`qwen3.5`). Harbor `0.25.0` and Docker run all grading. Nothing in `tasks/` depends on a live model at grading time.
 
 ## Documentation
 

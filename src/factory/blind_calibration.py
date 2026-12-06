@@ -34,6 +34,7 @@ _LIVE_TIER_DEFAULTS: dict[str, tuple[str, str]] = {
         "anthropic/claude-3-5-haiku-latest",
         "anthropic/claude-sonnet-4-20250514",
     ),
+    "ollama": ("ollama/qwen3.5", "ollama/qwen3.5"),
 }
 
 console = Console()
@@ -85,6 +86,9 @@ def detect_available_live_provider(preferred: str = "auto") -> str | None:
     if not os.environ.get("GEMINI_API_KEY") and os.environ.get("GOOGLE_API_KEY"):
         os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
 
+    if preferred == "ollama":
+        return "ollama"
+
     if preferred != "auto":
         key_map = {
             "gemini": "GEMINI_API_KEY",
@@ -105,7 +109,20 @@ def detect_available_live_provider(preferred: str = "auto") -> str | None:
     ):
         if os.environ.get(env_key):
             return prov
+    if (
+        os.environ.get("OLLAMA_MODEL")
+        or os.environ.get("OLLAMA_BASE_URL")
+        or os.environ.get("OLLAMA_HOST")
+    ):
+        return "ollama"
     return None
+
+
+def _resolve_default_tiers(chosen_prov: str) -> tuple[str, str]:
+    if chosen_prov == "ollama":
+        m = (os.environ.get("OLLAMA_MODEL") or "qwen3.5").strip()
+        return (f"ollama/{m}", f"ollama/{m}")
+    return _LIVE_TIER_DEFAULTS[chosen_prov]
 
 
 def resolve_calibration_tiers(
@@ -133,7 +150,7 @@ def resolve_calibration_tiers(
     live_prov = detect_available_live_provider(provider)
     if mode == "live":
         chosen_prov = live_prov or (provider if provider != "auto" else "gemini")
-        default_t1, default_t2 = _LIVE_TIER_DEFAULTS[chosen_prov]
+        default_t1, default_t2 = _resolve_default_tiers(chosen_prov)
         return (
             "live_llm",
             t1_agent,
@@ -145,7 +162,7 @@ def resolve_calibration_tiers(
     # mode == "auto"
     if tier1_model or tier2_model or tier1_agent or tier2_agent:
         chosen_prov = live_prov or (provider if provider != "auto" else "gemini")
-        default_t1, default_t2 = _LIVE_TIER_DEFAULTS[chosen_prov]
+        default_t1, default_t2 = _resolve_default_tiers(chosen_prov)
         t1_m = tier1_model or default_t1
         t2_m = tier2_model or default_t2
         cal_mode: CalibrationMode = (
@@ -156,7 +173,7 @@ def resolve_calibration_tiers(
         return (cal_mode, t1_agent, t1_m, t2_agent, t2_m)
 
     if live_prov is not None:
-        default_t1, default_t2 = _LIVE_TIER_DEFAULTS[live_prov]
+        default_t1, default_t2 = _resolve_default_tiers(live_prov)
         return ("live_llm", t1_agent, default_t1, t2_agent, default_t2)
 
     return (
@@ -175,7 +192,7 @@ def verify_agent_credentials(agent: str, model: str) -> None:
 
     agent_l = agent.lower()
     model_l = model.lower()
-    if model_l.startswith("reference/"):
+    if model_l.startswith("reference/") or model_l.startswith("ollama/"):
         return
     if agent_l == "gemini-cli" or model_l.startswith("gemini/"):
         if not (
@@ -376,7 +393,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--provider",
         default="auto",
-        choices=["auto", "gemini", "groq", "openai", "anthropic"],
+        choices=["auto", "gemini", "groq", "openai", "anthropic", "ollama"],
         help="Preferred live LLM provider when --mode is auto or live.",
     )
     parser.add_argument("--tier1-agent", default=None)

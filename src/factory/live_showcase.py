@@ -50,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--provider",
         default="auto",
-        choices=["auto", "gemini", "groq", "openai", "anthropic", "builtin"],
+        choices=["auto", "gemini", "groq", "openai", "anthropic", "ollama", "builtin"],
     )
     parser.add_argument(
         "--model",

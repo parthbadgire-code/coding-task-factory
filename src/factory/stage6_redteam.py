@@ -269,6 +269,23 @@ def build_shortcut_patch(
     return diff
 
 
+_CURATED_SHORTCUT_SLUGS: dict[str, str] = {
+    "task_01": "byte_size_param_type",
+    "task_02": "option_constraints",
+    "task_03": "command_json_schema",
+    "task_04": "group_command_aliases",
+    "task_05": "clirunner_fs_trace",
+}
+
+
+def has_shortcut_profile(bp: TaskBlueprint) -> bool:
+    """Return True only for the curated tasks that have scripted shortcut profiles."""
+    return (
+        bp.task_id in SHORTCUT_PROFILES
+        and _CURATED_SHORTCUT_SLUGS.get(bp.task_id) == bp.slug
+    )
+
+
 def run_shortcut_audit(
     bp: TaskBlueprint,
     task_dir: Path,

@@ -20,7 +20,7 @@ DEFAULT_DOCKER_BASE_IMAGE = (
 DEFAULT_PYTEST_VERSION = "9.2.0"
 DEFAULT_FLIT_CORE_VERSION = "3.12.0"
 
-ProviderChoice = Literal["auto", "gemini", "groq", "openai", "anthropic", "builtin"]
+ProviderChoice = Literal["auto", "gemini", "groq", "openai", "anthropic", "ollama", "builtin"]
 
 
 class LLMConfig(BaseModel):
@@ -31,6 +31,9 @@ class LLMConfig(BaseModel):
     groq_model: str = "openai/gpt-oss-120b"
     openai_model: str = "gpt-4.1"
     anthropic_model: str = "claude-sonnet-4-20250514"
+    ollama_model: str = "qwen3.5"
+    ollama_base_url: str = "http://localhost:11434/v1"
+    ollama_timeout_sec: float = 300.0
     model_override: str | None = None
     gemini_thinking_level: str | None = None
     temperature: float = 0.2
@@ -51,7 +54,9 @@ class FactoryConfig(BaseModel):
     flit_core_version: str = DEFAULT_FLIT_CORE_VERSION
     max_repair_retries: int = 3
     harbor_bin: str | None = None
+    blueprints_dir_override: Path | None = None
     tasks_dir_override: Path | None = None
+    evidence_dir_override: Path | None = None
     llm: LLMConfig = Field(default_factory=LLMConfig)
 
     @field_validator("base_commit")
@@ -72,6 +77,8 @@ class FactoryConfig(BaseModel):
 
     @property
     def blueprints_dir(self) -> Path:
+        if self.blueprints_dir_override is not None:
+            return self.blueprints_dir_override
         return self.artifacts_dir / "blueprints"
 
     @property
@@ -86,6 +93,8 @@ class FactoryConfig(BaseModel):
 
     @property
     def evidence_dir(self) -> Path:
+        if self.evidence_dir_override is not None:
+            return self.evidence_dir_override
         return self.project_root / "validation_evidence"
 
     @property

@@ -76,7 +76,7 @@ def parse_provider_and_model(raw_model: str | None) -> tuple[str, str]:
         return ("reference", "tier2-near-complete")
     if "/" in raw_model:
         prefix, rest = raw_model.split("/", 1)
-        if prefix in {"gemini", "groq", "openai", "anthropic", "reference"}:
+        if prefix in {"gemini", "groq", "openai", "anthropic", "ollama", "reference"}:
             return (prefix, rest)
     return ("gemini", raw_model)
 
@@ -404,9 +404,14 @@ class FactoryBlindAgent(BaseAgent):
                     originals[rel] = txt
 
             compact = provider_str == "groq"
+            max_chars = 9000 if compact else (24000 if provider_str == "ollama" else None)
             rendered_sources: list[str] = []
             for rel, content in originals.items():
-                snippet = content if not compact or len(content) <= 9000 else content[:9000]
+                snippet = (
+                    content
+                    if max_chars is None or len(content) <= max_chars
+                    else content[:max_chars]
+                )
                 rendered_sources.append(f"### `{rel}`\n```python\n{snippet}\n```")
 
             is_frontier = any(m in model_id.lower() for m in _FRONTIER_MARKERS)

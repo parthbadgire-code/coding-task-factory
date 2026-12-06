@@ -383,12 +383,18 @@ def _apply_llm_repair_to_task_dir(
     current_patch = (task_dir / "solution" / "fix.patch").read_text(encoding="utf-8")
     test_file = next((task_dir / "tests").glob("test_*.py"))
     current_test = test_file.read_text(encoding="utf-8")
-    compact = llm.resolve_provider()[0] == "groq"
-    source_context = (
-        format_target_source_context(repo_path, bp, max_full_lines=120, max_total_chars=6000)
-        if compact
-        else format_target_source_context(repo_path, bp)
-    )
+    provider_name = llm.resolve_provider()[0]
+    compact = provider_name == "groq"
+    if compact:
+        source_context = format_target_source_context(
+            repo_path, bp, max_full_lines=120, max_total_chars=6000
+        )
+    elif provider_name == "ollama":
+        source_context = format_target_source_context(
+            repo_path, bp, max_full_lines=900, max_total_chars=24000
+        )
+    else:
+        source_context = format_target_source_context(repo_path, bp)
     stdout_excerpt = (
         diagnosis.verifier_stdout_excerpt[-1500:]
         if compact

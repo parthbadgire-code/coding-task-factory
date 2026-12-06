@@ -412,11 +412,14 @@ def _format_subsystem_ast_context(
 
 _PREFERRED_LIVE_SUBSYSTEMS = (
     "click.shell_completion",
-    "click.termui",
-    "click.utils",
-    "click.parser",
-    "click.decorators",
+    "click.formatting",
     "click.exceptions",
+    "click.parser",
+    "click.utils",
+    "click.decorators",
+    "click.termui",
+    "click.testing",
+    "click.types",
 )
 
 
@@ -518,6 +521,11 @@ def plan_live_blueprint(
         return bp
 
     ast_ctx = _format_subsystem_ast_context(profile, chosen_subsystem, prior)
+    valid_test_files = sorted(
+        p.relative_to(repo_path).as_posix()
+        for p in (repo_path / "tests").rglob("test_*.py")
+        if p.is_file()
+    )
     feedback = ""
     last_errors: list[str] = []
 
@@ -529,7 +537,8 @@ def plan_live_blueprint(
             "Constraints:\n"
             "- Strictly a new feature (no bug fixes), pure Python stdlib only, zero network calls.\n"
             "- Propose brand-new class/function/kwarg names that do NOT exist upstream or in prior tasks.\n"
-            "- Include valid existing regression test paths (always include 'tests/test_imports.py')."
+            "- For `regression_test_files`, pick ONLY from these existing files (always include 'tests/test_imports.py'):\n"
+            f"  {valid_test_files}"
         )
         if feedback:
             prompt = f"{prompt}\n\n{feedback}"
@@ -590,3 +599,55 @@ def plan_live_blueprint(
         f"Live planner exhausted {max_attempts} attempts for {task_id}; "
         f"last issues: {last_errors}"
     )
+
+
+def plan_live_blueprints(
+    config: FactoryConfig,
+    profile: RepoProfile,
+    repo_path: Path,
+    llm: LLMClient,
+    *,
+    count: int = 5,
+    subsystems: list[str] | None = None,
+    start_index: int = 1,
+) -> list[TaskBlueprint]:
+    """Autonomously plan `count` non-overlapping live blueprints across distinct subsystems."""
+    if not llm.is_live_provider():
+        raise RuntimeError(
+            "Live multi-task planning requires a live LLM provider (e.g. `--provider ollama` "
+            "or a configured API provider); `--provider builtin` only supports curated tasks."
+        )
+    if count < 1:
+        raise ValueError(f"count must be >= 1, got {count}")
+
+    chosen_subsystems: list[str] = list(subsystems) if subsystems else []
+    config.blueprints_dir.mkdir(parents=True, exist_ok=True)
+    planned: list[TaskBlueprint] = []
+
+    for idx in range(count):
+        task_id = f"task_{start_index + idx:02d}"
+        target_sub = chosen_subsystems[idx] if idx < len(chosen_subsystems) else None
+        bp = plan_live_blueprint(
+            config=config,
+            profile=profile,
+            repo_path=repo_path,
+            llm=llm,
+            task_id=task_id,
+            target_subsystem=target_sub,
+            existing_blueprints=planned,
+        )
+        planned.append(bp)
+        llm.record_telemetry(
+            stage="stage2_live_planner",
+            task_id=bp.task_id,
+            provider=llm.resolve_provider()[0],
+            model=llm.resolve_provider()[1],
+            status="blueprint_verified",
+            duration_ms=0.0,
+            note=f"subsystem={bp.subsystem}",
+        )
+        out_path = config.blueprints_dir / f"{bp.task_id}_{bp.slug}.json"
+        with out_path.open("w", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(bp.model_dump(mode="json"), indent=2) + "\n")
+
+    return planned
