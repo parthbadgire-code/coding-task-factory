@@ -33,7 +33,7 @@ class LLMConfig(BaseModel):
     anthropic_model: str = "claude-sonnet-4-20250514"
     ollama_model: str = "qwen3.5"
     ollama_base_url: str = "http://localhost:11434/v1"
-    ollama_timeout_sec: float = 300.0
+    ollama_timeout_sec: float = 600.0
     model_override: str | None = None
     gemini_thinking_level: str | None = None
     temperature: float = 0.2

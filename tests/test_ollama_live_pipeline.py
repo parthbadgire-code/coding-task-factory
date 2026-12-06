@@ -131,20 +131,23 @@ def test_ollama_provider_resolution_retry_on_empty_and_https_guard(
             prompt="hi",
         )
 
-    # Loopback HTTP continues working and empty structured response triggers retry
+    # Loopback HTTP continues working, uses json_schema, and retries empty or schema-echo responses
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     monkeypatch.delenv("OLLAMA_API_KEY", raising=False)
     calls = 0
+    seen_payloads: list[dict] = []
 
     def fake_post(url: str, *, headers: dict, json: dict, timeout: float):
         nonlocal calls
         calls += 1
+        seen_payloads.append(json)
         req = httpx.Request("POST", url)
-        content = (
-            ""
-            if calls == 1
-            else '<think>checking schema</think>\n{"slug": "local_ok", "count": 7}'
-        )
+        if calls == 1:
+            content = ""
+        elif calls == 2:
+            content = '{"$defs": {}, "properties": {"slug": {"type": "string"}}, "type": "object"}'
+        else:
+            content = '<think>checking schema</think>\n{"slug": "local_ok", "count": 7}'
         return httpx.Response(
             200,
             json={
@@ -163,7 +166,9 @@ def test_ollama_provider_resolution_retry_on_empty_and_https_guard(
         schema_model=_MiniModel,
     )
     assert result == _MiniModel(slug="local_ok", count=7)
-    assert calls == 2
+    assert calls == 3
+    assert seen_payloads[0]["response_format"]["type"] == "json_schema"
+    assert "JSON Schema definition instead of actual data" in seen_payloads[2]["messages"][1]["content"]
 
     # Direct generate_text still raises EmptyModelResponseError when empty
     calls = 0
@@ -444,3 +449,57 @@ def test_ollama_blind_agent_and_calibration_zero_key(
     assert mode == "live_llm"
     assert m1 == "ollama/qwen3.5:9b"
     assert m2 == "ollama/qwen3.5:9b"
+
+
+def test_validate_live_proposal_identifiers_and_track_a_spec_retry(tmp_path: Path) -> None:
+    from factory.stage2_planner import _validate_live_proposal
+    from factory.stage3_synthesizer import _synthesize_live_spec
+
+    cfg = FactoryConfig(project_root=PROJECT_ROOT)
+    profile = RepoProfile.model_validate_json(
+        (PROJECT_ROOT / "artifacts" / "repo_profile.json").read_text(encoding="utf-8")
+    )
+
+    bad_bp = TaskBlueprint(
+        task_id="task_01",
+        slug="fmt_width",
+        subsystem="click.formatting",
+        target_files=["src/click/formatting.py"],
+        pattern="kwarg",
+        complexity="medium",
+        title="Formatting Width",
+        summary="Add option_width.",
+        new_symbols=["option_width"],
+        new_methods_or_kwargs=["HelpFormatter.__init__ (kwarg: option_width)"],
+        behavioral_requirements=["Preserve defaults."],
+        regression_test_files=["tests/test_imports.py"],
+    )
+    issues = _validate_live_proposal(bad_bp, cfg.cache_repo_dir, [])
+    assert any("Invalid identifier" in issue for issue in issues)
+
+    good_bp = bad_bp.model_copy(
+        update={
+            "new_methods_or_kwargs": ["option_width"],
+            "expected_exceptions": ["ValueError"],
+        }
+    )
+    assert _validate_live_proposal(good_bp, cfg.cache_repo_dir, []) == []
+
+    spec_calls = 0
+
+    def spec_responder(_stage: str, _sys: str, prompt: str) -> str:
+        nonlocal spec_calls
+        spec_calls += 1
+        if spec_calls == 1:
+            return "## 1. Context & Motivation\nMentions option_width only.\n"
+        assert "ValueError" in prompt
+        return "## 1. Context & Motivation\noption_width raises ValueError if < 0.\n"
+
+    llm = LLMClient(
+        LLMConfig(provider="ollama"),
+        tmp_path / "t_spec.jsonl",
+        custom_responder=spec_responder,
+    )
+    spec = _synthesize_live_spec(good_bp, cfg, profile, llm)
+    assert spec_calls == 2
+    assert "option_width" in spec and "ValueError" in spec

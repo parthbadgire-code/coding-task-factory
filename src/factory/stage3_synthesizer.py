@@ -2997,17 +2997,47 @@ def _synthesize_live_spec(
         + concise_hint
         + " Never mention test filenames or private `_helper` identifiers."
     )
-    raw = llm.generate_text(
-        stage="stage3_track_a_live_spec",
-        task_id=bp.task_id,
-        system_instruction=(
-            "You are a staff API specification writer producing leak-free benchmark prompts."
-        ),
-        prompt=prompt,
+    prov, mdl = llm.resolve_provider()
+    required_spec_tokens = sorted(
+        {
+            *bp.new_symbols,
+            *bp.new_methods_or_kwargs,
+            *bp.new_class_kwargs,
+            *bp.expected_exceptions,
+        }
     )
-    if not raw or not raw.strip():
-        raise RuntimeError(f"Empty instruction.md returned by live LLM for {bp.task_id}")
-    cleaned = strip_code_fences(raw, search_fallback=False).strip()
+    spec_prompt = prompt
+    cleaned = ""
+    for attempt in range(2):
+        print(
+            f"[Synthesizer] Track A writing instruction.md for {bp.task_id} via {prov}/{mdl}"
+            + ("" if attempt == 0 else f" (retry {attempt})...")
+            + ("..." if attempt == 0 else ""),
+            flush=True,
+        )
+        raw = llm.generate_text(
+            stage="stage3_track_a_live_spec" if attempt == 0 else f"stage3_track_a_live_spec_retry_{attempt}",
+            task_id=bp.task_id,
+            system_instruction=(
+                "You are a staff API specification writer producing leak-free benchmark prompts."
+            ),
+            prompt=spec_prompt,
+        )
+        if not raw or not raw.strip():
+            raise RuntimeError(f"Empty instruction.md returned by live LLM for {bp.task_id}")
+        cleaned = strip_code_fences(raw, search_fallback=False).strip()
+        missing = [
+            tok
+            for tok in required_spec_tokens
+            if not re.search(rf"\b{re.escape(tok)}\b", cleaned)
+        ]
+        if not missing:
+            return cleaned + "\n"
+        spec_prompt = (
+            f"{prompt}\n\n"
+            f"Previous draft omitted these required identifiers: {missing}. "
+            "Include every one of them verbatim in the Public API / Error Handling sections."
+        )
     return cleaned + "\n"
 
 
@@ -3058,6 +3088,12 @@ def synthesize_live_task(
     last_error = ""
 
     for attempt in range(max_local_repairs + 1):
+        prov, mdl = llm.resolve_provider()
+        print(
+            f"[Synthesizer] Track B generating patch & tests for {bp.task_id} via {prov}/{mdl} "
+            f"(attempt {attempt + 1}/{max_local_repairs + 1})...",
+            flush=True,
+        )
         stage_name = (
             "stage3_track_b_live_oracle"
             if attempt == 0
@@ -3192,6 +3228,11 @@ def synthesize_live_task(
             )
         except Exception as exc:
             last_error = str(exc)
+            first_line = last_error.splitlines()[0] if last_error else "unknown error"
+            print(
+                f"[Synthesizer] Track B attempt {attempt + 1}/{max_local_repairs + 1} failed: {first_line}",
+                flush=True,
+            )
             repair_feedback = (
                 f"Local worktree verification failed on attempt {attempt + 1}:\n"
                 f"```\n{last_error}\n```\n"
