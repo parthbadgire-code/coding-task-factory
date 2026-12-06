@@ -3129,7 +3129,8 @@ def synthesize_live_task(
         "- `edits` must use exact verbatim `target` substrings present in the upstream files.\n"
         "- Respect Click's `tests/test_imports.py` `ALLOWED_IMPORTS` (keep `math`/`json` imports local inside functions if editing modules imported by `import click`).\n"
         "- Never call deprecated `CliRunner.isolated_filesystem()` in tests (use `tmp_path` + `monkeypatch.chdir`).\n"
-        "- Zero network calls; test only symbols/exceptions documented in `instruction.md`.\n"
+        "- Zero network calls; test only symbols/exceptions documented in `instruction.md` (including inside `pytest.raises(...)`).\n"
+        "- Never invoke `@click.command` / `@click.group` directly as `cmd()`; ALWAYS invoke CLI commands in tests via `CliRunner().invoke(cmd, [...])` (direct `cmd()` parses pytest's own CLI flags such as `-p`).\n"
         "- Import new symbols from their target module (e.g. `from click.formatting import ...`), unless you also edit `src/click/__init__.py` to export them.\n"
         "- CRITICAL: Every single `test_*` function MUST directly call, import, or pass the NEW symbol/method/kwarg so 100% of `test_*` functions FAIL on unpatched `base_commit`. Even when testing default/`None` behavior, pass the new kwarg explicitly (e.g. `HelpFormatter(new_kwarg=None)`)—never write tests that omit the new API (baseline regressions already cover existing behavior)."
     )
@@ -3296,6 +3297,18 @@ def synthesize_live_task(
                 if "cannot import name" in last_error
                 else ""
             )
+            cli_extra_hint = (
+                "\n- To fix `No such option` / `SystemExit`: invoke Click commands via "
+                "`CliRunner().invoke(cmd, [...])`, never call `cmd()` directly."
+                if ("No such option" in last_error or "SystemExit" in last_error)
+                else ""
+            )
+            contract_extra_hint = (
+                "\n- To fix Contract lint issues: only import and `pytest.raises(...)` symbols/"
+                "exceptions explicitly written in `instruction.md` above."
+                if "Contract lint issues" in last_error
+                else ""
+            )
             repair_feedback = (
                 f"Local worktree verification failed on attempt {attempt + 1}:\n"
                 f"```\n{last_error}\n```\n"
@@ -3303,7 +3316,7 @@ def synthesize_live_task(
                 "- All `edits[*].target` MUST match verbatim substrings from the ORIGINAL UNPATCHED "
                 "Target Upstream Source Context above (never reference edits from a previous attempt).\n"
                 "- Keep `edits` and `test_code` 100% aligned with `instruction.md` and passing all regressions."
-                f"{nop_extra_hint}{import_extra_hint}"
+                f"{nop_extra_hint}{import_extra_hint}{cli_extra_hint}{contract_extra_hint}"
             )
         finally:
             _remove_worktree(repo_path, wt)
