@@ -1,0 +1,19 @@
+
+  Coding Task Factory
+  -------------------
+  The environment is ready (Python 3.12, Harbor, Docker, Click 8.5.1).
+  No API keys are needed for any of these.
+
+  Quick checks (seconds):
+    pytest tests/ -q
+    factory report                 # rebuilds the dashboard and matrix
+
+  One task through Harbor in Docker (a few minutes each):
+    harbor run -p tasks/task_01_byte_size_param_type -a nop    -k 1 -o jobs/nop    -y   # expect 0.0
+    harbor run -p tasks/task_01_byte_size_param_type -a oracle -k 1 -o jobs/oracle -y   # expect 1.0
+
+  Self-repair demo (broken patch gets fixed from the Docker traceback):
+    python -m factory.live_showcase --provider builtin --run-repair-demo
+
+  Full run (about an hour): factory validate && factory audit
+

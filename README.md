@@ -1,6 +1,10 @@
 # Coding Task Factory
 
 [![CI](https://github.com/parthbadgire-code/coding-task-factory/actions/workflows/ci.yml/badge.svg)](https://github.com/parthbadgire-code/coding-task-factory/actions/workflows/ci.yml)
+[![Pages](https://github.com/parthbadgire-code/coding-task-factory/actions/workflows/pages.yml/badge.svg)](https://parthbadgire-code.github.io/coding-task-factory/)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/parthbadgire-code/coding-task-factory?quickstart=1)
+
+Project page: **https://parthbadgire-code.github.io/coding-task-factory/** (results, live dashboard, and a fresh Harbor run from the last deploy).
 
 An automated, closed-loop pipeline that manufactures [Harbor](https://www.harborframework.com/) (`v0.25.x`) **feature-development benchmarks** from a pinned open-source repository (`pallets/click` **8.5.1**, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), grades them inside hardened offline Docker containers, repairs failing drafts from real verifier tracebacks, and stress-tests every test suite against AST mutations, shortcut patches, and blind-agent calibration.
 
@@ -112,7 +116,9 @@ A sixth task, [`examples/live_generated_task_06/task_06_shell_completion_policy`
 
 ## Quick start
 
-Requires Python 3.11+, [`uv`](https://docs.astral.sh/uv/), and a running Docker daemon for `harbor run` validation/audit commands.
+**No local setup:** click the Codespaces badge above. The [devcontainer](.devcontainer/devcontainer.json) installs everything (Python 3.12, Harbor, Docker-in-Docker) and profiles Click, so `pytest`, `factory report` and `harbor run` work as soon as setup finishes. No API keys are needed.
+
+**Locally:** requires Python 3.11+, [`uv`](https://docs.astral.sh/uv/), and a running Docker daemon for `harbor run` validation/audit commands.
 
 ```bash
 git clone https://github.com/parthbadgire-code/coding-task-factory.git
@@ -250,6 +256,10 @@ tests/                       48 unit & integration tests
 validation_evidence/         Archived Harbor trials, JSON reports, repair traces & audit_dashboard.html
 docs/                        ARCHITECTURE.md, FAILURE_LOG.md, DECLARED_MODELS.md, TRACEABILITY_MATRIX.md
 .github/workflows/ci.yml     Clean-machine Ubuntu QA workflow
+.github/workflows/pages.yml  Project page deploy + live Harbor run
+.devcontainer/               Codespaces setup (Docker-in-Docker)
+site/                        Project page source
+scripts/cloud_check.py       nop/oracle check used by the Pages workflow
 ```
 
 Each packaged task follows the Harbor `v0.25.0` structure:
@@ -268,6 +278,8 @@ task_XX_<slug>/
 ## Continuous integration & documentation
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes to `main` and `feat/**` and on pull requests: it installs the package cleanly on Ubuntu, executes `factory profile`, runs `ruff check` and all `48` `pytest` tests, validates every packaged task with `harbor lint --select ALL --json`, verifies `factory report` reproduces [`TRACEABILITY_MATRIX.md`](docs/TRACEABILITY_MATRIX.md) and [`audit_dashboard.html`](validation_evidence/audit_dashboard.html) byte for byte, and scans for disallowed strings. Containerized `harbor run` grading results are archived under [`validation_evidence/`](validation_evidence/).
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes the project page from [`site/`](site/) on every push to `main`. Before deploying it runs `nop` and `oracle` on one task through Harbor on a fresh runner ([`scripts/cloud_check.py`](scripts/cloud_check.py)) and shows the result on the page. Run it by hand from the Actions tab to check any of the five tasks.
 
 Supporting project docs:
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — stage-by-stage guarantees and verifier design

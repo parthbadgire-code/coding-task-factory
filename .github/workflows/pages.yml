@@ -1,0 +1,73 @@
+name: Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Task to run through Harbor
+        type: choice
+        default: task_01
+        options:
+          - task_01
+          - task_02
+          - task_03
+          - task_04
+          - task_05
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+
+      - name: Install
+        run: |
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python -e ".[dev]"
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/evidence
+          cp site/index.html _site/
+          cp validation_evidence/audit_dashboard.html _site/dashboard.html
+          cp validation_evidence/summary_report.json \
+             validation_evidence/mutation_report.json \
+             validation_evidence/shortcut_audit_report.json \
+             validation_evidence/blind_agent/calibration_summary.json \
+             _site/evidence/
+          touch _site/.nojekyll
+
+      - name: Run nop and oracle through Harbor
+        continue-on-error: true
+        run: .venv/bin/python scripts/cloud_check.py "${{ inputs.task || 'task_01' }}" _site/cloud_run.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

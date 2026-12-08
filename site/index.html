@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coding Task Factory</title>
+<meta name="description" content="A pipeline that turns pallets/click into verified Harbor feature-development tasks.">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1d21; --muted: #5f6670; --line: #e4e7eb;
+    --card: #f7f8fa; --accent: #1f5fbf; --accent-fg: #ffffff;
+    --good: #1a7f37; --bad: #c62828;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --fg: #e8eaed; --muted: #9aa1ab; --line: #262a31;
+      --card: #171a20; --accent: #6ea8ff; --accent-fg: #0f1115;
+      --good: #4cc26b; --bad: #ff6b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 56px 24px 80px; }
+  h1 { font-size: 2.2rem; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.15rem; margin: 56px 0 16px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); font-size: 1.1rem; max-width: 640px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: var(--mono); font-size: 0.875rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .btn {
+    display: inline-block; padding: 9px 16px; border-radius: 8px;
+    border: 1px solid var(--line); color: var(--fg); font-weight: 500;
+  }
+  .btn:hover { text-decoration: none; border-color: var(--muted); }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 40px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .stat b { display: block; font-size: 1.6rem; line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 0.85rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .run { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; }
+  .run .big { font-family: var(--mono); font-size: 1.25rem; }
+  .ok { color: var(--good); } .fail { color: var(--bad); }
+  .small { color: var(--muted); font-size: 0.85rem; }
+  ol.stages { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  ol.stages li {
+    counter-increment: s; display: grid; grid-template-columns: 34px 110px 1fr;
+    gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line);
+  }
+  ol.stages li:last-child { border-bottom: 0; }
+  ol.stages li::before { content: counter(s); color: var(--muted); font-family: var(--mono); }
+  ol.stages b { font-weight: 600; }
+  ol.stages span { color: var(--muted); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  pre {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; overflow-x: auto; margin: 0 0 12px; line-height: 1.55;
+  }
+  pre .c { color: var(--muted); }
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+  footer a { color: var(--muted); text-decoration: underline; }
+  @media (max-width: 640px) {
+    main { padding-top: 36px; }
+    h1 { font-size: 1.8rem; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    ol.stages li { grid-template-columns: 28px 1fr; }
+    ol.stages span { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>Coding Task Factory</h1>
+  <p class="lead">
+    A pipeline that turns a real open-source repo (<a href="https://github.com/pallets/click">pallets/click</a> 8.5.1)
+    into feature-development tasks for coding agents, packaged for Harbor v0.25 and checked
+    so that a lazy or wrong solution can't get full marks.
+  </p>
+  <div class="actions">
+    <a class="btn primary" href="dashboard.html">Open the audit dashboard</a>
+    <a class="btn" href="https://codespaces.new/parthbadgire-code/coding-task-factory?quickstart=1">Run it in Codespaces</a>
+    <a class="btn" href="https://github.com/parthbadgire-code/coding-task-factory">Source on GitHub</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>5</b><span>tasks, 81 feature tests</span></div>
+    <div class="stat"><b>0.0 / 1.0</b><span>nop / oracle on every task</span></div>
+    <div class="stat"><b>30 / 30</b><span>code mutants caught</span></div>
+    <div class="stat"><b>5 / 5</b><span>shortcut solutions caught</span></div>
+  </div>
+
+  <h2>Latest cloud run</h2>
+  <div class="card" id="cloud">
+    <p class="small">Loading...</p>
+  </div>
+  <p class="small" style="margin-top:8px">
+    Every deploy of this page runs one task through Harbor on a fresh GitHub runner: once with an agent
+    that does nothing (should score 0.0) and once with the reference patch (should score 1.0).
+  </p>
+
+  <h2>How it works</h2>
+  <ol class="stages">
+    <li><b>Profile</b><span>Clone Click at a pinned commit, map its modules, public API and test suite.</span></li>
+    <li><b>Plan</b><span>Pick features that don't exist yet, one per subsystem, with no overlap between tasks.</span></li>
+    <li><b>Generate</b><span>Write the spec, the reference patch and the tests. The spec writer never sees the patch.</span></li>
+    <li><b>Package</b><span>Build the Harbor task: Dockerfile, task.toml, tests, no network for the agent.</span></li>
+    <li><b>Validate</b><span>Run nop and oracle in Docker. If the patch fails, read the traceback and repair it.</span></li>
+    <li><b>Audit</b><span>Break the reference patch on purpose (mutants, shortcut solutions) and check the tests notice.</span></li>
+    <li><b>Report</b><span>Map every spec requirement to a test and build the dashboard.</span></li>
+  </ol>
+
+  <h2>The five tasks</h2>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Task</th><th>Subsystem</th><th class="num">Tests</th><th class="num">nop</th><th class="num">oracle</th><th class="num">Shortcut</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>ByteSize parameter type</td><td><code>click.types</code></td><td class="num">17</td><td class="num">0.0</td><td class="num">1.0</td><td class="num">0.29</td></tr>
+      <tr><td>Cross-option constraints</td><td><code>click.core</code></td><td class="num">16</td><td class="num">0.0</td><td class="num">1.0</td><td class="num">0.38</td></tr>
+      <tr><td>JSON schema for commands</td><td><code>click.formatting</code></td><td class="num">16</td><td class="num">0.0</td><td class="num">1.0</td><td class="num">0.50</td></tr>
+      <tr><td>Command aliases on groups</td><td><code>click.core</code></td><td class="num">15</td><td class="num">0.0</td><td class="num">1.0</td><td class="num">0.40</td></tr>
+      <tr><td>CliRunner filesystem diff</td><td><code>click.testing</code></td><td class="num">17</td><td class="num">0.0</td><td class="num">1.0</td><td class="num">0.65</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="small" style="margin-top:10px">
+    Shortcut = reward for a deliberately half-done solution. On top of that, 279 existing Click tests
+    must keep passing, and reruns give identical scores. Partial solutions get partial credit:
+    0.0, 0.74, 0.91, 1.0 across our four reference tiers.
+  </p>
+
+  <h2>Try it</h2>
+  <p>In the browser, no install: click <a href="https://codespaces.new/parthbadgire-code/coding-task-factory?quickstart=1">Run it in Codespaces</a>, wait for setup to finish (a few minutes), then:</p>
+<pre><span class="c"># one task through Harbor in Docker</span>
+harbor run -p tasks/task_01_byte_size_param_type -a nop    -k 1 -o jobs/nop    -y
+harbor run -p tasks/task_01_byte_size_param_type -a oracle -k 1 -o jobs/oracle -y
+
+<span class="c"># a broken patch gets repaired from the Docker traceback</span>
+python -m factory.live_showcase --provider builtin --run-repair-demo</pre>
+  <p>On your own machine you need Python 3.11+, <code>uv</code> and Docker:</p>
+<pre>git clone https://github.com/parthbadgire-code/coding-task-factory.git
+cd coding-task-factory
+uv venv .venv --python 3.12 &amp;&amp; uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/factory profile &amp;&amp; .venv/bin/factory validate</pre>
+  <p class="small">No API keys needed. An LLM (local Ollama or a cloud API) is only used for <code>--live</code> mode, which invents new tasks.</p>
+
+  <footer>
+    Raw evidence:
+    <a href="evidence/summary_report.json">summary</a>,
+    <a href="evidence/mutation_report.json">mutants</a>,
+    <a href="evidence/shortcut_audit_report.json">shortcuts</a>,
+    <a href="evidence/calibration_summary.json">calibration</a>,
+    <a href="https://github.com/parthbadgire-code/coding-task-factory/blob/main/docs/TRACEABILITY_MATRIX.md">traceability matrix</a>
+  </footer>
+
+</main>
+<script>
+  (function () {
+    var box = document.getElementById("cloud");
+    function fmt(v) { return v === null || v === undefined ? "n/a" : Number(v).toFixed(1); }
+    fetch("cloud_run.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        var cls = d.passed ? "ok" : "fail";
+        var when = d.started_at ? new Date(d.started_at).toLocaleString() : "";
+        box.innerHTML =
+          '<div class="run">' +
+            '<div><span class="small">task</span><br><span class="big">' + d.task_id + '</span></div>' +
+            '<div><span class="small">nop</span><br><span class="big">' + fmt(d.nop) + '</span></div>' +
+            '<div><span class="small">oracle</span><br><span class="big">' + fmt(d.oracle) + '</span></div>' +
+            '<div><span class="small">result</span><br><span class="big ' + cls + '">' + (d.passed ? "pass" : "fail") + '</span></div>' +
+          '</div>' +
+          '<p class="small" style="margin:12px 0 0">' + when +
+            (d.harbor_version ? ", harbor " + d.harbor_version : "") +
+            (d.commit ? ", commit " + d.commit : "") +
+            (d.run_url ? ', <a href="' + d.run_url + '">full log</a>' : "") +
+          '</p>';
+      })
+      .catch(function () {
+        box.innerHTML = '<p class="small" style="margin:0">No cloud run attached to this deploy. ' +
+          'See the <a href="https://github.com/parthbadgire-code/coding-task-factory/actions">Actions tab</a>.</p>';
+      });
+  })();
+</script>
+</body>
+</html>
