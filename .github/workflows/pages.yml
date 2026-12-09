@@ -43,16 +43,7 @@ jobs:
           uv pip install --python .venv/bin/python -e ".[dev]"
 
       - name: Assemble site
-        run: |
-          mkdir -p _site/evidence
-          cp site/index.html _site/
-          cp validation_evidence/audit_dashboard.html _site/dashboard.html
-          cp validation_evidence/summary_report.json \
-             validation_evidence/mutation_report.json \
-             validation_evidence/shortcut_audit_report.json \
-             validation_evidence/blind_agent/calibration_summary.json \
-             _site/evidence/
-          touch _site/.nojekyll
+        run: .venv/bin/python site/build.py _site
 
       - name: Run nop and oracle through Harbor
         continue-on-error: true
